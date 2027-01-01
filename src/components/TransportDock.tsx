@@ -119,7 +119,7 @@ export const TransportDock: React.FC<TransportDockProps> = React.memo(({
 
   return (
     <div
-      className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-4 py-2 transition-colors"
+      className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-4 py-2"
       style={{
         backgroundColor: preset.surfaceElevated,
         borderTop: `1px solid ${preset.surfaceBorder}`,
@@ -300,6 +300,7 @@ export const TransportDock: React.FC<TransportDockProps> = React.memo(({
                   <input
                     type="checkbox"
                     checked={loopRange.enabled}
+                    style={{ accentColor: preset.accent }}
                     onChange={(e) =>
                       onUpdateLoopRange({
                         ...loopRange,
@@ -381,6 +382,7 @@ export const TransportDock: React.FC<TransportDockProps> = React.memo(({
                   <input
                     type="checkbox"
                     checked={loopRange.tempoPyramid}
+                    style={{ accentColor: preset.accent }}
                     onChange={(e) => {
                       const checked = e.target.checked;
                       onUpdateLoopRange({

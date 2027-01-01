@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ActiveNoteVisual,
   HandMode,
@@ -25,7 +25,6 @@ import {
 import { liveVisualBus } from './utils/liveVisualBus';
 import { usePracticeStorage } from './hooks/usePracticeStorage';
 import { HeaderBar } from './components/HeaderBar';
-import { PieceCoachStrip } from './components/PieceCoachStrip';
 import { SheetMusicView } from './components/SheetMusicView';
 import { FallingNotesCanvas } from './components/FallingNotesCanvas';
 import { VirtualPiano } from './components/VirtualPiano';
@@ -835,12 +834,41 @@ export default function App() {
     pianoEngine.preloadDefaultBank();
   }, []);
 
-  // Native Electron Desktop integration (sync theme bg, handle Ctrl+O & CLI opened score files)
-  useEffect(() => {
-    const desktop = window.cadenzaDesktop;
-    if (!desktop) return;
-    void desktop.setBgColor(preset.appBg);
-  }, [preset.appBg]);
+  // Synchronously sync root CSS variables, scrollbars, color-scheme & native desktop bg in 1 lockstep frame
+  const prevPresetIdRef = useRef<PresetId>(preset.id);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const isSwitch = prevPresetIdRef.current !== preset.id;
+    prevPresetIdRef.current = preset.id;
+
+    if (isSwitch) {
+      root.classList.add('theme-switching');
+    }
+
+    root.style.setProperty('--cadenza-grain', preset.grainColor);
+    root.style.setProperty('--cadenza-grain-soft', preset.grainColorSoft);
+    root.style.setProperty('--cadenza-scrollbar', preset.scrollbarThumb);
+    root.style.setProperty('--cadenza-scrollbar-hover', preset.scrollbarHover);
+    root.style.setProperty('--cadenza-slider-track', preset.sliderTrack);
+    root.style.setProperty('--cadenza-accent', preset.accent);
+    root.style.colorScheme = preset.isDark ? 'dark' : 'light';
+    root.dataset.theme = preset.id;
+    document.body.style.backgroundColor = preset.appBg;
+    if (window.cadenzaDesktop) {
+      void window.cadenzaDesktop.setBgColor(preset.appBg);
+    }
+
+    if (isSwitch) {
+      void root.offsetHeight;
+      const raf = requestAnimationFrame(() => {
+        root.classList.remove('theme-switching');
+      });
+      return () => {
+        cancelAnimationFrame(raf);
+        root.classList.remove('theme-switching');
+      };
+    }
+  }, [preset]);
 
   useEffect(() => {
     const desktop = window.cadenzaDesktop;
@@ -1043,7 +1071,6 @@ export default function App() {
     () => setActivePanel((p) => (p === 'beautifier' ? 'none' : 'beautifier')),
     []
   );
-  const handleOpenBeautifier = useCallback(() => setActivePanel('beautifier'), []);
   const handleToggleLab = useCallback(
     () => setActivePanel((p) => (p === 'lab' ? 'none' : 'lab')),
     []
@@ -1070,7 +1097,7 @@ export default function App() {
 
   return (
     <div
-      className="flex h-screen w-screen flex-col overflow-hidden transition-colors duration-500"
+      className="flex h-screen w-screen flex-col overflow-hidden"
       style={{
         background: preset.appBgGradient,
         color: preset.textPrimary,
@@ -1095,18 +1122,6 @@ export default function App() {
       <div className="relative flex flex-1 min-h-0 overflow-hidden">
         {/* Central Performance & Practice Stage */}
         <main className="flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden">
-          {/* Collapsible Piece Practice Coach Strip */}
-          {stageLayout !== 'waterfall-stage' && (
-            <PieceCoachStrip
-              score={score}
-              preset={preset}
-              waitMode={waitMode}
-              onStartSlowPractice={handleStartSlowPractice}
-              onToggleWaitMode={handleToggleWaitMode}
-              onOpenTechniques={handleOpenTechniques}
-            />
-          )}
-
           {/* Engraved Beautified Sheet Music Viewport */}
           {stageLayout !== 'waterfall-stage' && (
             <div className="flex-1 min-h-0 overflow-hidden">
@@ -1121,7 +1136,7 @@ export default function App() {
                 loopRange={loopRange}
                 onSeekBeat={handleSeekBeat}
                 onSelectLoopMeasure={handleSelectLoopMeasure}
-                onOpenBeautifier={handleOpenBeautifier}
+                onStartSlowPractice={handleStartSlowPractice}
               />
             </div>
           )}

@@ -265,7 +265,8 @@ export const ScoreBeautifierPanel: React.FC<ScoreBeautifierPanelProps> = ({
                 type="checkbox"
                 checked={settings[row.key]}
                 onChange={(e) => update(row.key, e.target.checked)}
-                className="h-4 w-4 accent-amber-600 cursor-pointer"
+                className="h-4 w-4 cursor-pointer"
+                style={{ accentColor: preset.accent }}
               />
             </label>
           ))}

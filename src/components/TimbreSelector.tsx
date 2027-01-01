@@ -26,9 +26,10 @@ export const TimbreSelector: React.FC<TimbreSelectorProps> = ({
 
   const current = PIANO_TIMBRES.find((t) => t.id === timbre) ?? PIANO_TIMBRES[0];
 
-  const glassBg = preset.isDark ? 'rgba(15, 22, 38, 0.86)' : 'rgba(255, 252, 246, 0.90)';
-  const glassCard = preset.isDark ? 'rgba(24, 34, 56, 0.72)' : 'rgba(248, 244, 236, 0.78)';
-  const glassBorder = preset.isDark ? 'rgba(190, 212, 250, 0.18)' : 'rgba(128, 102, 72, 0.18)';
+  const glassBg = preset.glassShell;
+  const glassCard = preset.glassCard;
+  const glassBorder = preset.surfaceBorder;
+  const meterTrackBg = preset.isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)';
 
   return (
     <div className="relative">
@@ -143,7 +144,10 @@ export const TimbreSelector: React.FC<TimbreSelectorProps> = ({
                           <span>温暖</span>
                           <span className="font-mono">{item.warmth}</span>
                         </div>
-                        <div className="mt-0.5 h-1 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                        <div
+                          className="mt-0.5 h-1 rounded-full overflow-hidden"
+                          style={{ backgroundColor: meterTrackBg }}
+                        >
                           <div
                             className="h-full rounded-full"
                             style={{ width: `${item.warmth}%`, backgroundColor: item.accentColor }}
@@ -155,7 +159,10 @@ export const TimbreSelector: React.FC<TimbreSelectorProps> = ({
                           <span>明亮</span>
                           <span className="font-mono">{item.brightness}</span>
                         </div>
-                        <div className="mt-0.5 h-1 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                        <div
+                          className="mt-0.5 h-1 rounded-full overflow-hidden"
+                          style={{ backgroundColor: meterTrackBg }}
+                        >
                           <div
                             className="h-full rounded-full"
                             style={{ width: `${item.brightness}%`, backgroundColor: item.accentColor }}

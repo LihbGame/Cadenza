@@ -266,7 +266,7 @@ const INLINE_PEDAGOGY_SCORES: Score[] = [
   },
 ];
 
-// All 120 complete verified scores (117 human-engraved full-length MIDI/MusicXML + 3 fingered pedagogy pieces)
+// All 151 complete verified scores (148 human-engraved full-length MIDI/MusicXML + 3 fingered pedagogy pieces)
 export const BUILTIN_SCORES: Score[] = [
   ...COMPILED_SCORES_META.map((meta) => ({
     ...meta,

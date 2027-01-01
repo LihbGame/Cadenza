@@ -1,4 +1,4 @@
-import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   BeautifierSettings,
   LoopRange,
@@ -16,7 +16,7 @@ import {
   PITCH_RAINBOW_COLORS,
 } from '../utils/musicTheory';
 import { liveVisualBus } from '../utils/liveVisualBus';
-import { Download, Printer, Repeat, Sparkles } from 'lucide-react';
+import { Download, Lightbulb, Printer, Repeat, X } from 'lucide-react';
 
 interface SheetMusicViewProps {
   score: Score;
@@ -29,7 +29,7 @@ interface SheetMusicViewProps {
   loopRange: LoopRange;
   onSeekBeat: (beat: number) => void;
   onSelectLoopMeasure: (measureNum: number, shiftKey: boolean) => void;
-  onOpenBeautifier: () => void;
+  onStartSlowPractice: () => void;
 }
 
 const ACTIVE_HIGHLIGHT_POOL = 24;
@@ -999,13 +999,23 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
   loopRange,
   onSeekBeat,
   onSelectLoopMeasure,
-  onOpenBeautifier,
+  onStartSlowPractice,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const svgWrapperRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const playheadGroupRef = useRef<SVGGElement>(null);
   const activeSlotRefs = useRef<Array<SVGGElement | null>>([]);
+  const [showTipsPopover, setShowTipsPopover] = useState(false);
+  const [tipIndex, setTipIndex] = useState(0);
+
+  const tips = score.practiceTips.length > 0 ? score.practiceTips : [score.description];
+  const currentTip = tips[tipIndex % tips.length];
+
+  useEffect(() => {
+    setTipIndex(0);
+    setShowTipsPopover(false);
+  }, [score.id]);
 
   const beatsPerMeasure = getBeatsPerMeasure(score.timeSignature);
   const totalMeasures = Math.max(1, Math.ceil(score.totalBeats / beatsPerMeasure));
@@ -1153,7 +1163,7 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
     [noteSvgCoords, preset.rhColor, preset.lhColor, preset.paperBg]
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     syncActiveHighlightPool(liveVisualBus.getSnapshot().activeNoteIds);
     return liveVisualBus.subscribe((snap) => {
       syncActiveHighlightPool(snap.activeNoteIds);
@@ -1366,94 +1376,18 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
     return Array.from(indices).sort((a, b) => a - b);
   }, [isExportingSvg, numSystems, visibleRange.start, visibleRange.end, activeSystemIdx]);
 
+  const pillGlassStyle = {
+    backgroundColor: preset.glassControl,
+    border: `1px solid ${preset.surfaceBorder}`,
+    color: preset.textSecondary,
+  };
+
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
-      {/* Dedicated Non-Overlapping Top Sheet Utility Bar */}
-      <div className="shrink-0 flex items-center justify-between gap-2 px-4 pt-2 pb-1 md:px-7">
-        <div
-          className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px]"
-          style={{
-            backgroundColor: preset.surfaceElevated,
-            border: `1px solid ${preset.surfaceBorder}`,
-            color: preset.textSecondary,
-          }}
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: preset.rhColor }} />
-            右手 Treble
-          </span>
-          <span className="opacity-30">|</span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: preset.lhColor }} />
-            左手 Bass
-          </span>
-          <span className="hidden sm:inline opacity-30">|</span>
-          <span className="hidden sm:inline" style={{ color: preset.textMuted }}>
-            完整 {totalMeasures} 小节 · 点击跳转 · Shift+点击设 A-B 循环
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          {loopRange.enabled && (
-            <span
-              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium"
-              style={{
-                backgroundColor: preset.accentSoft,
-                border: `1px solid ${preset.loopBorder}`,
-                color: preset.accent,
-              }}
-            >
-              <Repeat className="h-3 w-3" />
-              循环 M{loopRange.startMeasure}–M{loopRange.endMeasure}
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={onOpenBeautifier}
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition hover:scale-[1.02] cursor-pointer"
-            style={{
-              backgroundColor: preset.surfaceElevated,
-              border: `1px solid ${preset.surfaceBorder}`,
-              color: preset.textPrimary,
-            }}
-            title="打开乐谱美学预设与排版美化面板"
-          >
-            <Sparkles className="h-3.5 w-3.5" style={{ color: preset.accent }} />
-            <span>{preset.name}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleExportSvg()}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:scale-105 cursor-pointer"
-            style={{
-              backgroundColor: preset.surfaceElevated,
-              border: `1px solid ${preset.surfaceBorder}`,
-              color: preset.textSecondary,
-            }}
-            title="导出高清美化 SVG 乐谱"
-          >
-            <Download className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:scale-105 cursor-pointer"
-            style={{
-              backgroundColor: preset.surfaceElevated,
-              border: `1px solid ${preset.surfaceBorder}`,
-              color: preset.textSecondary,
-            }}
-            title="打印乐谱"
-          >
-            <Printer className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Scrollable Sheet Music Paper Area */}
+      {/* Scrollable Sheet Music Paper Area (No redundant stacked chrome bars above!) */}
       <div
         ref={scrollContainerRef}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-auto px-4 pt-1 pb-4 md:px-7"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-auto px-4 pt-2.5 pb-4 md:px-7"
       >
         <div
           id="cadenza-sheet-printable"
@@ -1472,11 +1406,12 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
             />
           )}
 
-          {settings.showArtworkVignette && (
-            <div className="relative h-16 sm:h-20 w-full overflow-hidden">
+          {/* Slim Theme-Synchronized Artwork Banner OR Clean Top Utility Strip */}
+          {settings.showArtworkVignette ? (
+            <div className="relative h-11 w-full overflow-hidden">
               <img
-                src={score.coverArt || preset.artwork}
-                alt={score.title}
+                src={preset.artwork}
+                alt={preset.name}
                 className="h-full w-full object-cover object-center opacity-85"
               />
               <div
@@ -1485,66 +1420,225 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
                   background: `linear-gradient(180deg, rgba(0,0,0,0.06) 0%, ${preset.paperBg} 96%)`,
                 }}
               />
-              <div
-                className="absolute top-2.5 right-4 rounded-full px-2.5 py-0.5 text-[10px] tracking-[0.18em] uppercase"
-                style={{
-                  backgroundColor: preset.isDark ? 'rgba(13,19,34,0.82)' : 'rgba(255,255,255,0.86)',
-                  color: preset.textSecondary,
-                  border: `1px solid ${preset.surfaceBorder}`,
-                }}
-              >
-                CADENZA URTEXT EDITION · {preset.nameEn}
+              <div className="print:hidden absolute inset-x-3.5 top-2 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <div
+                    className="inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 text-[10.5px] backdrop-blur-md"
+                    style={pillGlassStyle}
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: preset.rhColor }} />
+                      右手
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: preset.lhColor }} />
+                      左手
+                    </span>
+                  </div>
+                  {loopRange.enabled && (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium backdrop-blur-md"
+                      style={{
+                        backgroundColor: preset.accentSoft,
+                        border: `1px solid ${preset.loopBorder}`,
+                        color: preset.accent,
+                      }}
+                    >
+                      <Repeat className="h-2.5 w-2.5" />
+                      M{loopRange.startMeasure}–M{loopRange.endMeasure}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowTipsPopover((v) => !v)}
+                    className="inline-flex h-6 items-center gap-1 rounded-full px-2 text-[10.5px] font-medium backdrop-blur-md cursor-pointer"
+                    style={
+                      showTipsPopover
+                        ? { backgroundColor: preset.accent, color: preset.accentContrast }
+                        : pillGlassStyle
+                    }
+                    title="查看本曲练琴贴士"
+                  >
+                    <Lightbulb className="h-3 w-3" />
+                    <span className="hidden sm:inline">贴士</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleExportSvg()}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full backdrop-blur-md cursor-pointer"
+                    style={pillGlassStyle}
+                    title="导出高清美化 SVG 乐谱"
+                  >
+                    <Download className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full backdrop-blur-md cursor-pointer"
+                    style={pillGlassStyle}
+                    title="打印乐谱"
+                  >
+                    <Printer className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="print:hidden relative flex items-center justify-between gap-2 px-5 pt-2.5">
+              <div className="flex items-center gap-2 text-[10.5px]" style={{ color: preset.textMuted }}>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: preset.rhColor }} />
+                  右手
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: preset.lhColor }} />
+                  左手
+                </span>
+                {loopRange.enabled && (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium"
+                    style={{
+                      backgroundColor: preset.accentSoft,
+                      border: `1px solid ${preset.loopBorder}`,
+                      color: preset.accent,
+                    }}
+                  >
+                    <Repeat className="h-2.5 w-2.5" />
+                    M{loopRange.startMeasure}–M{loopRange.endMeasure}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setShowTipsPopover((v) => !v)}
+                  className="inline-flex h-6 items-center gap-1 rounded-full px-2 text-[10.5px] font-medium cursor-pointer"
+                  style={
+                    showTipsPopover
+                      ? { backgroundColor: preset.accent, color: preset.accentContrast }
+                      : pillGlassStyle
+                  }
+                  title="查看本曲练琴贴士"
+                >
+                  <Lightbulb className="h-3 w-3" />
+                  <span className="hidden sm:inline">贴士</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleExportSvg()}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full cursor-pointer"
+                  style={pillGlassStyle}
+                  title="导出高清美化 SVG 乐谱"
+                >
+                  <Download className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full cursor-pointer"
+                  style={pillGlassStyle}
+                  title="打印乐谱"
+                >
+                  <Printer className="h-3 w-3" />
+                </button>
               </div>
             </div>
           )}
 
-          {/* Ornamental Title & Composer Header */}
-          <div
-            className={`relative px-7 text-center ${settings.showArtworkVignette ? '-mt-4 pb-2' : 'pt-5 pb-2'}`}
-          >
-            <div className="mx-auto mb-1 flex items-center justify-center gap-3 opacity-65">
-              <span className="h-px w-10" style={{ backgroundColor: preset.accent }} />
-              <span className="text-[10px] tracking-[0.25em] uppercase" style={{ color: preset.accent }}>
-                {score.era || score.category} · {score.grade}
-              </span>
-              <span className="h-px w-10" style={{ backgroundColor: preset.accent }} />
+          {/* On-Demand Practice Tip Popover (0px clutter when closed) */}
+          {showTipsPopover && (
+            <div
+              className="print:hidden animate-soft-in absolute top-10 right-4 z-20 w-80 max-w-[calc(100%-2rem)] rounded-2xl p-3.5 shadow-xl backdrop-blur-xl"
+              style={{
+                backgroundColor: preset.glassShell,
+                border: `1px solid ${preset.surfaceBorder}`,
+                color: preset.textPrimary,
+              }}
+            >
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color: preset.accent }}>
+                  <Lightbulb className="h-3.5 w-3.5" />
+                  本曲贴士 ({(tipIndex % tips.length) + 1}/{tips.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowTipsPopover(false)}
+                  className="flex h-5 w-5 items-center justify-center rounded-md opacity-65 hover:opacity-100 cursor-pointer"
+                  style={{ color: preset.textSecondary }}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <p className="text-xs leading-relaxed" style={{ color: preset.textSecondary }}>
+                {currentTip}
+              </p>
+              <div className="mt-2.5 flex items-center justify-between gap-2">
+                {tips.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => setTipIndex((i) => i + 1)}
+                    className="text-[11px] font-medium underline cursor-pointer"
+                    style={{ color: preset.accent }}
+                  >
+                    换一条贴士
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onStartSlowPractice();
+                    setShowTipsPopover(false);
+                  }}
+                  className="rounded-full px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
+                  style={{
+                    backgroundColor: preset.accentSoft,
+                    color: preset.accent,
+                    border: `1px solid ${preset.surfaceBorder}`,
+                  }}
+                >
+                  70% 慢练开始
+                </button>
+              </div>
             </div>
+          )}
 
+          {/* Clean, Compact Editorial Score Title & Meta Baseline */}
+          <div className="relative px-6 pt-1 pb-1.5 text-center">
             <h1
-              className="m-0 text-xl sm:text-2xl font-semibold tracking-tight"
+              className="m-0 text-lg sm:text-xl font-semibold tracking-tight leading-snug"
               style={{ fontFamily: preset.titleFont, color: preset.inkPrimary }}
+              title={score.subtitle || score.title}
             >
               {score.title}
             </h1>
-            {score.subtitle && (
-              <p
-                className="mt-0 text-xs italic"
-                style={{ fontFamily: preset.titleFont, color: preset.inkSecondary }}
-              >
-                {score.subtitle}
-              </p>
-            )}
 
             <div
-              className="mt-2 flex flex-wrap items-center justify-between gap-2 border-b pb-1.5 text-xs"
+              className="mt-1 flex flex-wrap items-center justify-between gap-2 border-b pb-1.5 text-[11px]"
               style={{ borderColor: preset.paperEdge, color: preset.inkSecondary }}
             >
-              <div className="flex items-center gap-3 font-mono text-[11px]">
-                <span>♩ = {score.bpm} BPM</span>
-                <span>·</span>
-                <span>
-                  {keyInfo.label} ({score.keySignature})
-                </span>
-                <span>·</span>
+              <div
+                className="flex items-center gap-2 font-mono"
+                title="点击任意小节跳转 · Shift+点击设置 A-B 循环"
+              >
+                <span>♩ = {score.bpm}</span>
+                <span className="opacity-45">·</span>
+                <span>{keyInfo.label}</span>
+                <span className="opacity-45">·</span>
                 <span>
                   {score.timeSignature[0]}/{score.timeSignature[1]}
                 </span>
-                <span>·</span>
+                <span className="opacity-45">·</span>
                 <span>{totalMeasures} 小节</span>
               </div>
               <div
                 className="font-medium tracking-wide"
-                style={{ fontFamily: preset.titleFont, fontSize: '0.95rem', color: preset.inkPrimary }}
+                style={{ fontFamily: preset.titleFont, fontSize: '0.9rem', color: preset.inkPrimary }}
               >
                 {score.composer}
               </div>

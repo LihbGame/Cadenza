@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { ActiveNoteVisual, KeyboardRange, Score, ScoreNote } from '../types/music';
 import { VisualPreset } from '../themes/presets';
 import { getKeyboardBounds, isBlackKey, midiToNoteName } from '../utils/musicTheory';
@@ -541,9 +541,11 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
     };
   }, [drawFrame]);
 
-  // Wake rAF loop during playback, or render 1 crisp frame when seeking/theme-switching while idle
-  useEffect(() => {
+  // Repaint synchronously BEFORE browser paint on theme/seek/range change so WebGL2 switches in exact lockstep with DOM!
+  useLayoutEffect(() => {
+    engineRef.current?.syncPreset(preset.id, preset.accent);
     if (isPlaying) {
+      drawFrame(performance.now());
       ensureAnimLoop();
     } else {
       drawFrame(performance.now());

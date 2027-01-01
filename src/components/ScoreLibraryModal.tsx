@@ -103,13 +103,13 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Translucent frosted glass colors tailored to light vs dark presets (never a harsh opaque wall!)
-  const glassBackdrop = preset.isDark ? 'rgba(6, 9, 18, 0.34)' : 'rgba(26, 22, 18, 0.16)';
-  const glassShellBg = preset.isDark ? 'rgba(15, 22, 38, 0.72)' : 'rgba(255, 252, 246, 0.74)';
-  const glassSidebarBg = preset.isDark ? 'rgba(10, 15, 28, 0.46)' : 'rgba(246, 241, 232, 0.50)';
-  const glassCardBg = preset.isDark ? 'rgba(22, 31, 52, 0.64)' : 'rgba(255, 253, 249, 0.68)';
-  const glassControlBg = preset.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.64)';
-  const glassBorder = preset.isDark ? 'rgba(190, 212, 250, 0.18)' : 'rgba(128, 102, 72, 0.18)';
+  // Translucent frosted glass colors derived from active preset tokens
+  const glassBackdrop = preset.glassBackdrop;
+  const glassShellBg = preset.glassShell;
+  const glassSidebarBg = preset.glassSidebar;
+  const glassCardBg = preset.glassCard;
+  const glassControlBg = preset.glassControl;
+  const glassBorder = preset.surfaceBorder;
 
   const filteredScores = useMemo(() => {
     const activeGenre = GENRE_FILTERS.find((g) => g.id === genreFilter) ?? GENRE_FILTERS[0];
@@ -291,7 +291,9 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-xl transition hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+              className={`flex h-8 w-8 items-center justify-center rounded-xl transition cursor-pointer ${
+                preset.isDark ? 'hover:bg-white/10' : 'hover:bg-black/8'
+              }`}
               style={{ color: preset.textSecondary }}
               title="关闭"
             >

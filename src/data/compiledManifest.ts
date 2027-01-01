@@ -23,6 +23,37 @@ const COMPILED_LOADERS: Record<string, () => Promise<{ default: { n: CompactTupl
   'ghibli-white-dragon': () => import('./compiled/ghibli-white-dragon.json'),
   'ghibli-nausicaa': () => import('./compiled/ghibli-nausicaa.json'),
   'ghibli-summer': () => import('./compiled/ghibli-summer.json'),
+  'ghibli-one-summers-day': () => import('./compiled/ghibli-one-summers-day.json'),
+  'ghibli-name-of-life': () => import('./compiled/ghibli-name-of-life.json'),
+  'ghibli-waltz-of-chihiro': () => import('./compiled/ghibli-waltz-of-chihiro.json'),
+  'ghibli-dragon-boy': () => import('./compiled/ghibli-dragon-boy.json'),
+  'ghibli-boiler-mushi': () => import('./compiled/ghibli-boiler-mushi.json'),
+  'ghibli-promise-of-world': () => import('./compiled/ghibli-promise-of-world.json'),
+  'ghibli-the-rain': () => import('./compiled/ghibli-the-rain.json'),
+  'ghibli-spring': () => import('./compiled/ghibli-spring.json'),
+  'ghibli-ponyo': () => import('./compiled/ghibli-ponyo.json'),
+  'ghibli-mother-of-sea': () => import('./compiled/ghibli-mother-of-sea.json'),
+  'ghibli-tonari-no-totoro': () => import('./compiled/ghibli-tonari-no-totoro.json'),
+  'ghibli-innocent': () => import('./compiled/ghibli-innocent.json'),
+  'ghibli-pigeons-and-boy': () => import('./compiled/ghibli-pigeons-and-boy.json'),
+  'ghibli-gondoa': () => import('./compiled/ghibli-gondoa.json'),
+  'ghibli-sheeta-decision': () => import('./compiled/ghibli-sheeta-decision.json'),
+  'ghibli-moonlight-clouds': () => import('./compiled/ghibli-moonlight-clouds.json'),
+  'ghibli-on-a-clear-day': () => import('./compiled/ghibli-on-a-clear-day.json'),
+  'ghibli-departure-kiki': () => import('./compiled/ghibli-departure-kiki.json'),
+  'ghibli-starting-job': () => import('./compiled/ghibli-starting-job.json'),
+  'ghibli-heartbroken-kiki': () => import('./compiled/ghibli-heartbroken-kiki.json'),
+  'ghibli-nausicaa-requiem': () => import('./compiled/ghibli-nausicaa-requiem.json'),
+  'ghibli-faraway-days': () => import('./compiled/ghibli-faraway-days.json'),
+  'ghibli-bird-man': () => import('./compiled/ghibli-bird-man.json'),
+  'ghibli-mehve': () => import('./compiled/ghibli-mehve.json'),
+  'ghibli-princess-mononoke': () => import('./compiled/ghibli-princess-mononoke.json'),
+  'ghibli-mononoke-medley': () => import('./compiled/ghibli-mononoke-medley.json'),
+  'ghibli-journey-west': () => import('./compiled/ghibli-journey-west.json'),
+  'ghibli-eboshi': () => import('./compiled/ghibli-eboshi.json'),
+  'ghibli-adriatic-sea': () => import('./compiled/ghibli-adriatic-sea.json'),
+  'ghibli-trap-of-clouds': () => import('./compiled/ghibli-trap-of-clouds.json'),
+  'ghibli-medley': () => import('./compiled/ghibli-medley.json'),
   'anime-inuyasha-affections': () => import('./compiled/anime-inuyasha-affections.json'),
   'anime-inuyasha-fukai-mori': () => import('./compiled/anime-inuyasha-fukai-mori.json'),
   'anime-mitsuha-theme': () => import('./compiled/anime-mitsuha-theme.json'),
@@ -475,6 +506,970 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "totalBeats": 220,
     "noteCount": 1253,
     "durationSec": 118
+  },
+  {
+    "id": "ghibli-one-summers-day",
+    "title": "那个夏天 · One Summer's Day",
+    "subtitle": "《千与千寻》开篇钢琴主题 · あの夏へ（双轨 88 键音乐会完整版）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 2001",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 80,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "久石让最具代表性的钢琴独奏名曲《那个夏天（あの夏へ）》双轨精校完整版（937 音符，A1–E6 全音域），精准还原空灵四度和声引子、清澈主歌与深情高潮！",
+    "practiceTips": [
+      "开篇标志性的四度柱式和弦要像微风轻触水面般通透，切忌敲击过重。",
+      "推荐「音乐会九尺三角」音色配合「森林手账」预设，体会盛夏午后的温暖与乡愁。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-ghibli.jpg",
+    "tags": [
+      "久石让",
+      "千与千寻",
+      "代表作",
+      "完整乐谱"
+    ],
+    "totalBeats": 276,
+    "noteCount": 936,
+    "durationSec": 207
+  },
+  {
+    "id": "ghibli-name-of-life",
+    "title": "生命之名 · The Name of Life",
+    "subtitle": "《千与千寻》抒情主题曲 · いのちの名前（降 D 大调深情完整版）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 2001",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 86,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Db",
+    "description": "《那个夏天》的声乐抒情姐妹篇《生命之名（いのちの名前）》原调精校完整版（1,500 音符），如泣如诉的降 D 大调流淌琶音直击心灵深处。",
+    "practiceTips": [
+      "黑键较多的降 D 大调其实非常贴合手指自然弧度，注意用指腹柔和贴键演奏。",
+      "搭配「月光夜曲」预设与「北欧毛毡立式」音色，极富诗意与沉浸感。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "久石让",
+      "千与千寻",
+      "生命之名",
+      "完整乐谱"
+    ],
+    "totalBeats": 504,
+    "noteCount": 1495,
+    "durationSec": 352
+  },
+  {
+    "id": "ghibli-waltz-of-chihiro",
+    "title": "千寻的华尔兹 · Waltz of Chihiro",
+    "subtitle": "《千与千寻》圆舞曲 · 千尋のワルツ（官方精校 G 大调独奏）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 2001",
+    "category": "Ghibli",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 96,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "G",
+    "description": "《千与千寻》中温柔轻盈的 G 大调三拍子华尔兹官方精校版，篇幅精炼优美，非常适合初级到中级演奏者完整掌握。",
+    "practiceTips": [
+      "保持三拍子优雅的“强-弱-弱”律动，左手低音稳健、右手如圆舞般自然呼吸。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-ghibli.jpg",
+    "tags": [
+      "久石让",
+      "千与千寻",
+      "华尔兹",
+      "易学经典"
+    ],
+    "totalBeats": 117,
+    "noteCount": 362,
+    "durationSec": 73
+  },
+  {
+    "id": "ghibli-dragon-boy",
+    "title": "龙少年 · Dragon Boy",
+    "subtitle": "《千与千寻》官方钢琴独奏专辑 · 竜の少年（完整版）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 2001",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 108,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "F",
+    "description": "出自《千与千寻》官方钢琴独奏专辑，东方五声调式与灵动节奏勾勒出白龙穿梭于神秘汤屋云海间的飒爽身姿。",
+    "practiceTips": [
+      "高音区颗粒清晰且富有张力，注意段落间的力度对比与节奏稳定。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "久石让",
+      "千与千寻",
+      "官方谱集",
+      "完整乐谱"
+    ],
+    "totalBeats": 232,
+    "noteCount": 530,
+    "durationSec": 129
+  },
+  {
+    "id": "ghibli-boiler-mushi",
+    "title": "锅炉爷爷 · Boiler Mushi",
+    "subtitle": "《千与千寻》经典配乐 · ボイラー虫（精校钢琴独奏）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 2001",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 116,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Eb",
+    "description": "极具画面感与幽默韵律的《锅炉爷爷》精校独奏版（1,257 音符），俏皮的半音阶与稳健的机械低音律动还原煤炭精灵忙碌的汤屋锅炉房！",
+    "practiceTips": [
+      "左手稳定的节拍感就像锅炉运转的韵律，右手跳音轻巧灵动、切忌拖泥带水。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "久石让",
+      "千与千寻",
+      "俏皮律动",
+      "完整乐谱"
+    ],
+    "totalBeats": 292,
+    "noteCount": 1257,
+    "durationSec": 151
+  },
+  {
+    "id": "ghibli-promise-of-world",
+    "title": "世界的约定 · The Promise of the World",
+    "subtitle": "《哈尔的移动城堡》主题抒情曲 · 世界の約束（三拍子完整精校版）",
+    "composer": "木村弓 / 久石让 · 宫崎骏",
+    "era": "Studio Ghibli · 2004",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 96,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "Bb",
+    "description": "《哈尔的移动城堡》最温柔催泪的片尾主题曲《世界的约定》完整三拍子精校版（1,207 音符），悠扬哀婉的圆舞曲旋律娓娓道来永恒誓言。",
+    "practiceTips": [
+      "与《人生的旋转木马》同源主题动机，建议用柔和的歌唱性触键与「北欧毛毡立式」音色演绎。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "久石让",
+      "哈尔的移动城堡",
+      "世界的约定",
+      "完整乐谱"
+    ],
+    "totalBeats": 423,
+    "noteCount": 1167,
+    "durationSec": 264
+  },
+  {
+    "id": "ghibli-the-rain",
+    "title": "雨 · The Rain",
+    "subtitle": "《菊次郎的夏天》经典悲情独奏（双轨 88 键音乐会完整版）",
+    "composer": "久石让 Joe Hisaishi",
+    "era": "Joe Hisaishi · 1999",
+    "category": "Ghibli",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 6",
+    "bpm": 76,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Cm",
+    "description": "《菊次郎的夏天》中与《Summer》齐名的灵魂名曲《The Rain》双轨音乐会完整版（1,419 音符，C#1–D6 宽广音域），如雨滴倾泻般深沉克制又撕心裂肺。",
+    "practiceTips": [
+      "高潮段左手跨越宽广、右手旋律饱满，建议用 Shift+点击小节分段攻克织体层叠。",
+      "极推荐搭配「月光夜曲」美学预设与「音乐会九尺三角」音色！"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "久石让",
+      "菊次郎的夏天",
+      "The Rain",
+      "音乐会完整版"
+    ],
+    "totalBeats": 428,
+    "noteCount": 1416,
+    "durationSec": 338
+  },
+  {
+    "id": "ghibli-spring",
+    "title": "Spring · 春日物语",
+    "subtitle": "久石让经典钢琴独奏名曲（100% 精校完整版）",
+    "composer": "久石让 Joe Hisaishi",
+    "era": "Joe Hisaishi · 2005",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 88,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "D",
+    "description": "久石让极具生命力的经典独奏《Spring》100% 网格精校完整版（1,117 音符，A1–D7 全音域），清泉般跃动的主题与渐进绽放的和声充满春日希望！",
+    "practiceTips": [
+      "保持轻快透亮的颗粒感，中段情绪层层推进时注意左右手平衡与踏板换气清晰。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "久石让",
+      "Spring",
+      "钢琴物语",
+      "完整乐谱"
+    ],
+    "totalBeats": 244,
+    "noteCount": 1117,
+    "durationSec": 166
+  },
+  {
+    "id": "ghibli-ponyo",
+    "title": "悬崖上的金鱼姬 · Ponyo on the Cliff by the Sea",
+    "subtitle": "《悬崖上的金鱼姬》欢快主题曲 · 崖の上のポニョ（精校完整版）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 2008",
+    "category": "Ghibli",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 124,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "F",
+    "description": "家喻户晓的《悬崖上的金鱼姬》主题曲 100% 网格精校钢琴独奏版，轻快活泼的“波妞波妞波妞鱼宝宝”旋律瞬间点亮海边童趣！",
+    "practiceTips": [
+      "F 大调轻快明朗，双手配合规整易上手，适合开启「明亮舞台三角」音色欢快弹奏！"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-ghibli.jpg",
+    "tags": [
+      "久石让",
+      "悬崖上的金鱼姬",
+      "波妞",
+      "欢快入门"
+    ],
+    "totalBeats": 168,
+    "noteCount": 614,
+    "durationSec": 81
+  },
+  {
+    "id": "ghibli-mother-of-sea",
+    "title": "海之母亲 · Mother of the Sea",
+    "subtitle": "《悬崖上的金鱼姬》抒情主题 · 海のおかあさん（双轨三拍子完整版）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 2008",
+    "category": "Ghibli",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 80,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "Ab",
+    "description": "《悬崖上的金鱼姬》中圣洁宽广的《海之母亲》双轨精校完整版（C2–C6 宽广音域），三拍子摇篮曲般温柔托起蔚蓝深海的母爱与宁静。",
+    "practiceTips": [
+      "速度从容（80 BPM），三拍子伴奏如海浪轻缓起伏，右手旋律要连贯饱满。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "久石让",
+      "悬崖上的金鱼姬",
+      "摇篮曲",
+      "完整乐谱"
+    ],
+    "totalBeats": 171,
+    "noteCount": 621,
+    "durationSec": 128
+  },
+  {
+    "id": "ghibli-tonari-no-totoro",
+    "title": "邻家的龙猫 · My Neighbor Totoro",
+    "subtitle": "《龙猫》经典片尾主题曲 · となりのトトロ（精校完整版）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1988",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 125,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "D",
+    "description": "《龙猫》最经典的片尾同名主题曲《邻家的龙猫（となりのトトロ）》100% 网格精校完整版（1,379 音符），欢快跳跃的副歌与明亮和声重现童年奇遇！",
+    "practiceTips": [
+      "节奏明快爽朗，注意切分音的重音弹性，建议先用 80% 速度顺畅合手。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-ghibli.jpg",
+    "tags": [
+      "久石让",
+      "龙猫",
+      "同名主题曲",
+      "完整乐谱"
+    ],
+    "totalBeats": 356,
+    "noteCount": 1379,
+    "durationSec": 171
+  },
+  {
+    "id": "ghibli-innocent",
+    "title": "Innocent · 天空之城（钢琴物语版）",
+    "subtitle": "《Piano Stories Best '88-'08》久石让官方独奏精选版",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Piano Stories · 2008",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 96,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Eb",
+    "description": "收录于久石让《Piano Stories Best '88-'08》的《天空之城》经典独奏改编版，相比原声更富钢琴室乐的优雅深邃与诗意留白。",
+    "practiceTips": [
+      "细品每个乐句末端的柔和渐弱与空间感，推荐使用「音乐会九尺三角」或「北欧毛毡立式」。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "久石让",
+      "天空之城",
+      "Piano Stories",
+      "完整乐谱"
+    ],
+    "totalBeats": 252,
+    "noteCount": 518,
+    "durationSec": 158
+  },
+  {
+    "id": "ghibli-pigeons-and-boy",
+    "title": "鸽子与少年 · Pigeons and a Boy",
+    "subtitle": "《天空之城》晨光小号主题 · ハトと少年（官方 6/8 独奏版）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1986",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 108,
+    "timeSignature": [
+      6,
+      8
+    ],
+    "keySignature": "C",
+    "description": "巴鲁在矿镇屋顶吹响晨光小号的经典插曲《鸽子与少年》官方钢琴独奏集完整版，6/8 拍清脆明快，充满微风与鸽群翱翔的自由朝气！",
+    "practiceTips": [
+      "以每小节两大拍（附点四分音符）来感受 6/8 拍的明快律动，右手旋律清亮挺拔。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/theme-ghibli.jpg",
+    "tags": [
+      "久石让",
+      "天空之城",
+      "官方谱集",
+      "6/8拍"
+    ],
+    "totalBeats": 258,
+    "noteCount": 731,
+    "durationSec": 143
+  },
+  {
+    "id": "ghibli-gondoa",
+    "title": "贡多亚的回忆 · Memories of Gondoa",
+    "subtitle": "《天空之城》抒情插曲 · ゴンドアの思い出（官方独奏集完整版）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1986",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 66,
+    "timeSignature": [
+      6,
+      8
+    ],
+    "keySignature": "C",
+    "description": "《天空之城》中令无数影迷难忘的《贡多亚的回忆》官方钢琴独奏完整版，宁静深沉的抒情旋律带着淡淡忧伤与故乡怀念。",
+    "practiceTips": [
+      "速度沉静（66 BPM），注重音色温暖度与和声色彩的自然过渡。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "久石让",
+      "天空之城",
+      "官方谱集",
+      "抒情慢板"
+    ],
+    "totalBeats": 216,
+    "noteCount": 748,
+    "durationSec": 196
+  },
+  {
+    "id": "ghibli-sheeta-decision",
+    "title": "希达的决心 · Sheeta's Decision",
+    "subtitle": "《天空之城》经典插曲 · シータの決意（官方独奏集）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1986",
+    "category": "Ghibli",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 96,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Cm",
+    "description": "《天空之城》经典插曲《希达的决心》官方钢琴独奏版，清冽坚定的 c 小调主题短小精悍，非常适合完整跟练。",
+    "practiceTips": [
+      "旋律源自《伴随着你》核心动机，注意左手伴奏平稳支撑右手坚定线条。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "久石让",
+      "天空之城",
+      "官方谱集",
+      "易学经典"
+    ],
+    "totalBeats": 164,
+    "noteCount": 289,
+    "durationSec": 103
+  },
+  {
+    "id": "ghibli-moonlight-clouds",
+    "title": "月光下的云海 · Moonlight Sea of Clouds",
+    "subtitle": "《天空之城》夜空抒情曲 · 月光の雲海（官方独奏集）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1986",
+    "category": "Ghibli",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 56,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Cm",
+    "description": "《天空之城》夜航云海的静谧插曲官方钢琴独奏版，如银色月光洒在无垠云层之上，极适合深夜慢速沉心弹奏。",
+    "practiceTips": [
+      "缓慢从容地倾听每个和弦的泛音衰减，推荐使用「水晶八音盒」或「北欧毛毡立式」音色。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "久石让",
+      "天空之城",
+      "夜曲慢板",
+      "官方谱集"
+    ],
+    "totalBeats": 72,
+    "noteCount": 257,
+    "durationSec": 77
+  },
+  {
+    "id": "ghibli-on-a-clear-day",
+    "title": "晴朗的一天 · On a Clear Day",
+    "subtitle": "《魔女宅急便》开篇主题 · 晴れた日に（官方 D 大调三拍子独奏）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1989",
+    "category": "Ghibli",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 132,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "D",
+    "description": "《魔女宅急便》开场草坪微风与收音机伴随的《晴朗的一天》官方钢琴独奏集完整版，D 大调三拍子清新明丽、轻松愉悦！",
+    "practiceTips": [
+      "三拍子如微风轻拂草地般轻盈自然，是练习优美小圆舞曲节奏感的绝佳教材。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-ghibli.jpg",
+    "tags": [
+      "久石让",
+      "魔女宅急便",
+      "三拍子",
+      "官方谱集"
+    ],
+    "totalBeats": 255,
+    "noteCount": 502,
+    "durationSec": 116
+  },
+  {
+    "id": "ghibli-departure-kiki",
+    "title": "启程 · Departure (旅立ち)",
+    "subtitle": "《魔女宅急便》飞向远方 · 旅立ち（官方 C 大调独奏集完整版）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1989",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 96,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "琪琪骑上扫帚告别家乡飞向星空的《启程（旅立ち）》官方钢琴独奏完整版（826 音符），C 大调明亮飞扬，充满少女启程闯荡世界的憧憬与勇气！",
+    "practiceTips": [
+      "开篇清脆音型与中段展翅高飞般的主题形成鲜明色彩层次，注意流畅连贯。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/theme-ghibli.jpg",
+    "tags": [
+      "久石让",
+      "魔女宅急便",
+      "C大调",
+      "官方谱集"
+    ],
+    "totalBeats": 228,
+    "noteCount": 825,
+    "durationSec": 143
+  },
+  {
+    "id": "ghibli-starting-job",
+    "title": "开始工作 · Starting the Job",
+    "subtitle": "《魔女宅急便》面包店华尔兹 · 仕事はじめ（官方独奏集完整版）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1989",
+    "category": "Ghibli",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 5",
+    "bpm": 156,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "《魔女宅急便》中最欢脱俏皮的《开始工作（仕事はじめ）》官方独奏完整版（1,604 音符），充满手风琴式欧陆集市风情与跃动活力！",
+    "practiceTips": [
+      "原曲轻快灵动，建议先降至 75% 速度练熟右手华丽跑动与左手弹性伴奏。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "久石让",
+      "魔女宅急便",
+      "欢快炫技",
+      "官方谱集"
+    ],
+    "totalBeats": 388,
+    "noteCount": 1596,
+    "durationSec": 149
+  },
+  {
+    "id": "ghibli-heartbroken-kiki",
+    "title": "伤心的琪琪 · Heartbroken Kiki",
+    "subtitle": "《魔女宅急便》温柔小品 · 傷心のキキ（精校 a 小调三拍子）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1989",
+    "category": "Ghibli",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 2",
+    "bpm": 88,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "Am",
+    "description": "《魔女宅急便》中安静细腻的 a 小调三拍子抒情小品，几乎全白键、织体纯净清澈，极适合初学者完整体验久石让的叙事魅力！",
+    "practiceTips": [
+      "白键为主、结构规整，放慢呼吸温柔弹出淡淡的成长烦恼与疗愈感。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "久石让",
+      "魔女宅急便",
+      "白键入门",
+      "三拍子"
+    ],
+    "totalBeats": 102,
+    "noteCount": 240,
+    "durationSec": 70
+  },
+  {
+    "id": "ghibli-nausicaa-requiem",
+    "title": "风之谷安魂曲 · Nausicaä Requiem",
+    "subtitle": "《风之谷》王蟲与娜乌西卡 · ナウシカ・レクイエム（音乐会进阶完整版）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1984",
+    "category": "Ghibli",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 7",
+    "bpm": 70,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "Cm",
+    "description": "久石让早期最具震撼力的《风之谷安魂曲》音乐会进阶完整版（2,693 音符），从纯真童声“啦啦啦”主题层层推向史诗级浪漫变奏！",
+    "practiceTips": [
+      "全曲织体丰满宏大，建议分段利用 Shift+点击小节循环攻克华彩琶音段落。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "久石让",
+      "风之谷",
+      "音乐会进阶",
+      "完整乐谱"
+    ],
+    "totalBeats": 417,
+    "noteCount": 2693,
+    "durationSec": 357
+  },
+  {
+    "id": "ghibli-faraway-days",
+    "title": "遥远的日子 · Faraway Days (风之谷)",
+    "subtitle": "《风之谷》娜乌西卡钢琴主题 · はるかな地へ（88 键精校完整版）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1984",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 84,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Bm",
+    "description": "《风之谷》标志性的空灵钢琴主题《遥远的日子》完整版（1,519 音符，D2–D6 音域），晶莹重复的钟声高音引出深远辽阔的宿命旋律。",
+    "practiceTips": [
+      "开篇同音重复要轻巧均匀，像遥远记忆中的风铃声，再用饱满和声展开主旋律。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "久石让",
+      "风之谷",
+      "经典主题",
+      "完整乐谱"
+    ],
+    "totalBeats": 400,
+    "noteCount": 1518,
+    "durationSec": 286
+  },
+  {
+    "id": "ghibli-bird-man",
+    "title": "鸟之人 · The Bird Man",
+    "subtitle": "《风之谷》片尾主题 · 鳥の人（官方钢琴独奏集完整版）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1984",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 96,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "《风之谷》终幕希望之歌《鸟之人》官方钢琴独奏完整版（756 音符），阔朗昂扬的和弦进行描绘蓝衣人翱翔金色草原的壮美画卷。",
+    "practiceTips": [
+      "右手旋律宽广舒展，推荐使用「音乐会九尺三角」弹出明亮辽阔的史诗感。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/theme-ghibli.jpg",
+    "tags": [
+      "久石让",
+      "风之谷",
+      "官方谱集",
+      "完整乐谱"
+    ],
+    "totalBeats": 328,
+    "noteCount": 756,
+    "durationSec": 205
+  },
+  {
+    "id": "ghibli-mehve",
+    "title": "滑翔翼 · Mehve (メーヴェ)",
+    "subtitle": "《风之谷》御风飞翔主题（官方钢琴独奏集完整版）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1984",
+    "category": "Ghibli",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 6",
+    "bpm": 128,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "娜乌西卡乘白色滑翔翼御风而行的动感名曲《Mehve》官方钢琴独奏完整版（2,106 音符），疾风般的连绵织体酣畅淋漓！",
+    "practiceTips": [
+      "左手持续推进的流动音型需要松弛手腕配合，建议先用 75% 速度稳定律动。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "久石让",
+      "风之谷",
+      "动感进阶",
+      "官方谱集"
+    ],
+    "totalBeats": 644,
+    "noteCount": 2106,
+    "durationSec": 302
+  },
+  {
+    "id": "ghibli-princess-mononoke",
+    "title": "幽灵公主主题曲 · Princess Mononoke",
+    "subtitle": "《幽灵公主》同名主题歌 · もののけ姫（官方钢琴编配完整版）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1997",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 96,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Am",
+    "description": "《幽灵公主》最经典的同名主题曲《もののけ姫》完整精校版（745 音符），空灵苍凉的旋律线条与庄严和声完美再现太古森林的神秘气韵。",
+    "practiceTips": [
+      "右手主旋律如男高音般纯净通透，注意长音时值完整与和声沉静铺垫。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "久石让",
+      "幽灵公主",
+      "同名主题曲",
+      "完整乐谱"
+    ],
+    "totalBeats": 264,
+    "noteCount": 675,
+    "durationSec": 165
+  },
+  {
+    "id": "ghibli-mononoke-medley",
+    "title": "幽灵公主钢琴组曲 · Princess Mononoke Medley",
+    "subtitle": "《阿席达卡战记》×《幽灵公主》×《阿席达卡与桑》史诗联奏完整版",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1997",
+    "category": "Ghibli",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 6",
+    "bpm": 76,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Cm",
+    "description": "串联《阿席达卡战记》《幽灵公主》《阿席达卡与桑》三大史诗主题的钢琴独奏组曲完整版（1,709 音符），气势恢宏又深情动人！",
+    "practiceTips": [
+      "乐曲横跨壮阔史诗与细腻抒情段落，注意用强弱对比塑造管弦乐般的立体层次。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "久石让",
+      "幽灵公主",
+      "史诗组曲",
+      "完整乐谱"
+    ],
+    "totalBeats": 484,
+    "noteCount": 1708,
+    "durationSec": 382
+  },
+  {
+    "id": "ghibli-journey-west",
+    "title": "向西启程 · Journey to the West",
+    "subtitle": "《幽灵公主》阿席达卡启程 · 旅立ち〜西へ（官方钢琴独奏集）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1997",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 96,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Am",
+    "description": "阿席达卡骑着亚克路奔赴西方寻求命运答案的《向西启程》官方钢琴独奏版，坚定而苍茫的节拍充满史诗旅途张力。",
+    "practiceTips": [
+      "稳健的低音行进象征奔腾的步伐，右手旋律要弹出宽广厚重的叙事感。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "久石让",
+      "幽灵公主",
+      "官方谱集",
+      "完整乐谱"
+    ],
+    "totalBeats": 164,
+    "noteCount": 431,
+    "durationSec": 103
+  },
+  {
+    "id": "ghibli-eboshi",
+    "title": "黑帽大人 · Lady Eboshi",
+    "subtitle": "《幽灵公主》达达拉城主题 · エボシ御前（官方独奏集）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1997",
+    "category": "Ghibli",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 73,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "《幽灵公主》中兼具威严与温柔的《黑帽大人》官方钢琴独奏版，东方调式韵味十足，结构凝练优美。",
+    "practiceTips": [
+      "速度沉稳（73 BPM），着重刻画厚实低音与清澈高音之间的戏剧对比。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "久石让",
+      "幽灵公主",
+      "官方谱集",
+      "东方调式"
+    ],
+    "totalBeats": 140,
+    "noteCount": 264,
+    "durationSec": 115
+  },
+  {
+    "id": "ghibli-adriatic-sea",
+    "title": "飞向亚得里亚海 · To the Adriatic Sea",
+    "subtitle": "《红猪》蔚蓝海空圆舞曲 · アドリアの海へ（官方 3/4 独奏集）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1992",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 96,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "Bb",
+    "description": "《红猪》中优雅复古的地中海三拍子名曲《飞向亚得里亚海》官方钢琴独奏完整版，宛如红色水上飞机掠过碧海晴空！",
+    "practiceTips": [
+      "搭配「维也纳沙龙复古」音色与「维也纳羊皮纸」预设，感受黄金年代的浪漫航空情怀。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "久石让",
+      "红猪",
+      "三拍子",
+      "官方谱集"
+    ],
+    "totalBeats": 165,
+    "noteCount": 510,
+    "durationSec": 103
+  },
+  {
+    "id": "ghibli-trap-of-clouds",
+    "title": "云海陷阱 · Doom - Trap of Clouds",
+    "subtitle": "《红猪》复古爵士小品 · 雲の罠（官方钢琴独奏集）",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · 1992",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 96,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "《红猪》极具戏剧色彩与复古和声魅力的《云海陷阱》官方钢琴独奏版，短小精致、氛围感十足。",
+    "practiceTips": [
+      "留意半音和声色彩变化，触键保持清晰利落。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "久石让",
+      "红猪",
+      "官方谱集",
+      "爵士色彩"
+    ],
+    "totalBeats": 104,
+    "noteCount": 325,
+    "durationSec": 65
+  },
+  {
+    "id": "ghibli-medley",
+    "title": "吉卜力钢琴经典联奏 · Studio Ghibli Piano Medley",
+    "subtitle": "《哈尔》×《千寻》×《天空之城》×《龙猫》×《魔女》6 分钟全景独奏",
+    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "era": "Studio Ghibli · Anthology",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 116,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "Bb",
+    "description": "6 分钟超长沉浸式《吉卜力钢琴经典联奏》100% 网格精校版（2,058 音符，A1–Eb6 全音域），一曲畅游久石让与宫崎骏最动人的旋律银河！",
+    "practiceTips": [
+      "全曲巧妙衔接多部经典电影主题，极适合作为音乐会压轴表演或完整跟弹享受！"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-ghibli.jpg",
+    "tags": [
+      "久石让",
+      "宫崎骏",
+      "经典联奏",
+      "6分钟完整版"
+    ],
+    "totalBeats": 630,
+    "noteCount": 2058,
+    "durationSec": 326
   },
   {
     "id": "anime-inuyasha-affections",

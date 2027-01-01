@@ -44,6 +44,10 @@ interface MemoKeyProps {
   noteLabel: string;
   showFingerings: boolean;
   is88: boolean;
+  whiteKeyBg: string;
+  whiteKeyGradient: string;
+  whiteKeyBorder: string;
+  blackKeyGradient: string;
   onKeyDown: (midi: number, e: React.PointerEvent) => void;
   onKeyEnter: (midi: number) => void;
 }
@@ -71,6 +75,9 @@ const MemoWhiteKey = React.memo<MemoKeyProps>(({
   noteLabel,
   showFingerings,
   is88,
+  whiteKeyBg,
+  whiteKeyGradient,
+  whiteKeyBorder,
   onKeyDown,
   onKeyEnter,
 }) => (
@@ -81,17 +88,18 @@ const MemoWhiteKey = React.memo<MemoKeyProps>(({
     style={{
       left: `${xFrac * 100}%`,
       width: `${wFrac * 100}%`,
-      borderRight: '1px solid rgba(25, 22, 20, 0.22)',
+      borderRight: `1px solid ${whiteKeyBorder}`,
       borderBottomLeftRadius: '5px',
       borderBottomRightRadius: '5px',
       transform: isActive ? 'translate3d(0, 3px, 0) scaleY(0.992)' : 'translate3d(0, 0, 0)',
-      background: activeColor
-        ? `linear-gradient(180deg, #FAF8F3 0%, ${activeColor}2E 38%, ${activeColor}B8 100%)`
+      backgroundColor: whiteKeyBg,
+      backgroundImage: activeColor
+        ? `linear-gradient(180deg, ${activeColor}1A 0%, ${activeColor}45 30%, ${activeColor}99 66%, ${activeColor}F0 92%, ${activeColor} 100%), ${whiteKeyGradient}`
         : isGuide
-          ? `linear-gradient(180deg, #FFFDFC 0%, ${guideColor}26 65%, ${guideColor}55 100%)`
-          : 'linear-gradient(180deg, #F4F1EA 0%, #FFFFFF 12%, #FAF8F3 88%, #E9E4DA 100%)',
+          ? `linear-gradient(180deg, ${guideColor}0D 0%, ${guideColor}2E 52%, ${guideColor}75 100%), ${whiteKeyGradient}`
+          : whiteKeyGradient,
       boxShadow: activeColor && activeGlow
-        ? `inset 0 2px 7px rgba(0,0,0,0.12), 0 0 14px ${activeGlow}`
+        ? `inset 0 3px 6px rgba(0,0,0,0.14), inset 0 -3px 5px rgba(0,0,0,0.16), inset 1px 0 0 rgba(255,255,255,0.32), 0 2px 14px ${activeGlow}`
         : 'inset 0 -5px 6px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.9)',
       zIndex: isActive ? 4 : 1,
     }}
@@ -118,7 +126,10 @@ const MemoWhiteKey = React.memo<MemoKeyProps>(({
     {showFingerings && fingerNum && (isActive || isGuide) && (
       <div
         className="pointer-events-none mb-1 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white shadow-sm"
-        style={{ backgroundColor: activeColor ?? guideColor }}
+        style={{
+          backgroundColor: activeColor ?? guideColor,
+          border: isActive ? '1.5px solid rgba(255,255,255,0.82)' : undefined,
+        }}
       >
         {fingerNum}
       </div>
@@ -141,6 +152,7 @@ const MemoWhiteKey = React.memo<MemoKeyProps>(({
         className="pointer-events-none font-mono text-[9px] font-semibold tracking-tight"
         style={{
           color: isActive ? '#FFFFFF' : isMiddleC ? accentColor : 'rgba(60, 52, 44, 0.5)',
+          textShadow: isActive ? '0 1px 2px rgba(0,0,0,0.35)' : undefined,
         }}
       >
         {noteLabel}
@@ -164,6 +176,7 @@ const MemoBlackKey = React.memo<MemoKeyProps>(({
   shortcut,
   showFingerings,
   is88,
+  blackKeyGradient,
   onKeyDown,
   onKeyEnter,
 }) => (
@@ -182,7 +195,7 @@ const MemoBlackKey = React.memo<MemoKeyProps>(({
         ? `linear-gradient(180deg, #1E1C1A 0%, ${activeColor} 78%, #FFFFFF 100%)`
         : isGuide
           ? `linear-gradient(180deg, #252020 0%, ${guideColor}B8 90%, ${guideColor} 100%)`
-          : 'linear-gradient(180deg, #2B2826 0%, #161413 78%, #2E2A27 94%, #0E0D0C 100%)',
+          : blackKeyGradient,
       boxShadow: activeColor && activeGlow
         ? `0 2px 12px ${activeGlow}, inset 0 0 0 1px rgba(255,255,255,0.45)`
         : '0 4px 7px rgba(0,0,0,0.55), inset 0 -4px 4px rgba(255,255,255,0.08), inset 1px 0 0 rgba(255,255,255,0.1)',
@@ -322,25 +335,31 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = React.memo(({
             <span
               className="h-2 w-2 rounded-full"
               style={{
-                backgroundColor: chordInfo ? preset.accent : 'rgba(255,255,255,0.2)',
+                backgroundColor: chordInfo ? preset.accent : 'rgba(255,255,255,0.22)',
                 boxShadow: chordInfo ? `0 0 10px ${preset.accent}` : 'none',
               }}
             />
-            <span className="font-mono text-xs font-semibold tracking-wide text-amber-50/95">
+            <span
+              className="font-mono text-xs font-semibold tracking-wide"
+              style={{ color: preset.pianoFallboardText }}
+            >
               {chordInfo ? chordInfo.symbol : 'Cadenza Grand'}
             </span>
           </div>
           {chordInfo && (
-            <span className="hidden sm:inline truncate text-[11px] text-amber-100/65">
+            <span
+              className="hidden sm:inline truncate text-[11px]"
+              style={{ color: preset.pianoFallboardMuted }}
+            >
               {chordInfo.detail}
             </span>
           )}
         </div>
 
-        {/* Center subtle gold maker inlay — strictly pinned to geometric center (ZERO movement!) */}
+        {/* Center subtle maker inlay — strictly pinned to geometric center (ZERO movement!) */}
         <div
-          className="pointer-events-none hidden md:block absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[10px] tracking-[0.38em] uppercase opacity-55"
-          style={{ fontFamily: preset.titleFont, color: '#E8CFA0' }}
+          className="pointer-events-none hidden md:block absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[10px] tracking-[0.38em] uppercase opacity-65"
+          style={{ fontFamily: preset.titleFont, color: preset.pianoInlayColor }}
         >
           CADENZA · ATELIER
         </div>
@@ -350,34 +369,34 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = React.memo(({
           <button
             type="button"
             onClick={onToggleSustain}
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium cursor-pointer"
             style={{
-              backgroundColor: sustainActive ? 'rgba(240,184,90,0.22)' : 'rgba(255,255,255,0.07)',
-              color: sustainActive ? '#F5CB76' : 'rgba(255,255,255,0.68)',
-              border: `1px solid ${sustainActive ? 'rgba(240,184,90,0.55)' : 'rgba(255,255,255,0.12)'}`,
+              backgroundColor: sustainActive ? `${preset.accent}33` : 'rgba(255,255,255,0.08)',
+              color: sustainActive ? preset.pianoInlayColor : preset.pianoFallboardMuted,
+              border: `1px solid ${sustainActive ? preset.accent : 'rgba(255,255,255,0.14)'}`,
             }}
             title="延音踏板 (快捷键: 空格键 Space)"
           >
             <span
               className="h-1.5 w-1.5 rounded-full"
               style={{
-                backgroundColor: sustainActive ? '#F5CB76' : 'rgba(255,255,255,0.35)',
-                boxShadow: sustainActive ? '0 0 8px #F5CB76' : 'none',
+                backgroundColor: sustainActive ? preset.accent : 'rgba(255,255,255,0.35)',
+                boxShadow: sustainActive ? `0 0 8px ${preset.accent}` : 'none',
               }}
             />
             <span>延音 Ped</span>
           </button>
 
-          <div className="inline-flex items-center rounded-full bg-white/8 p-0.5 text-[10px] text-white/75">
+          <div className="inline-flex items-center rounded-full bg-white/8 p-0.5 text-[10px]">
             {(['37', '61', '88'] as KeyboardRange[]).map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => onChangeRange(r)}
-                className="rounded-full px-2 py-0.5 font-mono transition cursor-pointer"
+                className="rounded-full px-2 py-0.5 font-mono cursor-pointer"
                 style={{
-                  backgroundColor: keyboardRange === r ? 'rgba(255,255,255,0.2)' : 'transparent',
-                  color: keyboardRange === r ? '#FFFFFF' : 'rgba(255,255,255,0.6)',
+                  backgroundColor: keyboardRange === r ? 'rgba(255,255,255,0.22)' : 'transparent',
+                  color: keyboardRange === r ? preset.pianoFallboardText : preset.pianoFallboardMuted,
                 }}
               >
                 {r}键
@@ -387,19 +406,19 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = React.memo(({
         </div>
       </div>
 
-      {/* Crimson Velvet Felt Strip */}
+      {/* Theme-Matched Velvet Felt Strip */}
       <div
         className="h-[5px] w-full shadow-inner"
         style={{
-          background: `linear-gradient(180deg, ${preset.feltStrip} 0%, #4A0E14 100%)`,
-          boxShadow: 'inset 0 2px 3px rgba(0,0,0,0.55)',
+          background: `linear-gradient(180deg, ${preset.feltStrip} 0%, ${preset.feltStripBottom} 100%)`,
+          boxShadow: 'inset 0 2px 3px rgba(0,0,0,0.45)',
         }}
       />
 
       {/* Interactive Piano Keybed */}
       <div
-        className="relative w-full overflow-hidden bg-neutral-950"
-        style={{ height: is88 ? '122px' : '136px' }}
+        className="relative w-full overflow-hidden"
+        style={{ height: is88 ? '122px' : '136px', backgroundColor: preset.keybedBg }}
       >
         {whiteKeys.map((key) => {
           const active = activeNotes.get(key.midi);
@@ -428,6 +447,10 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = React.memo(({
               noteLabel={isC ? midiToNoteName(key.midi) : ''}
               showFingerings={showFingerings}
               is88={is88}
+              whiteKeyBg={preset.whiteKeyBg}
+              whiteKeyGradient={preset.whiteKeyGradient}
+              whiteKeyBorder={preset.whiteKeyBorder}
+              blackKeyGradient={preset.blackKeyGradient}
               onKeyDown={handleKeyPointerDown}
               onKeyEnter={handleKeyPointerEnter}
             />
@@ -460,6 +483,10 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = React.memo(({
               noteLabel=""
               showFingerings={showFingerings}
               is88={is88}
+              whiteKeyBg={preset.whiteKeyBg}
+              whiteKeyGradient={preset.whiteKeyGradient}
+              whiteKeyBorder={preset.whiteKeyBorder}
+              blackKeyGradient={preset.blackKeyGradient}
               onKeyDown={handleKeyPointerDown}
               onKeyEnter={handleKeyPointerEnter}
             />

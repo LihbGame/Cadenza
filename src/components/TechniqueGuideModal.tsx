@@ -15,10 +15,10 @@ export const TechniqueGuideModal: React.FC<TechniqueGuideModalProps> = ({
   onApplyTechniqueAction,
   onClose,
 }) => {
-  const glassBackdrop = preset.isDark ? 'rgba(6, 9, 18, 0.42)' : 'rgba(26, 22, 18, 0.22)';
-  const glassShellBg = preset.isDark ? 'rgba(15, 22, 38, 0.80)' : 'rgba(255, 252, 246, 0.82)';
-  const glassCardBg = preset.isDark ? 'rgba(22, 31, 52, 0.72)' : 'rgba(255, 253, 249, 0.78)';
-  const glassBorder = preset.isDark ? 'rgba(190, 212, 250, 0.16)' : 'rgba(128, 102, 72, 0.18)';
+  const glassBackdrop = preset.glassBackdrop;
+  const glassShellBg = preset.glassShell;
+  const glassCardBg = preset.glassCard;
+  const glassBorder = preset.surfaceBorder;
 
   return (
     <div
@@ -136,12 +136,15 @@ export const TechniqueGuideModal: React.FC<TechniqueGuideModalProps> = ({
                   <div
                     className="mb-3 rounded-xl px-3 py-2 text-[11px] leading-relaxed"
                     style={{
-                      backgroundColor: 'rgba(217, 91, 67, 0.09)',
-                      border: '1px solid rgba(217, 91, 67, 0.22)',
+                      backgroundColor: `${preset.guideColor}14`,
+                      border: `1px solid ${preset.guideColor}38`,
                       color: preset.textSecondary,
                     }}
                   >
-                    <span className="inline-flex items-center gap-1 font-semibold text-rose-600 dark:text-rose-400 mr-1">
+                    <span
+                      className="inline-flex items-center gap-1 font-semibold mr-1"
+                      style={{ color: preset.guideColor }}
+                    >
                       <AlertTriangle className="h-3 w-3" />
                       常见误区：
                     </span>

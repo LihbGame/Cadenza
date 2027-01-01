@@ -78,9 +78,9 @@ function MiniSightStaff({
 
   const noteColor =
     feedback === 'correct'
-      ? '#2C8C68'
+      ? preset.userColor
       : feedback === 'wrong'
-        ? '#D94362'
+        ? preset.guideColor
         : preset.inkPrimary;
 
   return (
@@ -553,13 +553,13 @@ export const PracticeLabDrawer: React.FC<PracticeLabDrawerProps> = ({
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs font-semibold">
-                <Flame className="h-4 w-4 text-amber-500" />
+                <Flame className="h-4 w-4" style={{ color: preset.accent }} />
                 <span>连对: {srStreak}</span>
                 <span className="opacity-35">|</span>
                 <span style={{ color: preset.textMuted }}>最高 {stats.sightReadingBestStreak}</span>
               </div>
               {srLastMs !== null && (
-                <span className="font-mono text-[11px]" style={{ color: '#2C8C68' }}>
+                <span className="font-mono text-[11px]" style={{ color: preset.userColor }}>
                   {(srLastMs / 1000).toFixed(2)}s
                 </span>
               )}
@@ -597,6 +597,7 @@ export const PracticeLabDrawer: React.FC<PracticeLabDrawerProps> = ({
                 <input
                   type="checkbox"
                   checked={srIncludeBlack}
+                  style={{ accentColor: preset.accent }}
                   onChange={(e) => setSrIncludeBlack(e.target.checked)}
                 />
                 含黑键
@@ -605,14 +606,14 @@ export const PracticeLabDrawer: React.FC<PracticeLabDrawerProps> = ({
 
             {/* Target Note Card */}
             <div
-              className="rounded-2xl p-3 text-center transition-colors"
+              className="rounded-2xl p-3 text-center"
               style={{
                 backgroundColor: preset.paperBg,
                 border: `1.5px solid ${
                   srFeedback === 'correct'
-                    ? '#2C8C68'
+                    ? preset.userColor
                     : srFeedback === 'wrong'
-                      ? '#D94362'
+                      ? preset.guideColor
                       : preset.paperEdge
                 }`,
               }}
@@ -621,11 +622,11 @@ export const PracticeLabDrawer: React.FC<PracticeLabDrawerProps> = ({
 
               <div className="mt-1 flex items-center justify-center gap-2 text-xs">
                 {srFeedback === 'correct' ? (
-                  <span className="font-semibold text-emerald-600">
+                  <span className="font-semibold" style={{ color: preset.userColor }}>
                     ✓ 完美！{midiToNoteName(srTarget.midi)} ({midiToSolfege(srTarget.midi)})
                   </span>
                 ) : srFeedback === 'wrong' ? (
-                  <span className="font-semibold text-rose-500">
+                  <span className="font-semibold" style={{ color: preset.guideColor }}>
                     再试一次！注意谱号与线间位置
                   </span>
                 ) : srShowHint ? (
@@ -691,6 +692,7 @@ export const PracticeLabDrawer: React.FC<PracticeLabDrawerProps> = ({
                   <input
                     type="checkbox"
                     checked={showScaleOnKeys}
+                    style={{ accentColor: preset.accent }}
                     onChange={(e) => setShowScaleOnKeys(e.target.checked)}
                   />
                   在琴键亮灯标指法
@@ -899,7 +901,8 @@ export const PracticeLabDrawer: React.FC<PracticeLabDrawerProps> = ({
                     onChange={(e) =>
                       setRoutineChecks((prev) => ({ ...prev, [step.id]: e.target.checked }))
                     }
-                    className="mt-0.5 h-4 w-4 accent-amber-600 cursor-pointer"
+                    className="mt-0.5 h-4 w-4 cursor-pointer"
+                    style={{ accentColor: preset.accent }}
                   />
                   <div>
                     <div

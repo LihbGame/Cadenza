@@ -613,6 +613,24 @@ export class WebGLStageEngine {
     return this.activeParticleCount > 0 || this.shockwaves.length > 0 || this.smoothedEnergy > 0.012;
   }
 
+  public syncPreset(presetId: PresetId, accentHex: string) {
+    const shape = PRESET_TO_SHAPE[presetId] ?? 1;
+    const [r, g, b] = hexToRgbNorm(accentHex);
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      if (this.pAlive[i]) {
+        this.pShape[i] = shape;
+        this.pR[i] = r;
+        this.pG[i] = g;
+        this.pB[i] = b;
+      }
+    }
+    for (let i = 0; i < this.shockwaves.length; i++) {
+      this.shockwaves[i].r = r;
+      this.shockwaves[i].g = g;
+      this.shockwaves[i].b = b;
+    }
+  }
+
   public spawnKeyImpact(
     cx: number,
     keyWidth: number,
