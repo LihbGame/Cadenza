@@ -1,0 +1,75 @@
+{
+  "name": "cadenza",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Cadenza — Interactive Piano Studio, Beautified Sheet Music Atelier & Deliberate Practice Companion",
+  "author": "Cadenza Atelier",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite --port 5173 --open",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --port 4173 --open",
+    "app:dev": "node electron/dev.mjs",
+    "electron:start": "electron .",
+    "app:build": "tsc -b && vite build && electron-builder --win"
+  },
+  "build": {
+    "appId": "com.cadenza.piano.atelier",
+    "productName": "Cadenza",
+    "copyright": "Copyright © 2027 Cadenza Atelier",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "build/icon.ico",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        },
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "Cadenza-${version}-${target}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Cadenza-${version}-Portable.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Cadenza",
+      "artifactName": "Cadenza-Setup-${version}.${ext}"
+    }
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.4",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "concurrently": "^10.1.0",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "tailwindcss": "^4.1.4",
+    "typescript": "~5.8.3",
+    "vite": "^6.3.2",
+    "wait-on": "^9.5.1"
+  }
+}
