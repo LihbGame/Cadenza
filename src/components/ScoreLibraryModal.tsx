@@ -42,6 +42,7 @@ type GenreGroupId =
   | 'Ghibli'
   | 'Anime'
   | 'Cinematic'
+  | 'Chinese'
   | 'Jazz'
   | 'ClassicalGroup'
   | 'Etude';
@@ -51,6 +52,7 @@ const GENRE_FILTERS: Array<{ id: GenreGroupId; label: string; match: (cat: Score
   { id: 'Ghibli', label: '宫崎骏·久石让', match: (c) => c === 'Ghibli' },
   { id: 'Anime', label: '二次元·动漫', match: (c) => c === 'Anime' },
   { id: 'Cinematic', label: '电影·新古典', match: (c) => c === 'Cinematic' },
+  { id: 'Chinese', label: '国风', match: (c) => c === 'Chinese' },
   { id: 'Jazz', label: '爵士大师', match: (c) => c === 'Jazz' },
   {
     id: 'ClassicalGroup',

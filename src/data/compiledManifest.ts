@@ -22,6 +22,13 @@ const COMPILED_LOADERS: Record<string, () => Promise<{ default: { n: CompactTupl
   'ghibli-bygone-days': () => import('./compiled/ghibli-bygone-days.json'),
   'ghibli-white-dragon': () => import('./compiled/ghibli-white-dragon.json'),
   'ghibli-nausicaa': () => import('./compiled/ghibli-nausicaa.json'),
+  'ghibli-summer': () => import('./compiled/ghibli-summer.json'),
+  'anime-inuyasha-affections': () => import('./compiled/anime-inuyasha-affections.json'),
+  'anime-inuyasha-fukai-mori': () => import('./compiled/anime-inuyasha-fukai-mori.json'),
+  'anime-mitsuha-theme': () => import('./compiled/anime-mitsuha-theme.json'),
+  'anime-yoasobi-racing': () => import('./compiled/anime-yoasobi-racing.json'),
+  'anime-oshi-no-ko-idol': () => import('./compiled/anime-oshi-no-ko-idol.json'),
+  'anime-chainsaw-kickback': () => import('./compiled/anime-chainsaw-kickback.json'),
   'anime-yumetourou': () => import('./compiled/anime-yumetourou.json'),
   'anime-hikaru-nara': () => import('./compiled/anime-hikaru-nara.json'),
   'anime-orange': () => import('./compiled/anime-orange.json'),
@@ -38,11 +45,43 @@ const COMPILED_LOADERS: Record<string, () => Promise<{ default: { n: CompactTupl
   'anime-bad-apple': () => import('./compiled/anime-bad-apple.json'),
   'anime-marigold': () => import('./compiled/anime-marigold.json'),
   'anime-good-night-liyue': () => import('./compiled/anime-good-night-liyue.json'),
+  'anime-guilty-crown-my-dearest': () => import('./compiled/anime-guilty-crown-my-dearest.json'),
+  'anime-guilty-crown-euterpe': () => import('./compiled/anime-guilty-crown-euterpe.json'),
+  'anime-kabaneri-ninelie': () => import('./compiled/anime-kabaneri-ninelie.json'),
+  'anime-railgun': () => import('./compiled/anime-railgun.json'),
+  'anime-angel-beats-op': () => import('./compiled/anime-angel-beats-op.json'),
+  'anime-angel-beats-brave-song': () => import('./compiled/anime-angel-beats-brave-song.json'),
+  'anime-air-tori-no-uta': () => import('./compiled/anime-air-tori-no-uta.json'),
+  'anime-clannad-toki': () => import('./compiled/anime-clannad-toki.json'),
+  'anime-clannad-mag-mell': () => import('./compiled/anime-clannad-mag-mell.json'),
+  'anime-sao-crossing-field': () => import('./compiled/anime-sao-crossing-field.json'),
+  'anime-aot-jiyuu': () => import('./compiled/anime-aot-jiyuu.json'),
+  'anime-conan-secret': () => import('./compiled/anime-conan-secret.json'),
+  'anime-digimon-butterfly': () => import('./compiled/anime-digimon-butterfly.json'),
+  'anime-kaguya-chika': () => import('./compiled/anime-kaguya-chika.json'),
+  'anime-ngnl-this-game': () => import('./compiled/anime-ngnl-this-game.json'),
+  'anime-fairy-tail': () => import('./compiled/anime-fairy-tail.json'),
+  'anime-sailor-moon': () => import('./compiled/anime-sailor-moon.json'),
+  'anime-arcane-guyongzhe': () => import('./compiled/anime-arcane-guyongzhe.json'),
   'cine-river-flows': () => import('./compiled/cine-river-flows.json'),
   'cine-mariage-damour': () => import('./compiled/cine-mariage-damour.json'),
   'cine-cornfield-chase': () => import('./compiled/cine-cornfield-chase.json'),
   'cine-experience': () => import('./compiled/cine-experience.json'),
   'cine-passacaglia': () => import('./compiled/cine-passacaglia.json'),
+  'cine-truth-that-you-leave': () => import('./compiled/cine-truth-that-you-leave.json'),
+  'cine-amelie-comptine': () => import('./compiled/cine-amelie-comptine.json'),
+  'cn-qinghuaci': () => import('./compiled/cn-qinghuaci.json'),
+  'cn-jasmine': () => import('./compiled/cn-jasmine.json'),
+  'cn-purple-bamboo': () => import('./compiled/cn-purple-bamboo.json'),
+  'cn-defend-yellow-river': () => import('./compiled/cn-defend-yellow-river.json'),
+  'cine-la-la-land': () => import('./compiled/cine-la-la-land.json'),
+  'cine-pirates': () => import('./compiled/cine-pirates.json'),
+  'cine-skyfall': () => import('./compiled/cine-skyfall.json'),
+  'cine-someone-like-you': () => import('./compiled/cine-someone-like-you.json'),
+  'cine-minecraft-wet-hands': () => import('./compiled/cine-minecraft-wet-hands.json'),
+  'cine-bella-ciao': () => import('./compiled/cine-bella-ciao.json'),
+  'cine-ff7-main': () => import('./compiled/cine-ff7-main.json'),
+  'cine-zelda-lullaby': () => import('./compiled/cine-zelda-lullaby.json'),
   'jazz-maple-leaf-rag': () => import('./compiled/jazz-maple-leaf-rag.json'),
   'jazz-entertainer': () => import('./compiled/jazz-entertainer.json'),
   'bach-prelude-c-full': () => import('./compiled/bach-prelude-c-full.json'),
@@ -56,6 +95,40 @@ const COMPILED_LOADERS: Record<string, () => Promise<{ default: { n: CompactTupl
   'satie-gymnopedie-1': () => import('./compiled/satie-gymnopedie-1.json'),
   'pachelbel-canon-full': () => import('./compiled/pachelbel-canon-full.json'),
   'schubert-moment-musical-3': () => import('./compiled/schubert-moment-musical-3.json'),
+  'chopin-fantaisie-impromptu': () => import('./compiled/chopin-fantaisie-impromptu.json'),
+  'chopin-ballade-1': () => import('./compiled/chopin-ballade-1.json'),
+  'chopin-nocturne-20': () => import('./compiled/chopin-nocturne-20.json'),
+  'chopin-revolutionary': () => import('./compiled/chopin-revolutionary.json'),
+  'chopin-raindrop': () => import('./compiled/chopin-raindrop.json'),
+  'chopin-minute-waltz': () => import('./compiled/chopin-minute-waltz.json'),
+  'chopin-waltz-op64-2': () => import('./compiled/chopin-waltz-op64-2.json'),
+  'chopin-waltz-a-minor': () => import('./compiled/chopin-waltz-a-minor.json'),
+  'chopin-etude-tristesse': () => import('./compiled/chopin-etude-tristesse.json'),
+  'liszt-liebestraum-3': () => import('./compiled/liszt-liebestraum-3.json'),
+  'liszt-la-campanella': () => import('./compiled/liszt-la-campanella.json'),
+  'liszt-consolation-3': () => import('./compiled/liszt-consolation-3.json'),
+  'schumann-traumerei': () => import('./compiled/schumann-traumerei.json'),
+  'rachmaninoff-moment-4': () => import('./compiled/rachmaninoff-moment-4.json'),
+  'schubert-serenade': () => import('./compiled/schubert-serenade.json'),
+  'schubert-ave-maria': () => import('./compiled/schubert-ave-maria.json'),
+  'schubert-impromptu-gb': () => import('./compiled/schubert-impromptu-gb.json'),
+  'brahms-hungarian-5': () => import('./compiled/brahms-hungarian-5.json'),
+  'tchaikovsky-swan-lake': () => import('./compiled/tchaikovsky-swan-lake.json'),
+  'tchaikovsky-sugar-plum': () => import('./compiled/tchaikovsky-sugar-plum.json'),
+  'grieg-mountain-king': () => import('./compiled/grieg-mountain-king.json'),
+  'bizet-carmen': () => import('./compiled/bizet-carmen.json'),
+  'rimsky-bumblebee': () => import('./compiled/rimsky-bumblebee.json'),
+  'beethoven-pathetique-2': () => import('./compiled/beethoven-pathetique-2.json'),
+  'beethoven-moonlight-3': () => import('./compiled/beethoven-moonlight-3.json'),
+  'mozart-twinkle-var': () => import('./compiled/mozart-twinkle-var.json'),
+  'mozart-lacrimosa': () => import('./compiled/mozart-lacrimosa.json'),
+  'bach-invention-1': () => import('./compiled/bach-invention-1.json'),
+  'bach-prelude-c-minor': () => import('./compiled/bach-prelude-c-minor.json'),
+  'bach-air-g-string': () => import('./compiled/bach-air-g-string.json'),
+  'debussy-arabesque-1': () => import('./compiled/debussy-arabesque-1.json'),
+  'satie-gnossienne-1': () => import('./compiled/satie-gnossienne-1.json'),
+  'trad-greensleeves': () => import('./compiled/trad-greensleeves.json'),
+  'trad-carol-bells': () => import('./compiled/trad-carol-bells.json'),
 };
 
 export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
@@ -373,6 +446,223 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "durationSec": 161
   },
   {
+    "id": "ghibli-summer",
+    "title": "Summer · 菊次郎的夏天",
+    "subtitle": "久石让经典夏日钢琴独奏（100% 精校完整版）",
+    "composer": "久石让 Joe Hisaishi",
+    "era": "Joe Hisaishi · 1999",
+    "category": "Ghibli",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 112,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "D",
+    "description": "100% 节拍网格精校版《菊次郎的夏天 · Summer》，明朗阳光的切分主题与雀跃中段变奏一音不差，彻底告别 AI 杂音！",
+    "practiceTips": [
+      "切换「明亮舞台三角」音色，让颗粒感十足的右手切分音更加通透灿烂！"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/theme-ghibli.jpg",
+    "tags": [
+      "久石让",
+      "菊次郎的夏天",
+      "轻快阳光",
+      "完整乐谱"
+    ],
+    "totalBeats": 220,
+    "noteCount": 1253,
+    "durationSec": 118
+  },
+  {
+    "id": "anime-inuyasha-affections",
+    "title": "穿越时空的思念 · 犬夜叉",
+    "subtitle": "Affections Touching Across Time · 時代を越える想い（精校完整版）",
+    "composer": "和田薰 Kaoru Wada · 犬夜叉",
+    "era": "Anime · 2001",
+    "category": "Anime",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 74,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Gm",
+    "description": "《犬夜叉》传世催泪配乐《穿越时空的思念》精校完整钢琴独奏版，如清风拂过千年时光的古风小调旋律纯净动人，极易上手弹奏。",
+    "practiceTips": [
+      "推荐切换「北欧毛毡立式」或「音乐会九尺三角」音色，以温柔歌唱性连奏表现跨越五百年的深情。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "二次元",
+      "犬夜叉",
+      "穿越时空的思念",
+      "催泪经典"
+    ],
+    "totalBeats": 140,
+    "noteCount": 477,
+    "durationSec": 114
+  },
+  {
+    "id": "anime-inuyasha-fukai-mori",
+    "title": "深邃森林 · Fukai Mori (犬夜叉 ED2)",
+    "subtitle": "《犬夜叉》杀生丸经典片尾曲 · 深い森（双轨精校完整版）",
+    "composer": "Do As Infinity · 犬夜叉",
+    "era": "Anime · 2001",
+    "category": "Anime",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 81,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Gm",
+    "description": "《犬夜叉》人气最高的片尾曲《深邃森林》100% 精准双轨完整版（1,616 音符），苍凉辽阔的前奏与深情副歌完美再现！",
+    "practiceTips": [
+      "左右手双轨清晰分谱，可用「伴奏练右」模式沉浸式演练副歌旋律。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "二次元",
+      "犬夜叉",
+      "深邃森林",
+      "双轨完整"
+    ],
+    "totalBeats": 320,
+    "noteCount": 1614,
+    "durationSec": 237
+  },
+  {
+    "id": "anime-mitsuha-theme",
+    "title": "三叶的主题曲 · 你的名字。",
+    "subtitle": "Mitsuha's Theme · 三葉のテーマ（官方原版双轨钢琴）",
+    "composer": "RADWIMPS · 新海诚",
+    "era": "Anime · 2016",
+    "category": "Anime",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 64,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "新海诚《你的名字。》最纯净催泪的官方原版纯钢琴曲《三叶的主题曲》（99% 节拍精准双轨），清澈温柔、直抵心底！",
+    "practiceTips": [
+      "C 大调且速度舒缓（64 BPM），切换「北欧毛毡立式」音色，极适合初学者完整学会整首新海诚原声！"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "二次元",
+      "你的名字",
+      "新海诚",
+      "官方原版"
+    ],
+    "totalBeats": 244,
+    "noteCount": 712,
+    "durationSec": 229
+  },
+  {
+    "id": "anime-yoasobi-racing",
+    "title": "向夜晚奔去 · 夜に駆ける (YOASOBI)",
+    "subtitle": "Racing Into The Night（双轨精校完整钢琴版）",
+    "composer": "Ayase / YOASOBI",
+    "era": "J-Pop / ACG · 2019",
+    "category": "Anime",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 6",
+    "bpm": 130,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Eb",
+    "description": "YOASOBI 现象级神曲《夜に駆ける》双轨全长完整版（2,947 音符），灵动跳跃的钢琴前奏、都市律动与转调副歌完整呈现！",
+    "practiceTips": [
+      "节奏明快灵动，建议开启「明亮舞台三角」音色，用 70% 慢速攻克切分与升调副歌。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "二次元",
+      "YOASOBI",
+      "夜に駆ける",
+      "双轨完整"
+    ],
+    "totalBeats": 560,
+    "noteCount": 2946,
+    "durationSec": 258
+  },
+  {
+    "id": "anime-oshi-no-ko-idol",
+    "title": "偶像 · Idol (我推的孩子 OP)",
+    "subtitle": "《我推的孩子》YOASOBI 100% 精校完整钢琴版",
+    "composer": "Ayase / YOASOBI · 我推的孩子",
+    "era": "Anime · 2023",
+    "category": "Anime",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 5",
+    "bpm": 165,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "G#m",
+    "description": "席卷全球的《我推的孩子》主题曲《Idol》100% 精准制谱钢琴独奏版，从神秘哥特和弦前奏到华丽璀璨的偶像副歌燃爆全场！",
+    "practiceTips": [
+      "原速 165 BPM 极具张力，推荐先用「舞台瀑布流」欣赏完整落键，再以 70% 速度分段练习。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "二次元",
+      "我推的孩子",
+      "YOASOBI",
+      "热门新番"
+    ],
+    "totalBeats": 216,
+    "noteCount": 1104,
+    "durationSec": 79
+  },
+  {
+    "id": "anime-chainsaw-kickback",
+    "title": "KICK BACK · 电锯人 OP (米津玄师)",
+    "subtitle": "《链锯人 Chainsaw Man》米津玄师 100% 精校钢琴版",
+    "composer": "米津玄师 Kenshi Yonezu · 电锯人",
+    "era": "Anime · 2022",
+    "category": "Anime",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 102,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C#m",
+    "description": "米津玄师为《电锯人》打造的狂放神曲《KICK BACK》100% 节拍精准钢琴版，极具冲击力的低音贝斯律动与洗脑副歌一气呵成！",
+    "practiceTips": [
+      "左手重低音切分极具摇滚律动感，可配合「明亮舞台三角」或「经典复古电钢」音色演奏。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "二次元",
+      "米津玄师",
+      "电锯人",
+      "高燃节奏"
+    ],
+    "totalBeats": 124,
+    "noteCount": 759,
+    "durationSec": 73
+  },
+  {
     "id": "anime-yumetourou",
     "title": "梦灯笼 · 你的名字。OP",
     "subtitle": "Yumetourou · 夢灯籠（Fonzi M 双轨完整精校版）",
@@ -406,35 +696,34 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
   },
   {
     "id": "anime-hikaru-nara",
-    "title": "若能绽放光芒 · 光るなら",
-    "subtitle": "《四月是你的谎言》OP 100% 精校完整钢琴版",
-    "composer": "Goose house · 四月是你的谎言",
+    "title": "若能绽放光芒 · 光るなら (Animenz 完整版)",
+    "subtitle": "《四月是你的谎言》OP Animenz 全长音乐会独奏版",
+    "composer": "Goose house / arr. Animenz · 四月是你的谎言",
     "era": "Anime · 2014",
     "category": "Anime",
-    "difficulty": "Intermediate",
-    "grade": "完整版 · Grade 4",
-    "bpm": 80,
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 6",
+    "bpm": 82,
     "timeSignature": [
       4,
       4
     ],
     "keySignature": "A",
-    "description": "《四月是你的谎言》经典片头曲原调 A 大调 100% 节拍精准完整钢琴版，青春明亮的跳跃律动与璀璨副歌完整还原。",
+    "description": "《四月是你的谎言》片头曲 Animenz 殿堂级全长完整钢琴编配（3,315 音符，99% 精校），璀璨华丽的樱花音瀑与激昂副歌一气呵成！",
     "practiceTips": [
-      "A 大调含 F#、C#、G# 三个升号，开启唱名/音名标注可快速定位黑键。",
-      "搭配「樱岚印象」美学预设体验四月樱花飘落的浪漫氛围！"
+      "A 大调含 F#、C#、G# 三个升号，Animenz 炫技全本推荐在瀑布流模式欣赏或 65% 慢速分段攻克！"
     ],
     "recommendedPreset": "sakura",
     "coverArt": "./art/theme-sakura.jpg",
     "tags": [
       "二次元",
       "四月是你的谎言",
-      "钢琴番必弹",
+      "Animenz",
       "完整乐谱"
     ],
-    "totalBeats": 124,
-    "noteCount": 984,
-    "durationSec": 93
+    "totalBeats": 428,
+    "noteCount": 3315,
+    "durationSec": 313
   },
   {
     "id": "anime-orange",
@@ -871,6 +1160,564 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "durationSec": 84
   },
   {
+    "id": "anime-guilty-crown-my-dearest",
+    "title": "My Dearest · 罪恶王冠 OP1 (Animenz)",
+    "subtitle": "《罪恶王冠》supercell（Animenz 完整音乐会独奏版）",
+    "composer": "ryo (supercell) / arr. Animenz · 罪恶王冠",
+    "era": "Anime · 2011",
+    "category": "Anime",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 6",
+    "bpm": 118,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "二次元钢琴史诗名篇 Animenz《My Dearest》全长精校双轨版（4,997 音符），如交响乐般波澜壮阔的八度华彩与深情歌唱交织！",
+    "practiceTips": [
+      "标准左右手分轨，极适合在「舞台瀑布流」全屏欣赏真实三角钢琴采样演绎！"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "二次元",
+      "罪恶王冠",
+      "Animenz",
+      "史诗全本"
+    ],
+    "totalBeats": 640,
+    "noteCount": 4989,
+    "durationSec": 325
+  },
+  {
+    "id": "anime-guilty-crown-euterpe",
+    "title": "Euterpe · 罪恶王冠 (祈祷之歌)",
+    "subtitle": "《罪恶王冠》EGOIST 经典插曲（双轨抒情完整版）",
+    "composer": "ryo (supercell) / EGOIST · 罪恶王冠",
+    "era": "Anime · 2011",
+    "category": "Anime",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 91,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "Eb",
+    "description": "《罪恶王冠》空灵圣洁的三拍子经典插曲《Euterpe》双轨精校完整版（99% 节拍精准），如花瓣般柔美清澈，极易上手弹奏。",
+    "practiceTips": [
+      "三拍子柔情吟唱，推荐搭配「北欧毛毡立式」音色细品温柔起伏。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "二次元",
+      "罪恶王冠",
+      "EGOIST",
+      "抒情易学"
+    ],
+    "totalBeats": 279,
+    "noteCount": 668,
+    "durationSec": 184
+  },
+  {
+    "id": "anime-kabaneri-ninelie",
+    "title": "ninelie · 甲铁城的卡巴内瑞 ED (Theishter)",
+    "subtitle": "Aimer with chelly / 泽野弘之（Theishter 完整钢琴版）",
+    "composer": "泽野弘之 / arr. Theishter · 甲铁城",
+    "era": "Anime · 2016",
+    "category": "Anime",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 6",
+    "bpm": 96,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "A",
+    "description": "泽野弘之携手 Aimer 打造的殿堂级片尾曲《ninelie》Theishter 全长精校钢琴版（2,717 音符），如星雨倾泻的华丽分解织体令人沉醉！",
+    "practiceTips": [
+      "前奏高音琶音晶莹剔透，可先将速度调至 75% 体会流动的和声推进。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "二次元",
+      "泽野弘之",
+      "Theishter",
+      "完整乐谱"
+    ],
+    "totalBeats": 440,
+    "noteCount": 2717,
+    "durationSec": 275
+  },
+  {
+    "id": "anime-railgun",
+    "title": "Only My Railgun · 某科学的超电磁炮 OP",
+    "subtitle": "fripSide 经典燃曲（100% 精校完整钢琴版）",
+    "composer": "八木沼悟志 (fripSide) · 超电磁炮",
+    "era": "Anime · 2009",
+    "category": "Anime",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 142,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "G#m",
+    "description": "B站镇站之宝《Only My Railgun》100% 精准制谱钢琴独奏版，经典前奏与燃爆全场的疾走副歌原味重现！",
+    "practiceTips": [
+      "切换「明亮舞台三角」音色，突出十六分音符的爽利颗粒感与电磁律动！"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "二次元",
+      "超电磁炮",
+      "镇站神曲",
+      "完整乐谱"
+    ],
+    "totalBeats": 216,
+    "noteCount": 926,
+    "durationSec": 91
+  },
+  {
+    "id": "anime-angel-beats-op",
+    "title": "My Soul, Your Beats! · Angel Beats! OP",
+    "subtitle": "《Angel Beats!》麻枝准经典钢琴前奏神曲（双轨完整版）",
+    "composer": "麻枝准 / Lia · Key / Angel Beats!",
+    "era": "Anime · 2010",
+    "category": "Anime",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 145,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "D",
+    "description": "动漫史最具辨识度的纯钢琴前奏名曲《My Soul, Your Beats!》100% 精准双轨版，清澈高音如星辰坠落般惊艳！",
+    "practiceTips": [
+      "开篇标志性的钢琴前奏双轨分明，建议先用「仅右手」练熟清澈的颗粒触键。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "二次元",
+      "Angel Beats",
+      "麻枝准",
+      "钢琴前奏神曲"
+    ],
+    "totalBeats": 216,
+    "noteCount": 687,
+    "durationSec": 89
+  },
+  {
+    "id": "anime-angel-beats-brave-song",
+    "title": "Brave Song · Angel Beats! ED",
+    "subtitle": "《Angel Beats!》麻枝准经典片尾曲（双轨完整全本）",
+    "composer": "麻枝准 / 多田葵 · Key / Angel Beats!",
+    "era": "Anime · 2010",
+    "category": "Anime",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 5",
+    "bpm": 126,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Eb",
+    "description": "《Angel Beats!》最感人至深的片尾曲《Brave Song》100% 精准双轨全本（2,603 音符），深情大气、层次丰满。",
+    "practiceTips": [
+      "全长双轨编配，适合配合「维也纳沙龙复古」音色细腻表达渐变情感。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "二次元",
+      "Angel Beats",
+      "麻枝准",
+      "双轨完整"
+    ],
+    "totalBeats": 656,
+    "noteCount": 2599,
+    "durationSec": 312
+  },
+  {
+    "id": "anime-air-tori-no-uta",
+    "title": "鸟之诗 · Tori no Uta (AIR OP)",
+    "subtitle": "《AIR》ACGN 国歌级主题曲 · 鳥の詩（双轨精校完整版）",
+    "composer": "折户伸治 / 麻枝准 · Key / AIR",
+    "era": "Anime · 2000",
+    "category": "Anime",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 120,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "D",
+    "description": "被誉为“ACG 国歌”的 Key 社传世名曲《鸟之诗》双轨精校完整版，澄澈蓝天般开阔抒情的旋律百听不厌！",
+    "practiceTips": [
+      "左右手双轨清晰分谱，副歌旋律宽广动人，注意踏板随和声干净换踩。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/theme-ghibli.jpg",
+    "tags": [
+      "二次元",
+      "AIR",
+      "鸟之诗",
+      "ACG国歌"
+    ],
+    "totalBeats": 328,
+    "noteCount": 969,
+    "durationSec": 164
+  },
+  {
+    "id": "anime-clannad-toki",
+    "title": "时之刻曲 · CLANNAD ~After Story~ OP",
+    "subtitle": "Toki wo Kizamu Uta · 時を刻む唄（双轨精校完整版）",
+    "composer": "麻枝准 / Lia · Key / CLANNAD",
+    "era": "Anime · 2008",
+    "category": "Anime",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 136,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "G",
+    "description": "催泪神作《CLANNAD ~After Story~》开篇钢琴神曲《时之刻曲》100% 精准双轨版，晶莹剔透的钢琴主题瞬间唤醒回忆！",
+    "practiceTips": [
+      "开篇清冷纯净的高音区极其动人，可先以 80% 速度细腻控制双手平衡。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "二次元",
+      "CLANNAD",
+      "麻枝准",
+      "催泪神曲"
+    ],
+    "totalBeats": 200,
+    "noteCount": 633,
+    "durationSec": 88
+  },
+  {
+    "id": "anime-clannad-mag-mell",
+    "title": "Mag Mell · CLANNAD OP (钢琴之森版)",
+    "subtitle": "《CLANNAD》第一季经典主题曲（双轨完整钢琴版）",
+    "composer": "eufonius / 麻枝准 · Key / CLANNAD",
+    "era": "Anime · 2007",
+    "category": "Anime",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 135,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "D",
+    "description": "《CLANNAD》第一季经典主题曲《Mag Mell》100% 精准双轨全本（1,848 音符），如春日樱花大道般温暖明媚！",
+    "practiceTips": [
+      "搭配「樱岚印象」美学预设，轻盈流畅的右手旋律极具春日气息。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "二次元",
+      "CLANNAD",
+      "春日樱花",
+      "双轨完整"
+    ],
+    "totalBeats": 608,
+    "noteCount": 1844,
+    "durationSec": 270
+  },
+  {
+    "id": "anime-sao-crossing-field",
+    "title": "Crossing Field · 刀剑神域 OP1",
+    "subtitle": "《刀剑神域 SAO》LiSA 精校完整钢琴版",
+    "composer": "渡辺翔 / LiSA · Sword Art Online",
+    "era": "Anime · 2012",
+    "category": "Anime",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 5",
+    "bpm": 176,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Dm",
+    "description": "《刀剑神域》经典燃向片头曲《Crossing Field》精校完整钢琴版（1,283 音符），高能疾走节奏与标志性高音前奏完整重现！",
+    "practiceTips": [
+      "原速 176 BPM 极快，练习时务必先降至 65%–70% 配合 A-B 循环打磨。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "二次元",
+      "刀剑神域",
+      "LiSA",
+      "高燃进阶"
+    ],
+    "totalBeats": 264,
+    "noteCount": 1283,
+    "durationSec": 90
+  },
+  {
+    "id": "anime-aot-jiyuu",
+    "title": "自由之翼 · 进击的巨人 OP2",
+    "subtitle": "Jiyuu no Tsubasa · 自由の翼（100% 精校全本钢琴版）",
+    "composer": "Linked Horizon · 进击的巨人",
+    "era": "Anime · 2013",
+    "category": "Anime",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 6",
+    "bpm": 157,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "《进击的巨人》气势恢宏的进行曲神作《自由之翼》100% 精准制谱全本（3,410 音符），震撼磅礴、热血沸腾！",
+    "practiceTips": [
+      "推荐切换「音乐会九尺三角」音色与「舞台瀑布流」，体验交响诗般的钢琴震撼！"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "二次元",
+      "进击的巨人",
+      "史诗燃曲",
+      "完整乐谱"
+    ],
+    "totalBeats": 648,
+    "noteCount": 3410,
+    "durationSec": 248
+  },
+  {
+    "id": "anime-conan-secret",
+    "title": "Secret of My Heart · 名侦探柯南 ED9",
+    "subtitle": "《名侦探柯南》仓木麻衣经典片尾曲（双轨完整版）",
+    "composer": "大野爱果 / 仓木麻衣 · 名侦探柯南",
+    "era": "Anime · 2000",
+    "category": "Anime",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 120,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Bb",
+    "description": "《名侦探柯南》最具童年回忆的经典片尾曲《Secret of My Heart》100% 精准双轨全本（1,780 音符），温柔律动百听不厌！",
+    "practiceTips": [
+      "双轨编配规整清晰，非常适合用「伴奏练右」重温柯南经典旋律。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "二次元",
+      "名侦探柯南",
+      "仓木麻衣",
+      "童年经典"
+    ],
+    "totalBeats": 380,
+    "noteCount": 1778,
+    "durationSec": 190
+  },
+  {
+    "id": "anime-digimon-butterfly",
+    "title": "Butter-Fly · 数码宝贝 OP",
+    "subtitle": "《数码宝贝大冒险》和田光司永恒燃曲（100% 精校钢琴版）",
+    "composer": "千绵伟功 / 和田光司 · 数码宝贝",
+    "era": "Anime · 1999",
+    "category": "Anime",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 140,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "陪伴一代人成长的《数码宝贝》主题曲《Butter-Fly》100% 节拍精准钢琴版，响起前奏瞬间点燃无限大的梦想！",
+    "practiceTips": [
+      "织体简洁明快（489 音符），初中级学习者也能轻松弹响这段热血童年！"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/theme-ghibli.jpg",
+    "tags": [
+      "二次元",
+      "数码宝贝",
+      "Butter-Fly",
+      "童年神曲"
+    ],
+    "totalBeats": 164,
+    "noteCount": 489,
+    "durationSec": 70
+  },
+  {
+    "id": "anime-kaguya-chika",
+    "title": "书记舞 · 辉夜大小姐想让我告白 ED",
+    "subtitle": "Chikatto Chika Chika · チカっとチカ千花っ♡（双轨完整版）",
+    "composer": "小原好美 · 辉夜大小姐想让我告白",
+    "era": "Anime · 2019",
+    "category": "Anime",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 92,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "E",
+    "description": "风靡全网的藤原千花《书记舞》100% 精准双轨完整钢琴版（1,100 音符），欢快俏皮、充满元气！",
+    "practiceTips": [
+      "搭配「明亮舞台三角」或「水晶钢片琴」音色，轻快跳跃感十足！"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "二次元",
+      "辉夜大小姐",
+      "书记舞",
+      "双轨完整"
+    ],
+    "totalBeats": 132,
+    "noteCount": 1100,
+    "durationSec": 86
+  },
+  {
+    "id": "anime-ngnl-this-game",
+    "title": "This Game · 游戏人生 OP",
+    "subtitle": "《No Game No Life》铃木木乃美（双轨精校完整版）",
+    "composer": "若林充 / 铃木木乃美 · 游戏人生",
+    "era": "Anime · 2014",
+    "category": "Anime",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 5",
+    "bpm": 147,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "E",
+    "description": "动画《游戏人生》超人气钢琴摇滚神曲《This Game》双轨精校完整版（1,488 音符），极具辨识度的炫丽钢琴前奏震撼人心！",
+    "practiceTips": [
+      "经典高速钢琴前奏，善用 A-B 段落循环 + 慢练阶梯从 65% 逐步攻克！"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "二次元",
+      "游戏人生",
+      "钢琴摇滚",
+      "双轨完整"
+    ],
+    "totalBeats": 288,
+    "noteCount": 1488,
+    "durationSec": 118
+  },
+  {
+    "id": "anime-fairy-tail",
+    "title": "妖精的尾巴主旋律 · Fairy Tail Main Theme",
+    "subtitle": "《妖精的尾巴》高梨康治经典凯尔特燃曲（双轨完整版）",
+    "composer": "高梨康治 · 妖精的尾巴",
+    "era": "Anime · 2009",
+    "category": "Anime",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 108,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "G",
+    "description": "《妖精的尾巴》最具代表性的凯尔特风情主旋律双轨钢琴独奏（100% 精准制谱），热血又温暖，极易上手！",
+    "practiceTips": [
+      "篇幅精炼、双轨清晰，适合作为中初级进阶的完整动漫独奏曲目。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "二次元",
+      "妖精的尾巴",
+      "双轨完整",
+      "易学经典"
+    ],
+    "totalBeats": 168,
+    "noteCount": 438,
+    "durationSec": 93
+  },
+  {
+    "id": "anime-sailor-moon",
+    "title": "月光传说 · 美少女战士 OP",
+    "subtitle": "Moonlight Densetsu · ムーンライト伝説（100% 精校完整版）",
+    "composer": "小诸铁矢 · 美少女战士",
+    "era": "Anime · 1992",
+    "category": "Anime",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 140,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Eb",
+    "description": "永恒的二次元怀旧经典《美少女战士·月光传说》100% 精准完整钢琴版（1,233 音符），浪漫神秘的经典旋律瞬间梦回童年！",
+    "practiceTips": [
+      "搭配「月光夜曲」美学预设，轻盈流畅的左手律动衬托华丽主旋律。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "二次元",
+      "美少女战士",
+      "怀旧经典",
+      "完整乐谱"
+    ],
+    "totalBeats": 388,
+    "noteCount": 1227,
+    "durationSec": 166
+  },
+  {
+    "id": "anime-arcane-guyongzhe",
+    "title": "孤勇者 · 英雄联盟：双城之战",
+    "subtitle": "《英雄联盟：双城之战》中文主题曲（双轨精校完整版）",
+    "composer": "钱雷 / 陈奕迅 · 英雄联盟动画",
+    "era": "Animation · 2021",
+    "category": "Anime",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 65,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "B",
+    "description": "《双城之战》现象级主题曲《孤勇者》100% 精准双轨钢琴全本（1,744 音符），从深沉独白到高燃合唱层次震撼！",
+    "practiceTips": [
+      "标准双轨分谱，副歌厚重和弦可用手臂重力自然下沉弹出饱满共鸣。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "二次元",
+      "双城之战",
+      "孤勇者",
+      "双轨完整"
+    ],
+    "totalBeats": 268,
+    "noteCount": 1744,
+    "durationSec": 247
+  },
+  {
     "id": "cine-river-flows",
     "title": "你的心河 · River Flows in You",
     "subtitle": "Yiruma 李闰珉（双轨精校完整钢琴独奏版）",
@@ -1024,6 +1871,440 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "totalBeats": 296,
     "noteCount": 1029,
     "durationSec": 164
+  },
+  {
+    "id": "cine-truth-that-you-leave",
+    "title": "The Truth That You Leave · 高至豪",
+    "subtitle": "Pianoboy 高至豪国民级治愈钢琴名曲（精校完整版）",
+    "composer": "Pianoboy 高至豪",
+    "era": "Neoclassical · 2005",
+    "category": "Cinematic",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 76,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Bb",
+    "description": "华语最具代表性的治愈系钢琴名曲《The Truth That You Leave》完整精校版（1,516 音符，98% 网格精准），经典循环伴奏如雨丝般温柔绵延！",
+    "practiceTips": [
+      "先稳住左手 4 小节经典琶音循环，右手旋律自然流畅如倾诉般动人。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "现代治愈",
+      "高至豪",
+      "必弹经典",
+      "完整乐谱"
+    ],
+    "totalBeats": 224,
+    "noteCount": 1516,
+    "durationSec": 177
+  },
+  {
+    "id": "cine-amelie-comptine",
+    "title": "另一个夏天的童谣 · 天使爱美丽",
+    "subtitle": "Comptine d'un autre été: L'après-midi（100% 精校完整版）",
+    "composer": "Yann Tiersen · 扬·提尔森",
+    "era": "Film Score · 2001",
+    "category": "Cinematic",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 100,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Em",
+    "description": "法国经典电影《天使爱美丽》传世钢琴插曲 100% 精准完整独奏版，如巴黎午后阳光般浪漫灵动、百弹不厌！",
+    "practiceTips": [
+      "左手 Em–G–Bm–D 四和弦波浪贯穿全曲，搭配「北欧毛毡立式」或「维也纳沙龙复古」极具法式浪漫！"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "电影配乐",
+      "天使爱美丽",
+      "法式浪漫",
+      "完整乐谱"
+    ],
+    "totalBeats": 212,
+    "noteCount": 1017,
+    "durationSec": 127
+  },
+  {
+    "id": "cn-qinghuaci",
+    "title": "青花瓷 · 国风钢琴独奏",
+    "subtitle": "中国风经典旋律（100% 精校双轨完整钢琴版）",
+    "composer": "周杰伦 · 国风经典",
+    "era": "Chinese Style · 2007",
+    "category": "Chinese",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 96,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "天青色等烟雨！100% 节拍精准双轨完整版《青花瓷》钢琴独奏（1,355 音符），古典五声韵味与清雅分解伴奏浑然天成。",
+    "practiceTips": [
+      "高音区如青花瓷釉色般清亮剔透，推荐搭配「音乐会九尺三角」或「水晶钢片琴」试弹！"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "国风经典",
+      "青花瓷",
+      "五声音阶",
+      "双轨完整"
+    ],
+    "totalBeats": 416,
+    "noteCount": 1352,
+    "durationSec": 260
+  },
+  {
+    "id": "cn-jasmine",
+    "title": "茉莉花 · 中国经典民歌",
+    "subtitle": "Jasmine Flower · 江苏民歌钢琴独奏（100% 精校完整版）",
+    "composer": "中国传统民歌 · 江南经典",
+    "era": "Chinese Folk",
+    "category": "Chinese",
+    "difficulty": "Beginner",
+    "grade": "完整版 · Grade 2",
+    "bpm": 62,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "D",
+    "description": "享誉世界的江南民歌《茉莉花》100% 精准制谱钢琴独奏版，清雅芬芳的五声旋律、舒朗简洁的双手织体，零基础也能优雅上手！",
+    "practiceTips": [
+      "节奏舒缓清晰，极适合初学者用「跟随练琴」与「北欧毛毡立式」音色体会东方韵味。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "国风经典",
+      "茉莉花",
+      "入门易学",
+      "五声音阶"
+    ],
+    "totalBeats": 144,
+    "noteCount": 453,
+    "durationSec": 139
+  },
+  {
+    "id": "cn-purple-bamboo",
+    "title": "紫竹调 · 江南丝竹名曲",
+    "subtitle": "Purple Bamboo Melody · 传统国风钢琴独奏（100% 精校版）",
+    "composer": "中国江南传统名曲",
+    "era": "Chinese Folk",
+    "category": "Chinese",
+    "difficulty": "Beginner",
+    "grade": "完整版 · Grade 2",
+    "bpm": 96,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "江南丝竹代表作《紫竹调》纯正 C 大调五声钢琴独奏（100% 精准制谱），婉转清丽如水乡竹影微风。",
+    "practiceTips": [
+      "纯白键为主、篇幅精巧，适合每日视奏或轻松解压弹奏。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "国风经典",
+      "紫竹调",
+      "C大调入门",
+      "江南丝竹"
+    ],
+    "totalBeats": 108,
+    "noteCount": 278,
+    "durationSec": 68
+  },
+  {
+    "id": "cn-defend-yellow-river",
+    "title": "保卫黄河 · 黄河大合唱",
+    "subtitle": "Defend the Yellow River · 冼星海经典钢琴版（100% 精校）",
+    "composer": "冼星海 · 中国经典",
+    "era": "Chinese Classic · 1939",
+    "category": "Chinese",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 126,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "冼星海传世名篇《保卫黄河》100% 精准制谱钢琴版，铿锵有力的进行曲节奏激荡人心！",
+    "practiceTips": [
+      "切换「音乐会九尺三角」音色，突出附点与强拍的雄浑气势。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "国风经典",
+      "黄河大合唱",
+      "进行曲",
+      "完整乐谱"
+    ],
+    "totalBeats": 132,
+    "noteCount": 354,
+    "durationSec": 63
+  },
+  {
+    "id": "cine-la-la-land",
+    "title": "米娅与塞巴斯蒂安 · 爱乐之城",
+    "subtitle": "Mia & Sebastian's Theme ·《La La Land》经典钢琴主题",
+    "composer": "Justin Hurwitz · 爱乐之城",
+    "era": "Film Score · 2016",
+    "category": "Cinematic",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 42,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "A",
+    "description": "奥斯卡最佳配乐《爱乐之城》最动人的三拍子钢琴主题，轻盈梦幻的华尔兹与深情浪漫的爵士色彩交织！",
+    "practiceTips": [
+      "搭配「维也纳沙龙复古」音色与「月光夜曲」主题，重现洛杉矶星空下的浪漫独奏。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "电影配乐",
+      "爱乐之城",
+      "三拍子华尔兹",
+      "浪漫经典"
+    ],
+    "totalBeats": 39,
+    "noteCount": 237,
+    "durationSec": 56
+  },
+  {
+    "id": "cine-pirates",
+    "title": "加勒比海盗 · He's a Pirate",
+    "subtitle": "《加勒比海盗》克劳斯·巴德尔特 / 汉斯·季默（100% 精校版）",
+    "composer": "Klaus Badelt / Hans Zimmer · 加勒比海盗",
+    "era": "Film Score · 2003",
+    "category": "Cinematic",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 168,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "Dm",
+    "description": "影史最燃冒险配乐《加勒比海盗 · He's a Pirate》100% 精准制谱钢琴独奏版（1,185 音符），乘风破浪的澎湃律动停不下来！",
+    "practiceTips": [
+      "三拍子疾驰律动极具气势，建议先调至 75% 速度练熟左手强拍低音跃动。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "电影配乐",
+      "加勒比海盗",
+      "汉斯季默",
+      "高燃经典"
+    ],
+    "totalBeats": 273,
+    "noteCount": 985,
+    "durationSec": 98
+  },
+  {
+    "id": "cine-skyfall",
+    "title": "Skyfall · 007 大破天幕杀机",
+    "subtitle": "Adele 奥斯卡最佳电影主题曲（精校钢琴独奏版）",
+    "composer": "Adele / Paul Epworth · 007",
+    "era": "Film & Pop · 2012",
+    "category": "Cinematic",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 75,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Cm",
+    "description": "Adele 斩获奥斯卡的 007 主题曲《Skyfall》精校完整钢琴版（1,200 音符），标志性的神秘 C 小调和弦与宏大副歌张力十足！",
+    "practiceTips": [
+      "75 BPM 稳健深沉，推荐「音乐会九尺三角」音色表现低音区的磅礴厚度。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "电影配乐",
+      "Adele",
+      "007",
+      "深沉大气"
+    ],
+    "totalBeats": 336,
+    "noteCount": 1200,
+    "durationSec": 269
+  },
+  {
+    "id": "cine-someone-like-you",
+    "title": "Someone Like You · Adele",
+    "subtitle": "流行钢琴伴奏天花板（100% 精校双轨完整版）",
+    "composer": "Adele / Dan Wilson",
+    "era": "Pop Ballad · 2011",
+    "category": "Cinematic",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 135,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "A",
+    "description": "全球传唱度最高的钢琴流行抒情经典《Someone Like You》100% 精准双轨版（1,476 音符），如流水般温柔连绵的 A 大调分解和弦！",
+    "practiceTips": [
+      "右手十六分音符分解和弦全程均匀柔和，是练习弹唱伴奏与踏板换踩的教科书曲目。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "流行经典",
+      "Adele",
+      "分解和弦",
+      "双轨完整"
+    ],
+    "totalBeats": 628,
+    "noteCount": 1476,
+    "durationSec": 279
+  },
+  {
+    "id": "cine-minecraft-wet-hands",
+    "title": "Wet Hands · 我的世界 (C418)",
+    "subtitle": "《Minecraft》最治愈纯钢琴原声（100% 精校完整版）",
+    "composer": "C418 (Daniel Rosenfeld) · Minecraft",
+    "era": "Game OST · 2011",
+    "category": "Cinematic",
+    "difficulty": "Beginner",
+    "grade": "完整版 · Grade 2",
+    "bpm": 78,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "A",
+    "description": "《我的世界》最温暖怀旧的纯钢琴原声《Wet Hands》100% 精准制谱版，极简纯净、治愈解压，零基础也能快速完整弹出！",
+    "practiceTips": [
+      "搭配「北欧毛毡立式」音色，每一颗音符都像方块世界黄昏的余晖一样温柔。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "游戏原声",
+      "我的世界",
+      "极简治愈",
+      "新手必弹"
+    ],
+    "totalBeats": 104,
+    "noteCount": 231,
+    "durationSec": 80
+  },
+  {
+    "id": "cine-bella-ciao",
+    "title": "啊朋友再见 · Bella Ciao",
+    "subtitle": "《纸钞屋》经典意大利民歌（MusicXML 完整原谱）",
+    "composer": "意大利经典民歌",
+    "era": "Folk & Film",
+    "category": "Cinematic",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 124,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Am",
+    "description": "风靡全球的意大利经典旋律《Bella Ciao》直采 MusicXML 原谱，左手稳健进行曲节拍与朗朗上口的小调主旋律极易上手！",
+    "practiceTips": [
+      "A 小调清晰好认，适合配合节拍器练习轻快明朗的欧洲民谣律动。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "电影热曲",
+      "世界民歌",
+      "MusicXML原谱",
+      "易学经典"
+    ],
+    "totalBeats": 152,
+    "noteCount": 753,
+    "durationSec": 74
+  },
+  {
+    "id": "cine-ff7-main",
+    "title": "最终幻想 VII 主题曲 · Final Fantasy VII",
+    "subtitle": "植松伸夫游戏音乐史诗（100% 精校钢琴独奏版）",
+    "composer": "植松伸夫 Nobuo Uematsu · Final Fantasy VII",
+    "era": "Game OST · 1997",
+    "category": "Cinematic",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 96,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "游戏配乐史不朽丰碑《最终幻想 VII》主旋律 100% 精准制谱钢琴独奏版（836 音符），从温柔星河前奏一路升华为壮阔冒险诗篇！",
+    "practiceTips": [
+      "搭配「音乐会九尺三角」音色与「月光夜曲」预设，感受植松伸夫笔下的辽阔史诗感。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "游戏原声",
+      "最终幻想",
+      "植松伸夫",
+      "完整乐谱"
+    ],
+    "totalBeats": 228,
+    "noteCount": 834,
+    "durationSec": 143
+  },
+  {
+    "id": "cine-zelda-lullaby",
+    "title": "塞尔达的摇篮曲 · Zelda's Lullaby",
+    "subtitle": "《塞尔达传说》近藤浩治永恒主题（100% 精校钢琴版）",
+    "composer": "近藤浩治 Koji Kondo · The Legend of Zelda",
+    "era": "Game OST · 1991",
+    "category": "Cinematic",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 90,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "G",
+    "description": "任天堂传奇系列《塞尔达传说》最深入人心的三拍子主题《塞尔达的摇篮曲》100% 精准制谱钢琴独奏，如海拉鲁星夜般温柔圣洁！",
+    "practiceTips": [
+      "推荐切换「北欧毛毡立式」或「水晶钢片琴」音色，细腻勾勒温柔梦幻的三拍子摇曳。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "游戏原声",
+      "塞尔达传说",
+      "三拍子治愈",
+      "完整乐谱"
+    ],
+    "totalBeats": 240,
+    "noteCount": 511,
+    "durationSec": 160
   },
   {
     "id": "jazz-maple-leaf-rag",
@@ -1427,6 +2708,1060 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "totalBeats": 156,
     "noteCount": 1055,
     "durationSec": 98
+  },
+  {
+    "id": "chopin-fantaisie-impromptu",
+    "title": "幻想即兴曲 · Op. 66（肖邦完整原典）",
+    "subtitle": "Fantaisie-Impromptu in C# Minor · 浪漫派炫技名篇",
+    "composer": "F. Chopin · 肖邦",
+    "era": "Romantic · 1834",
+    "category": "Romantic",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 7",
+    "bpm": 132,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C#m",
+    "description": "肖邦最具戏剧张力的传世名作《幻想即兴曲》完整双轨原典版（3,014 音符），疾风骤雨般的四对三复节奏与如梦似幻的降 D 大调中段完整收录！",
+    "practiceTips": [
+      "前段为经典的右手 4 音对左手 3 音复节奏，建议在「练琴实验室」或 60% 慢速分段体会双手交错律动。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "肖邦原典",
+      "幻想即兴曲",
+      "浪漫巅峰",
+      "双轨完整"
+    ],
+    "totalBeats": 552,
+    "noteCount": 3014,
+    "durationSec": 251
+  },
+  {
+    "id": "chopin-ballade-1",
+    "title": "第一叙事曲 · G小调 Op. 23（肖邦完整原谱）",
+    "subtitle": "Ballade No. 1 in G Minor ·《钢琴家》《四月是你的谎言》镇馆神作",
+    "composer": "F. Chopin · 肖邦",
+    "era": "Romantic · 1835",
+    "category": "Romantic",
+    "difficulty": "Advanced",
+    "grade": "完整版 · 音乐会级",
+    "bpm": 160,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Gm",
+    "description": "浪漫派钢琴史诗巅峰肖邦《G小调第一叙事曲》MusicXML 完整原谱，从深沉悲壮的序奏、如歌主题到震撼灵魂的急板尾声完整呈现！",
+    "practiceTips": [
+      "电影《钢琴家》与《四月是你的谎言》最终回圣曲！建议搭配「音乐会九尺三角」音色完整聆听与分段精研。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "肖邦原典",
+      "第一叙事曲",
+      "MusicXML原谱",
+      "音乐会级"
+    ],
+    "totalBeats": 1464,
+    "noteCount": 5007,
+    "durationSec": 549
+  },
+  {
+    "id": "chopin-nocturne-20",
+    "title": "升C小调夜曲（遗作）· No. 20（肖邦原谱）",
+    "subtitle": "Nocturne in C# Minor, Op. posth. ·《钢琴家》经典开篇",
+    "composer": "F. Chopin · 肖邦",
+    "era": "Romantic · 1830",
+    "category": "Romantic",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 62,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C#m",
+    "description": "电影《钢琴家》最动人的灵魂之曲《升C小调遗作夜曲》MusicXML 完整原谱，哀婉高贵的旋律与尾声如星尘洒落的快速音阶美到窒息！",
+    "practiceTips": [
+      "推荐切换「维也纳沙龙复古」音色，右手如小提琴般绵长歌唱，左手分解和弦温柔托底。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "肖邦原典",
+      "钢琴家配乐",
+      "MusicXML原谱",
+      "夜曲经典"
+    ],
+    "totalBeats": 248,
+    "noteCount": 1002,
+    "durationSec": 240
+  },
+  {
+    "id": "chopin-revolutionary",
+    "title": "革命练习曲 · Op. 10 No. 12（肖邦完整原典）",
+    "subtitle": "Étude in C Minor \"Revolutionary\" · 澎湃左手音浪经典",
+    "composer": "F. Chopin · 肖邦",
+    "era": "Romantic · 1831",
+    "category": "Romantic",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 7",
+    "bpm": 148,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Cm",
+    "description": "肖邦最慷慨激昂的《革命练习曲》完整双轨原典版（2,082 音符），左手如狂风怒涛般的十六分音符音阶与右手英雄式八度和弦震撼全场！",
+    "practiceTips": [
+      "左手耐力与手腕旋转的终极试金石，建议开启「仅左手」从 60% 慢速开始练稳颗粒感。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "肖邦原典",
+      "革命练习曲",
+      "双轨完整",
+      "炫技名篇"
+    ],
+    "totalBeats": 336,
+    "noteCount": 2082,
+    "durationSec": 136
+  },
+  {
+    "id": "chopin-raindrop",
+    "title": "雨滴前奏曲 · Op. 28 No. 15（肖邦完整原典）",
+    "subtitle": "Prelude in D-flat Major \"Raindrop\" · 降D大调抒情诗",
+    "composer": "F. Chopin · 肖邦",
+    "era": "Romantic · 1838",
+    "category": "Romantic",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 74,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Db",
+    "description": "肖邦《24首前奏曲》中最宏大著名的《雨滴》完整双轨原典（1,518 音符），贯穿全曲的柔和滴答低音从晴朗温柔推向阴沉雷雨再归于宁静。",
+    "practiceTips": [
+      "重复的降 A 音如窗外均匀细雨，务必用极轻柔且稳定的触键控制层次！"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "肖邦原典",
+      "雨滴前奏曲",
+      "双轨完整",
+      "抒情必弹"
+    ],
+    "totalBeats": 356,
+    "noteCount": 1517,
+    "durationSec": 289
+  },
+  {
+    "id": "chopin-minute-waltz",
+    "title": "小狗圆舞曲 · Op. 64 No. 1（肖邦完整原典）",
+    "subtitle": "Waltz in D-flat Major \"Minute Waltz\" · 灵动旋转华尔兹",
+    "composer": "F. Chopin · 肖邦",
+    "era": "Romantic · 1847",
+    "category": "Romantic",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 5",
+    "bpm": 208,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "Db",
+    "description": "肖邦最俏皮轻盈的《小狗圆舞曲》完整双轨原典（1,370 音符），如小狗追逐自己尾巴般旋转飞舞的八分音符充满灵动喜悦！",
+    "practiceTips": [
+      "切换「明亮舞台三角」音色，右手保持羽毛般轻盈流畅，中段旋律放缓呼吸如歌般展开。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "肖邦原典",
+      "小狗圆舞曲",
+      "华尔兹",
+      "双轨完整"
+    ],
+    "totalBeats": 420,
+    "noteCount": 1370,
+    "durationSec": 121
+  },
+  {
+    "id": "chopin-waltz-op64-2",
+    "title": "升C小调圆舞曲 · Op. 64 No. 2（肖邦原谱）",
+    "subtitle": "Waltz in C# Minor · 优雅忧郁的沙龙圆舞曲",
+    "composer": "F. Chopin · 肖邦",
+    "era": "Romantic · 1847",
+    "category": "Romantic",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 126,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "C#m",
+    "description": "肖邦最受欢迎的抒情圆舞曲之一，MusicXML 完整原谱收录哀婉主题、疾走旋转段与明朗降 D 大调三声中部！",
+    "practiceTips": [
+      "三拍子沙龙圆舞曲典范，搭配「维也纳沙龙复古」音色韵味绝佳。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "肖邦原典",
+      "圆舞曲",
+      "MusicXML原谱",
+      "经典考级"
+    ],
+    "totalBeats": 576,
+    "noteCount": 1866,
+    "durationSec": 274
+  },
+  {
+    "id": "chopin-waltz-a-minor",
+    "title": "A小调圆舞曲 · B. 150（肖邦入门必弹原谱）",
+    "subtitle": "Waltz in A Minor, Op. posth. · 零黑键调号浪漫入门首选",
+    "composer": "F. Chopin · 肖邦",
+    "era": "Romantic · 1843",
+    "category": "Romantic",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 118,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "Am",
+    "description": "最适合作为人生第一首肖邦作品的《A小调遗作圆舞曲》（MusicXML 完整原谱），无升降调号、优雅动人又富含浪漫派装饰音精华！",
+    "practiceTips": [
+      "先练熟左手规律的“低音-和弦-和弦”三拍子舞步，再加入右手优雅的歌唱与短琶音装饰。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "肖邦入门",
+      "零调号",
+      "MusicXML原谱",
+      "必弹经典"
+    ],
+    "totalBeats": 168,
+    "noteCount": 615,
+    "durationSec": 85
+  },
+  {
+    "id": "chopin-etude-tristesse",
+    "title": "离别曲 · Op. 10 No. 3（肖邦完整原典）",
+    "subtitle": "Étude in E Major \"Tristesse\" · 肖邦自评最美旋律",
+    "composer": "F. Chopin · 肖邦",
+    "era": "Romantic · 1832",
+    "category": "Romantic",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 6",
+    "bpm": 44,
+    "timeSignature": [
+      2,
+      4
+    ],
+    "keySignature": "E",
+    "description": "肖邦曾感叹“一生从未写过比这更美的旋律”的《离别曲》完整双轨原典版（1,932 音符），深情如歌的 E 大调主题与激烈中段完整还原。",
+    "practiceTips": [
+      "注意右手同时承担高音旋律与中声部切分伴奏，小指与无名指需自然突出清晰歌唱线。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "肖邦原典",
+      "离别曲",
+      "双轨完整",
+      "最美旋律"
+    ],
+    "totalBeats": 156,
+    "noteCount": 1876,
+    "durationSec": 213
+  },
+  {
+    "id": "liszt-liebestraum-3",
+    "title": "爱之梦第三号 · Liebestraum No. 3（李斯特原典）",
+    "subtitle": "S. 541 No. 3 in A-flat Major · 浪漫派传世情诗",
+    "composer": "Franz Liszt · 李斯特",
+    "era": "Romantic · 1850",
+    "category": "Romantic",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 6",
+    "bpm": 112,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Ab",
+    "description": "李斯特最具浪漫情怀的《爱之梦第三号》完整双轨原典（1,923 音符），从温柔绵长的降 A 大调咏叹到星瀑般璀璨的双华彩段完整呈现！",
+    "practiceTips": [
+      "搭配真实采样「音乐会九尺三角」音色，细品中音区大拇指交错托起的深情主旋律。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "李斯特原典",
+      "爱之梦",
+      "双轨完整",
+      "浪漫必听"
+    ],
+    "totalBeats": 592,
+    "noteCount": 1900,
+    "durationSec": 317
+  },
+  {
+    "id": "liszt-la-campanella",
+    "title": "钟 · La Campanella（李斯特帕格尼尼大练习曲）",
+    "subtitle": "Grandes études de Paganini No. 3 · 炫技钢琴之巅",
+    "composer": "Franz Liszt / N. Paganini · 李斯特",
+    "era": "Romantic · 1851",
+    "category": "Romantic",
+    "difficulty": "Advanced",
+    "grade": "完整版 · 音乐会级",
+    "bpm": 100,
+    "timeSignature": [
+      6,
+      8
+    ],
+    "keySignature": "G#m",
+    "description": "世界钢琴炫技巅峰代表作《钟》完整双轨原典版（4,375 音符），标志性的高音清脆钟声大跳、连绵颤音与雷霆尾声令人叹为观止！",
+    "practiceTips": [
+      "切换「舞台瀑布流」全屏观赏真实 88 键采样三角钢琴演绎《钟》的超高音大跳，视觉与听觉双震撼！"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "李斯特原典",
+      "炫技巅峰",
+      "大跳钟声",
+      "双轨完整"
+    ],
+    "totalBeats": 450,
+    "noteCount": 4150,
+    "durationSec": 270
+  },
+  {
+    "id": "liszt-consolation-3",
+    "title": "安慰曲第三号 · Consolation No. 3（李斯特原典）",
+    "subtitle": "S. 172 No. 3 in D-flat Major · 圣洁温柔的夜曲诗篇",
+    "composer": "Franz Liszt · 李斯特",
+    "era": "Romantic · 1850",
+    "category": "Romantic",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 62,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Db",
+    "description": "李斯特最静谧动人的抒情小品《安慰曲第三号》100% 精准双轨原典（1,029 音符），如摇篮曲般宽广流淌的降 D 大调琶音安抚人心。",
+    "practiceTips": [
+      "推荐「北欧毛毡立式」或「维也纳沙龙复古」音色，右手长音轻柔连贯如微光倾洒。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "李斯特原典",
+      "安慰曲",
+      "治愈抒情",
+      "双轨完整"
+    ],
+    "totalBeats": 244,
+    "noteCount": 1029,
+    "durationSec": 236
+  },
+  {
+    "id": "schumann-traumerei",
+    "title": "梦幻曲 · Träumerei（舒曼童年情景）",
+    "subtitle": "Kinderszenen Op. 15 No. 7 · 最温润的童年回忆",
+    "composer": "Robert Schumann · 舒曼",
+    "era": "Romantic · 1838",
+    "category": "Romantic",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 60,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "F",
+    "description": "舒曼《童年情景》中最家喻户晓的《梦幻曲》双轨完整原典（339 音符），纯真柔和的 F 大调四声部和声如童年午后暖阳般令人动容。",
+    "practiceTips": [
+      "篇幅精炼而声部考究，用「维也纳沙龙复古」音色细心聆听每一个温暖和声的呼吸。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "舒曼原典",
+      "梦幻曲",
+      "童年情景",
+      "经典必弹"
+    ],
+    "totalBeats": 100,
+    "noteCount": 339,
+    "durationSec": 100
+  },
+  {
+    "id": "rachmaninoff-moment-4",
+    "title": "E小调音乐瞬间 · Op. 16 No. 4（拉赫玛尼诺夫）",
+    "subtitle": "Moment Musical in E Minor, Presto · 狂风暴雨般的俄派浪漫",
+    "composer": "S. Rachmaninoff · 拉赫玛尼诺夫",
+    "era": "Late Romantic · 1896",
+    "category": "Romantic",
+    "difficulty": "Advanced",
+    "grade": "完整版 · 音乐会级",
+    "bpm": 98,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Em",
+    "description": "拉赫玛尼诺夫最具爆发力的名作《音乐瞬间第四号》99% 精准双轨全本（2,766 音符），左手排山倒海的六连音浪潮席卷整个 88 键键盘！",
+    "practiceTips": [
+      "极富俄派史诗张力，推荐用「音乐会九尺三角」音色与 88 键瀑布流欣赏震撼音浪！"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "拉赫玛尼诺夫",
+      "俄派史诗",
+      "炫技名篇",
+      "双轨完整"
+    ],
+    "totalBeats": 268,
+    "noteCount": 2765,
+    "durationSec": 164
+  },
+  {
+    "id": "schubert-serenade",
+    "title": "小夜曲 · Ständchen（舒伯特 / 李斯特）",
+    "subtitle": "Schwanengesang D. 957 No. 4 · 传世古典浪漫小夜曲",
+    "composer": "F. Schubert / arr. F. Liszt · 舒伯特",
+    "era": "Romantic · 1828",
+    "category": "Romantic",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 74,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "Dm",
+    "description": "舒伯特声乐套曲《天鹅之歌》中最动人的《小夜曲》，经李斯特改编为钢琴独奏（MusicXML 完整原谱），如月下轻声倾诉般婉转迷人。",
+    "practiceTips": [
+      "三拍子吉他拨弦式左手伴奏轻巧均匀，右手连音与回声模仿层次分明！"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "舒伯特",
+      "李斯特改编",
+      "小夜曲",
+      "MusicXML原谱"
+    ],
+    "totalBeats": 348,
+    "noteCount": 806,
+    "durationSec": 282
+  },
+  {
+    "id": "schubert-ave-maria",
+    "title": "圣母颂 · Ave Maria（舒伯特钢琴独奏版）",
+    "subtitle": "Ellens dritter Gesang, D. 839 · 圣洁宁静的古典圣歌",
+    "composer": "Franz Schubert · 舒伯特",
+    "era": "Romantic · 1825",
+    "category": "Romantic",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 36,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Bb",
+    "description": "舒伯特传世圣洁名曲《圣母颂》完整钢琴独奏 MusicXML 原谱，如竖琴般柔和流动的六连音伴奏托起澄澈高洁的歌唱主旋律。",
+    "practiceTips": [
+      "伴奏声部轻如流水、切勿盖过主旋律，推荐搭配「音乐会九尺三角」并适当调高音乐厅混响。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "舒伯特",
+      "圣母颂",
+      "MusicXML原谱",
+      "治愈圣洁"
+    ],
+    "totalBeats": 68,
+    "noteCount": 614,
+    "durationSec": 113
+  },
+  {
+    "id": "schubert-impromptu-gb",
+    "title": "降G大调即兴曲 · Op. 90 No. 3（舒伯特原典）",
+    "subtitle": "Impromptu in G-flat Major, D. 899 No. 3 · 如天鹅绒般圣洁抒情",
+    "composer": "Franz Schubert · 舒伯特",
+    "era": "Romantic · 1827",
+    "category": "Romantic",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 6",
+    "bpm": 120,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Gb",
+    "description": "浪漫派钢琴史上最柔美崇高的诗篇之一——舒伯特《降G大调即兴曲》100% 精准完整原典（2,730 音符），绵延不绝的流水琶音与深情长歌宛如天籁！",
+    "practiceTips": [
+      "推荐切换「音乐会九尺三角」或「维也纳沙龙复古」音色，右手小指稳住天鹅绒般连绵的高音歌唱线。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "舒伯特原典",
+      "即兴曲",
+      "浪漫抒情",
+      "完整乐谱"
+    ],
+    "totalBeats": 688,
+    "noteCount": 2581,
+    "durationSec": 344
+  },
+  {
+    "id": "brahms-hungarian-5",
+    "title": "匈牙利舞曲第五号 · Hungarian Dance No. 5",
+    "subtitle": "勃拉姆斯最负盛名的吉普赛狂想舞曲（双轨完整版）",
+    "composer": "Johannes Brahms · 勃拉姆斯",
+    "era": "Romantic · 1869",
+    "category": "Romantic",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 124,
+    "timeSignature": [
+      2,
+      4
+    ],
+    "keySignature": "Gm",
+    "description": "热情奔放、家喻户晓的勃拉姆斯《匈牙利舞曲第五号》99% 精准双轨完整版（1,203 音符），快慢交替的吉普赛舞步极富戏剧活力！",
+    "practiceTips": [
+      "切换「明亮舞台三角」音色，突出重音切分与鲜明的快慢对比。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "勃拉姆斯",
+      "匈牙利舞曲",
+      "热情奔放",
+      "双轨完整"
+    ],
+    "totalBeats": 204,
+    "noteCount": 1203,
+    "durationSec": 99
+  },
+  {
+    "id": "tchaikovsky-swan-lake",
+    "title": "天鹅湖主题 · Swan Lake（柴可夫斯基）",
+    "subtitle": "Op. 20 Scene · 芭蕾舞剧永恒经典（MusicXML 完整原谱）",
+    "composer": "P.I. Tchaikovsky · 柴可夫斯基",
+    "era": "Romantic · 1876",
+    "category": "Romantic",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 76,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Bm",
+    "description": "柴可夫斯基传世芭蕾舞剧《天鹅湖》最经典的悲情主题 MusicXML 完整钢琴独奏版，优雅而富有宿命张力的旋律瞬间浮现湖畔画面！",
+    "practiceTips": [
+      "如歌的颤音与宽广琶音伴奏相得益彰，适合重点练习渐强推升至高潮的力度控制。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "柴可夫斯基",
+      "天鹅湖",
+      "MusicXML原谱",
+      "经典名曲"
+    ],
+    "totalBeats": 108,
+    "noteCount": 326,
+    "durationSec": 85
+  },
+  {
+    "id": "tchaikovsky-sugar-plum",
+    "title": "糖梅仙子之舞 · 胡桃夹子（柴可夫斯基）",
+    "subtitle": "Dance of the Sugar Plum Fairy · 钢片琴绝配童话名曲",
+    "composer": "P.I. Tchaikovsky · 柴可夫斯基",
+    "era": "Romantic · 1892",
+    "category": "Romantic",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 76,
+    "timeSignature": [
+      2,
+      4
+    ],
+    "keySignature": "Em",
+    "description": "《胡桃夹子》最具魔幻色彩的《糖梅仙子之舞》MusicXML 原谱！快切换底部「水晶钢片琴 · 八音盒」真实采样音色，瞬间还原柴可夫斯基原版配器！",
+    "practiceTips": [
+      "强烈推荐切换「水晶钢片琴 · 八音盒」音色试听！保持指尖轻巧灵动的断奏颗粒感。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "柴可夫斯基",
+      "胡桃夹子",
+      "钢片琴绝配",
+      "MusicXML原谱"
+    ],
+    "totalBeats": 106,
+    "noteCount": 1097,
+    "durationSec": 84
+  },
+  {
+    "id": "grieg-mountain-king",
+    "title": "在山魔王的宫殿里 · 培尔·金特（格里格）",
+    "subtitle": "In the Hall of the Mountain King · 渐强加速悬疑神曲",
+    "composer": "Edvard Grieg · 格里格",
+    "era": "Romantic · 1875",
+    "category": "Romantic",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 138,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Bm",
+    "description": "格里格戏剧配乐《培尔·金特》中最著名的《在山魔王的宫殿里》双轨完整版（1,453 音符），从神秘轻巧的低音潜行一路狂飙至雷鸣高潮！",
+    "practiceTips": [
+      "开篇务必用极轻的断奏（pp）悄悄入场，为后段层层爆发的强音留足对比空间！"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "格里格",
+      "交响名曲",
+      "趣味炫酷",
+      "双轨完整"
+    ],
+    "totalBeats": 352,
+    "noteCount": 1453,
+    "durationSec": 153
+  },
+  {
+    "id": "bizet-carmen",
+    "title": "卡门序曲 · Carmen Overture（比才）",
+    "subtitle": "西班牙斗牛士进行曲与热情舞曲（100% 精校双轨版）",
+    "composer": "Georges Bizet · 比才",
+    "era": "Romantic · 1875",
+    "category": "Romantic",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 5",
+    "bpm": 116,
+    "timeSignature": [
+      2,
+      4
+    ],
+    "keySignature": "A",
+    "description": "歌剧《卡门》炽热欢腾的序曲与斗牛士主题 100% 精准双轨钢琴独奏版（1,888 音符），光彩夺目、节奏酣畅！",
+    "practiceTips": [
+      "明亮干脆的触键最能表现西班牙烈日下的欢快队列感！"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "比才",
+      "卡门",
+      "歌剧经典",
+      "双轨完整"
+    ],
+    "totalBeats": 320,
+    "noteCount": 1888,
+    "durationSec": 166
+  },
+  {
+    "id": "rimsky-bumblebee",
+    "title": "野蜂飞舞 · Flight of the Bumblebee",
+    "subtitle": "里姆斯基-科萨科夫 / 拉赫玛尼诺夫经典半音炫技",
+    "composer": "N. Rimsky-Korsakov · 里姆斯基-科萨科夫",
+    "era": "Romantic · 1900",
+    "category": "Romantic",
+    "difficulty": "Advanced",
+    "grade": "完整版 · 炫技级",
+    "bpm": 144,
+    "timeSignature": [
+      2,
+      4
+    ],
+    "keySignature": "Am",
+    "description": "世界最著名的极速半音阶炫技名曲《野蜂飞舞》双轨完整版（1,139 音符），如蜂群穿梭花丛般绵密疾走，在瀑布流舞台观看极为过瘾！",
+    "practiceTips": [
+      "半音阶手指独立性的顶级试炼！练琴时可降至 50%–60% 速度配合 A-B 循环打牢均匀度。"
+    ],
+    "recommendedPreset": "bauhaus",
+    "coverArt": "./art/technique-hands.jpg",
+    "tags": [
+      "半音阶炫技",
+      "野蜂飞舞",
+      "极速名曲",
+      "双轨完整"
+    ],
+    "totalBeats": 202,
+    "noteCount": 1134,
+    "durationSec": 84
+  },
+  {
+    "id": "beethoven-pathetique-2",
+    "title": "悲怆奏鸣曲第二乐章 · Op. 13（贝多芬原典）",
+    "subtitle": "Sonata No. 8 \"Pathétique\", Adagio cantabile · 传世温柔慢板",
+    "composer": "L. van Beethoven · 贝多芬",
+    "era": "Classical · 1798",
+    "category": "Classical",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 36,
+    "timeSignature": [
+      2,
+      4
+    ],
+    "keySignature": "Ab",
+    "description": "贝多芬最深情温柔的《悲怆奏鸣曲》第二乐章完整双轨原典（1,629 音符），如歌般宽广宁静的降 A 大调旋律治愈了一代又一代听众。",
+    "practiceTips": [
+      "右手需同时把高音旋律弹得浑厚歌唱，把同手内声部十六分音符控制得极轻柔！"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "贝多芬原典",
+      "悲怆第二乐章",
+      "温柔慢板",
+      "双轨完整"
+    ],
+    "totalBeats": 146,
+    "noteCount": 1629,
+    "durationSec": 243
+  },
+  {
+    "id": "beethoven-moonlight-3",
+    "title": "月光奏鸣曲第三乐章 · Op. 27 No. 2（贝多芬原谱）",
+    "subtitle": "Presto agitato · 暴风骤雨般的激昂终章（MusicXML 原谱）",
+    "composer": "L. van Beethoven · 贝多芬",
+    "era": "Classical · 1801",
+    "category": "Classical",
+    "difficulty": "Advanced",
+    "grade": "完整版 · 音乐会级",
+    "bpm": 162,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C#m",
+    "description": "贝多芬《月光奏鸣曲》震撼乐史的第三乐章 MusicXML 完整原谱，疾风电闪般的升 C 小调分解琶音与雷霆双强音极具爆发力！",
+    "practiceTips": [
+      "打开「舞台瀑布流」欣赏真实采样三角钢琴演绎《月光第三乐章》的狂澜音浪！"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "贝多芬原典",
+      "月光第三乐章",
+      "MusicXML原谱",
+      "音乐会级"
+    ],
+    "totalBeats": 820,
+    "noteCount": 4900,
+    "durationSec": 304
+  },
+  {
+    "id": "mozart-twinkle-var",
+    "title": "小星星变奏曲 · K. 265（莫扎特完整原谱）",
+    "subtitle": "12 Variations on \"Ah vous dirai-je, Maman\" · 主题与十二变奏",
+    "composer": "W.A. Mozart · 莫扎特",
+    "era": "Classical · 1781",
+    "category": "Classical",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 112,
+    "timeSignature": [
+      2,
+      4
+    ],
+    "keySignature": "C",
+    "description": "莫扎特最富童趣与古典智慧的《小星星主题与变奏》MusicXML 完整原谱，从纯真主题一路展开为珠玉滚盘的跑动、三连音、小调抒情与华丽终曲！",
+    "practiceTips": [
+      "极佳的古典技巧百科全书！善用 A-B 循环逐个变奏攻克，每次练熟一个变奏成就感满满。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "莫扎特原典",
+      "小星星变奏曲",
+      "MusicXML原谱",
+      "古典必学"
+    ],
+    "totalBeats": 684,
+    "noteCount": 3168,
+    "durationSec": 366
+  },
+  {
+    "id": "mozart-lacrimosa",
+    "title": "落泪之日 · 安魂曲 Lacrimosa（莫扎特）",
+    "subtitle": "Requiem in D Minor, K. 626 · 庄严凄美的古典绝唱",
+    "composer": "W.A. Mozart · 莫扎特",
+    "era": "Classical · 1791",
+    "category": "Classical",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 62,
+    "timeSignature": [
+      12,
+      8
+    ],
+    "keySignature": "Dm",
+    "description": "莫扎特生命最后谱写的《安魂曲 · Lacrimosa》完整钢琴独奏 MusicXML 原谱，如叹息般起伏的摇曳伴奏与庄严悲悯的渐强合唱直击灵魂。",
+    "practiceTips": [
+      "速度庄重舒缓，非常适合练习深沉宏大的渐强层次与厚重和弦触键。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "莫扎特",
+      "安魂曲",
+      "MusicXML原谱",
+      "史诗庄严"
+    ],
+    "totalBeats": 180,
+    "noteCount": 694,
+    "durationSec": 174
+  },
+  {
+    "id": "bach-invention-1",
+    "title": "C大调第一号二部创意曲 · BWV 772（巴赫原典）",
+    "subtitle": "Two-Part Invention No. 1 in C Major · 复调黄金教科书",
+    "composer": "J.S. Bach · 巴赫",
+    "era": "Baroque · 1723",
+    "category": "Baroque",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 84,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "每位钢琴学习者必学的复调圣经——巴赫《第一号二部创意曲》100% 精准双轨原典版（458 音符），左右手卡农式追逐对话趣味盎然！",
+    "practiceTips": [
+      "用「仅右手 / 仅左手」分别把两个独立声部练出清晰歌唱性，再合手聆听巴洛克复调之美！"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "巴赫原典",
+      "二部创意曲",
+      "复调必学",
+      "双轨完整"
+    ],
+    "totalBeats": 88,
+    "noteCount": 457,
+    "durationSec": 63
+  },
+  {
+    "id": "bach-prelude-c-minor",
+    "title": "C小调前奏曲 · BWV 847（巴赫平均律）",
+    "subtitle": "Well-Tempered Clavier Book I, No. 2 · 疾走旋风巴洛克",
+    "composer": "J.S. Bach · 巴赫",
+    "era": "Baroque · 1722",
+    "category": "Baroque",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 112,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Cm",
+    "description": "巴赫《平均律第一册》第二首 C 小调前奏曲 MusicXML 完整原谱，充满现代摇滚律动感与戏剧性急板冲刺的巴洛克杰作！",
+    "practiceTips": [
+      "双手持续十六分音符同步跑动，是锻炼十指颗粒均匀度与内驱节奏感的顶级良药。"
+    ],
+    "recommendedPreset": "bauhaus",
+    "coverArt": "./art/technique-hands.jpg",
+    "tags": [
+      "巴赫原典",
+      "平均律",
+      "MusicXML原谱",
+      "颗粒跑动"
+    ],
+    "totalBeats": 152,
+    "noteCount": 1093,
+    "durationSec": 81
+  },
+  {
+    "id": "bach-air-g-string",
+    "title": "G弦上的咏叹调 · Air on the G String（巴赫）",
+    "subtitle": "Orchestral Suite No. 3, BWV 1068 · 优雅高贵的巴洛克慢板",
+    "composer": "J.S. Bach · 巴赫",
+    "era": "Baroque · 1731",
+    "category": "Baroque",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 58,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "G",
+    "description": "巴赫流传最广的宁静杰作《G弦上的咏叹调》钢琴独奏 MusicXML 完整原谱，优雅绵长的高音旋律与沉稳行进的低音线条宛如时间静止。",
+    "practiceTips": [
+      "推荐切换「维也纳沙龙复古」音色，注重右手长音连贯歌唱与左手稳健均匀的行进低音。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "巴赫",
+      "G弦上的咏叹调",
+      "MusicXML原谱",
+      "优雅治愈"
+    ],
+    "totalBeats": 148,
+    "noteCount": 446,
+    "durationSec": 153
+  },
+  {
+    "id": "debussy-arabesque-1",
+    "title": "第一号阿拉伯风舞曲 · Arabesque No. 1（德彪西）",
+    "subtitle": "Deux Arabesques, L. 66 No. 1 · 如溪水微光的印象派仙曲",
+    "composer": "Claude Debussy · 德彪西",
+    "era": "Impressionist · 1891",
+    "category": "Impressionist",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 108,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "E",
+    "description": "德彪西最明媚空灵的印象派经典《第一号阿拉伯风舞曲》100% 精准双轨原典（1,448 音符），如清晨日光洒在涟漪水面的流动三连音美不胜收！",
+    "practiceTips": [
+      "切换「北欧毛毡立式」或「音乐会九尺三角」音色，体会三对二轻盈摇曳的水光波动。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "德彪西原典",
+      "阿拉伯风",
+      "印象派仙曲",
+      "双轨完整"
+    ],
+    "totalBeats": 424,
+    "noteCount": 1444,
+    "durationSec": 236
+  },
+  {
+    "id": "satie-gnossienne-1",
+    "title": "玄秘曲第一号 · Gnossienne No. 1（萨蒂）",
+    "subtitle": "Lent · 神秘东方调式的极简印象派经典（MusicXML 原谱）",
+    "composer": "Erik Satie · 埃里克·萨蒂",
+    "era": "Impressionist · 1890",
+    "category": "Impressionist",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 100,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Fm",
+    "description": "埃里克·萨蒂最具神秘气质的《玄秘曲第一号》MusicXML 完整原谱，增二度异域旋律与极简轻盈的伴奏令人瞬间沉浸在法式深夜氛围中。",
+    "practiceTips": [
+      "极适合初学者尝试！搭配「北欧毛毡立式」音色，轻柔细腻的倚音最具神秘呼吸感。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "萨蒂原典",
+      "玄秘曲",
+      "MusicXML原谱",
+      "极简入门"
+    ],
+    "totalBeats": 324,
+    "noteCount": 822,
+    "durationSec": 194
+  },
+  {
+    "id": "trad-greensleeves",
+    "title": "绿袖子 · Greensleeves（英格兰古典民谣）",
+    "subtitle": "流传五百年的优雅小调古典名曲（MusicXML 完整原谱）",
+    "composer": "英格兰传统名曲 · 16世纪",
+    "era": "Renaissance · 1580",
+    "category": "Classical",
+    "difficulty": "Beginner",
+    "grade": "完整版 · Grade 2",
+    "bpm": 92,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "Am",
+    "description": "流传近五百年的英格兰名曲《绿袖子》优美入门钢琴版（MusicXML 完整原谱），温柔优雅的三拍子旋律极易上手且极具古典韵味。",
+    "practiceTips": [
+      "非常适合新手入门练习三拍子歌唱旋律与左手温柔分解和弦！"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "世界名曲",
+      "绿袖子",
+      "新手友好",
+      "MusicXML原谱"
+    ],
+    "totalBeats": 99,
+    "noteCount": 172,
+    "durationSec": 65
+  },
+  {
+    "id": "trad-carol-bells",
+    "title": "钟声颂歌 · Carol of the Bells",
+    "subtitle": "经典四音循环冬日颂歌（MusicXML 完整钢琴独奏版）",
+    "composer": "Mykola Leontovych · 传统名曲",
+    "era": "Classical Folk · 1914",
+    "category": "Classical",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 152,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "Dm",
+    "description": "家喻户晓的冬日四音循环神曲《钟声颂歌》MusicXML 完整独奏版，如银铃层层叠响般灵动激昂，极富节日仪式感！",
+    "practiceTips": [
+      "尝试用「水晶钢片琴 · 八音盒」或「明亮舞台三角」音色演奏，钟声颗粒感无比清脆！"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "世界名曲",
+      "钟声颂歌",
+      "MusicXML原谱",
+      "三拍子循环"
+    ],
+    "totalBeats": 195,
+    "noteCount": 661,
+    "durationSec": 77
   }
 ];
 
