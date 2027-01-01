@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { KeyboardRange, Score, ScoreNote } from '../types/music';
+import { ActiveNoteVisual, KeyboardRange, Score, ScoreNote } from '../types/music';
 import { VisualPreset } from '../themes/presets';
 import { getKeyboardBounds, isBlackKey, midiToNoteName } from '../utils/musicTheory';
+import { liveVisualBus } from '../utils/liveVisualBus';
 import {
   BeamInstanceInput,
   hexToRgbNorm,
@@ -31,7 +32,6 @@ export function computePianoKeyLayout(range: KeyboardRange): {
   const whiteW = 1 / whiteCount;
   const blackW = whiteW * 0.62;
 
-  // Authentic black-key optical offset inside each pair of white keys
   const blackOffsetByPc: Record<number, number> = {
     1: -0.06, // C# slightly left
     3: 0.06,  // D# slightly right
@@ -84,6 +84,8 @@ interface FallbackParticle {
 }
 
 const MAX_FALLBACK_PARTICLES = 64;
+const MAX_NOTE_POOL = 512;
+const EMPTY_BEAMS: BeamInstanceInput[] = [];
 
 interface FallingNotesCanvasProps {
   score: Score;
@@ -94,7 +96,7 @@ interface FallingNotesCanvasProps {
   beatRef?: React.MutableRefObject<number>;
   isPlaying?: boolean;
   beatsPerMeasure: number;
-  activeMidis: Map<number, { color: string; velocity: number }>;
+  userActiveNotes: Map<number, ActiveNoteVisual>;
   showFingerings: boolean;
   height?: number;
   onSeekBeat?: (beat: number) => void;
@@ -112,6 +114,13 @@ function lowerBoundBeat(notes: ScoreNote[], targetBeat: number): number {
   return lo;
 }
 
+function sourceToColor(source: ActiveNoteVisual['source'], pr: VisualPreset): string {
+  if (source === 'auto-rh') return pr.rhColor;
+  if (source === 'auto-lh') return pr.lhColor;
+  if (source === 'user') return pr.userColor;
+  return pr.guideColor;
+}
+
 export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(({
   score,
   sortedNotes,
@@ -121,7 +130,7 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
   beatRef,
   isPlaying = false,
   beatsPerMeasure,
-  activeMidis,
+  userActiveNotes,
   showFingerings,
   height = 138,
 }) => {
@@ -134,9 +143,13 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
   const cachedWidthRef = useRef<number>(1000);
   const rafIdRef = useRef<number>(0);
 
-  // Pre-allocated scratch arrays for ZERO per-frame heap allocations!
+  // Zero-GC pre-allocated note pool & scratch arrays (0 object allocations per frame!)
+  const notePoolRef = useRef<NoteInstanceInput[]>(
+    Array.from({ length: MAX_NOTE_POOL }, () => ({
+      x: 0, y: 0, w: 0, h: 0, r: 0, g: 0, b: 0, hitting: 0, isBlack: 0,
+    }))
+  );
   const scratchNotesRef = useRef<NoteInstanceInput[]>([]);
-  const scratchBeamsRef = useRef<BeamInstanceInput[]>([]);
   const scratchBarYsRef = useRef<number[]>([]);
   const scratchOctXsRef = useRef<number[]>([]);
 
@@ -147,7 +160,6 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
     [sortedNotes, score.notes]
   );
 
-  // Track max note duration once per score so binary search never misses long sustained bass bars!
   const maxDurationBeats = useMemo(() => {
     let maxD = 4;
     for (let i = 0; i < notes.length; i++) {
@@ -156,7 +168,6 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
     return Math.min(12, maxD);
   }, [notes]);
 
-  // Precompute short pitch label strings once (zero regex work inside 60fps draw loop!)
   const pitchLabels = useMemo(() => {
     const labels: string[] = new Array(128);
     for (let m = 0; m < 128; m++) {
@@ -165,7 +176,6 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
     return labels;
   }, []);
 
-  // Precompute normalized RGB palette for current visual preset
   const paletteRgb = useMemo(
     () => ({
       rh: hexToRgbNorm(preset.rhColor),
@@ -174,7 +184,6 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
     [preset.rhColor, preset.lhColor]
   );
 
-  // Keep fresh state in refs for zero-reallocation 60fps rendering
   const stateRef = useRef({
     notes,
     maxDurationBeats,
@@ -184,7 +193,7 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
     beatRef,
     isPlaying,
     beatsPerMeasure,
-    activeMidis,
+    userActiveNotes,
     showFingerings,
     layout,
     height,
@@ -199,17 +208,14 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
     beatRef,
     isPlaying,
     beatsPerMeasure,
-    activeMidis,
+    userActiveNotes,
     showFingerings,
     layout,
     height,
     pitchLabels,
   };
 
-  // Core Dual-Layer Frame Renderer:
-  // - Layer 1 (WebGL2 GPU): Bloom Note Ribbons + Additive Key Pillars + Shockwave Ripples + 640 Theme Particles
-  // - Layer 2 (Ultra-Light 2D Overlay): Crisp native HiDPI measure tags & optional fingerings/pitch labels
-  // - Seamless Canvas 2D fallback if WebGL2 context is unavailable
+  // Core Zero-GC Dual-Layer Frame Renderer (reads liveVisualBus directly -> 0 React re-renders!)
   const drawFrame = useCallback((nowMs: number) => {
     const {
       notes: orderedNotes,
@@ -218,8 +224,7 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
       paletteRgb: pal,
       currentBeat: fallbackBeat,
       beatRef: liveBeatRef,
-      beatsPerMeasure: bpmBar,
-      activeMidis: act,
+      userActiveNotes: userAct,
       showFingerings: showF,
       layout: lay,
       height: h,
@@ -229,6 +234,7 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
     const w = cachedWidthRef.current;
     if (w <= 0) return;
 
+    const autoAct = liveVisualBus.getSnapshot().autoActiveNotes;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const beat = liveBeatRef ? liveBeatRef.current : fallbackBeat;
     const lookAheadBeats = 5.5;
@@ -251,49 +257,24 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
     }
 
     const engine = engineRef.current;
-    const firstBar = Math.max(0, Math.floor(beat / bpmBar));
-    const lastBar = Math.ceil((beat + lookAheadBeats) / bpmBar);
     const startIdx = lowerBoundBeat(orderedNotes, beat - maxDur - 0.2);
     const maxStartBeat = beat + lookAheadBeats + 0.3;
 
-    // ===================== WEBGL2 HARDWARE GPU PATH =====================
+    // ===================== WEBGL2 HARDWARE GPU PATH (ZERO GC, GRID-FREE!) =====================
     if (engine) {
       engine.resize(w, h, dpr);
 
-      // Collect octave C lines
       const octXs = scratchOctXsRef.current;
       octXs.length = 0;
-      for (let i = 0; i < lay.keys.length; i++) {
-        const key = lay.keys[i];
-        if (!key.isBlack && key.midi % 12 === 0) {
-          octXs.push(key.xFrac * w);
-        }
-      }
-
-      // Collect horizontal measure barline Ys + crisp measure text labels on Layer 2
       const barYs = scratchBarYsRef.current;
       barYs.length = 0;
-      if (overlayCtx) {
-        overlayCtx.fillStyle = 'rgba(255, 255, 255, 0.30)';
-        overlayCtx.font = '500 9px "JetBrains Mono", monospace';
-        overlayCtx.textAlign = 'left';
-      }
-      for (let bar = firstBar; bar <= lastBar; bar++) {
-        const y = h - (bar * bpmBar - beat) * pxPerBeat;
-        if (y >= 0 && y <= h) {
-          barYs.push(y);
-          if (overlayCtx && y >= 10) {
-            overlayCtx.fillText(`M${bar + 1}`, 8, y - 3);
-          }
-        }
-      }
 
-      // Collect visible falling note instances + crisp text labels inside wide ribbons
+      const notePool = notePoolRef.current;
       const noteInsts = scratchNotesRef.current;
       noteInsts.length = 0;
       if (overlayCtx) {
-        overlayCtx.fillStyle = 'rgba(255, 255, 255, 0.94)';
-        overlayCtx.font = '700 9px "JetBrains Mono", monospace';
+        overlayCtx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+        overlayCtx.font = '600 8.5px "JetBrains Mono", monospace';
         overlayCtx.textAlign = 'center';
       }
 
@@ -318,45 +299,28 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
         const nx = metric.xFrac * w + pad;
         const nw = Math.max(4, metric.wFrac * w - pad * 2);
         const rgb = note.hand === 'right' ? pal.rh : pal.lh;
+        const isMidiActive = autoAct.has(note.midi) || userAct.has(note.midi);
         const isHitting =
-          act.has(note.midi) && beat >= note.startBeat - 0.04 && beat <= noteEnd + 0.02 ? 1 : 0;
+          isMidiActive && beat >= note.startBeat - 0.04 && beat <= noteEnd + 0.02 ? 1 : 0;
 
-        noteInsts.push({
-          x: nx,
-          y: topY,
-          w: nw,
-          h: drawH,
-          r: rgb[0],
-          g: rgb[1],
-          b: rgb[2],
-          hitting: isHitting,
-          isBlack: metric.isBlack ? 1 : 0,
-        });
+        if (noteInsts.length < MAX_NOTE_POOL) {
+          const slot = notePool[noteInsts.length];
+          slot.x = nx;
+          slot.y = topY;
+          slot.w = nw;
+          slot.h = drawH;
+          slot.r = rgb[0];
+          slot.g = rgb[1];
+          slot.b = rgb[2];
+          slot.hitting = isHitting;
+          slot.isBlack = metric.isBlack ? 1 : 0;
+          noteInsts.push(slot);
+        }
 
         if (overlayCtx && drawH >= 15 && nw >= 13) {
           const txt = showF && note.finger ? String(note.finger) : pLabels[note.midi];
           overlayCtx.fillText(txt, nx + nw * 0.5, clampedBottom - 4);
         }
-      }
-
-      // Collect active key-width subtle vertical light beams (Version 1 proportions)
-      const beams = scratchBeamsRef.current;
-      beams.length = 0;
-      if (act.size > 0) {
-        act.forEach((info, midi) => {
-          const metric = lay.byMidi.get(midi);
-          if (!metric) return;
-          const [r, g, b] = hexToRgbNorm(info.color);
-          beams.push({
-            x: metric.xFrac * w,
-            w: metric.wFrac * w,
-            h: Math.min(h * 0.72, 36 + info.velocity * 52),
-            r,
-            g,
-            b,
-            intensity: 0.55 + info.velocity * 0.45,
-          });
-        });
       }
 
       engine.render({
@@ -365,40 +329,16 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
         barYs,
         octXs,
         notes: noteInsts,
-        beams,
+        beams: EMPTY_BEAMS,
       });
       return;
     }
 
-    // ===================== ULTRA-LIGHT 2D FALLBACK PATH (if WebGL2 unavailable) =====================
+    // ===================== ULTRA-LIGHT 2D FALLBACK PATH (GRID-FREE!) =====================
     if (!overlayCtx) return;
     const ctx = overlayCtx;
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = 0; i < lay.keys.length; i++) {
-      const key = lay.keys[i];
-      if (!key.isBlack && key.midi % 12 === 0) {
-        const gx = key.xFrac * w;
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, h);
-      }
-    }
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
-    ctx.beginPath();
-    for (let bar = firstBar; bar <= lastBar; bar++) {
-      const y = h - (bar * bpmBar - beat) * pxPerBeat;
-      if (y >= 0 && y <= h) {
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-      }
-    }
-    ctx.stroke();
-
-    ctx.font = '700 9px "JetBrains Mono", monospace';
+    ctx.font = '600 8.5px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     for (let i = startIdx; i < orderedNotes.length; i++) {
       const note = orderedNotes[i];
@@ -417,7 +357,8 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
       const nx = metric.xFrac * w + pad;
       const nw = Math.max(4, metric.wFrac * w - pad * 2);
       const baseColor = note.hand === 'right' ? pr.rhColor : pr.lhColor;
-      const isHitting = act.has(note.midi) && beat >= note.startBeat - 0.04 && beat <= noteEnd + 0.02;
+      const isMidiActive = autoAct.has(note.midi) || userAct.has(note.midi);
+      const isHitting = isMidiActive && beat >= note.startBeat - 0.04 && beat <= noteEnd + 0.02;
       const radius = Math.min(5, nw / 2, drawH / 2);
 
       ctx.globalAlpha = isHitting ? 0.98 : metric.isBlack ? 0.92 : 0.85;
@@ -457,16 +398,16 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
     ctx.globalAlpha = 1;
   }, []);
 
-  // Run 60fps animation loop ONLY while playing, keys are held, or GPU particles/shockwaves are alive (0% idle CPU/GPU!)
   const ensureAnimLoop = useCallback(() => {
     if (rafIdRef.current) return;
     const step = (nowMs: number) => {
       drawFrame(nowMs);
       const s = stateRef.current;
+      const autoCount = liveVisualBus.getSnapshot().autoActiveNotes.size;
       const hasFx = engineRef.current
         ? engineRef.current.hasActiveAnimations()
         : fallbackParticlesRef.current.length > 0;
-      if (s.isPlaying || s.activeMidis.size > 0 || hasFx) {
+      if (s.isPlaying || s.userActiveNotes.size > 0 || autoCount > 0 || hasFx) {
         rafIdRef.current = requestAnimationFrame(step);
       } else {
         rafIdRef.current = 0;
@@ -474,6 +415,87 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
     };
     rafIdRef.current = requestAnimationFrame(step);
   }, [drawFrame]);
+
+  // Spawn sparks immediately whenever newly active auto OR user MIDI notes appear (zero React round-trip!)
+  const processActiveImpacts = useCallback(() => {
+    const s = stateRef.current;
+    const width = cachedWidthRef.current;
+    const engine = engineRef.current;
+    const autoAct = liveVisualBus.getSnapshot().autoActiveNotes;
+    const userAct = s.userActiveNotes;
+
+    const nextSet = new Set<number>();
+    const newlyPressed: Array<{ midi: number; color: string; velocity: number }> = [];
+
+    const checkEntry = (vis: ActiveNoteVisual, midi: number) => {
+      nextSet.add(midi);
+      if (!prevActiveRef.current.has(midi)) {
+        newlyPressed.push({
+          midi,
+          color: sourceToColor(vis.source, s.preset),
+          velocity: vis.velocity,
+        });
+      }
+    };
+    autoAct.forEach(checkEntry);
+    userAct.forEach(checkEntry);
+    prevActiveRef.current = nextSet;
+
+    const burstCount = newlyPressed.length;
+    for (let k = 0; k < burstCount; k++) {
+      const item = newlyPressed[k];
+      const metric = s.layout.byMidi.get(item.midi);
+      if (!metric) continue;
+      const cx = (metric.xFrac + metric.wFrac * 0.5) * width;
+      const kw = metric.wFrac * width;
+      if (engine) {
+        engine.spawnKeyImpact(cx, kw, item.color, item.velocity, s.preset.id, burstCount);
+      } else {
+        const count = Math.max(2, Math.round(3 + item.velocity * 3.5));
+        for (let i = 0; i < count; i++) {
+          const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.25;
+          const speed = 0.8 + Math.random() * 2.1 * (0.6 + item.velocity * 0.5);
+          fallbackParticlesRef.current.push({
+            x: cx + (Math.random() - 0.5) * kw * 0.65,
+            y: s.height - 3,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 0.35,
+            radius: 1.2 + Math.random() * 1.8,
+            alpha: 0.8,
+            decay: 0.022 + Math.random() * 0.02,
+            color: item.color,
+          });
+        }
+        if (fallbackParticlesRef.current.length > MAX_FALLBACK_PARTICLES) {
+          fallbackParticlesRef.current.splice(
+            0,
+            fallbackParticlesRef.current.length - MAX_FALLBACK_PARTICLES
+          );
+        }
+      }
+    }
+
+    if (
+      nextSet.size > 0 ||
+      (engine ? engine.hasActiveAnimations() : fallbackParticlesRef.current.length > 0)
+    ) {
+      ensureAnimLoop();
+    } else if (!s.isPlaying) {
+      drawFrame(performance.now());
+    }
+  }, [ensureAnimLoop, drawFrame]);
+
+  // Subscribe directly to liveVisualBus (ZERO React re-renders during playback!)
+  useEffect(() => {
+    return liveVisualBus.subscribe(() => {
+      processActiveImpacts();
+    });
+  }, [processActiveImpacts]);
+
+  // Also trigger impacts on user key presses
+  useEffect(() => {
+    processActiveImpacts();
+  }, [userActiveNotes, processActiveImpacts]);
 
   // Initialize WebGL2 engine + ResizeObserver once on mount
   useEffect(() => {
@@ -519,63 +541,7 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
     };
   }, [drawFrame]);
 
-  // Spawn restrained Version-1 density GPU sparks whenever a new key lights up!
-  useEffect(() => {
-    const width = cachedWidthRef.current;
-    const nextSet = new Set<number>();
-    const engine = engineRef.current;
-
-    const newlyPressed: Array<{ midi: number; color: string; velocity: number }> = [];
-    activeMidis.forEach((info, midi) => {
-      nextSet.add(midi);
-      if (!prevActiveRef.current.has(midi)) {
-        newlyPressed.push({ midi, color: info.color, velocity: info.velocity });
-      }
-    });
-    prevActiveRef.current = nextSet;
-
-    const burstCount = newlyPressed.length;
-    for (let k = 0; k < burstCount; k++) {
-      const item = newlyPressed[k];
-      const metric = layout.byMidi.get(item.midi);
-      if (!metric) continue;
-      const cx = (metric.xFrac + metric.wFrac * 0.5) * width;
-      const kw = metric.wFrac * width;
-      if (engine) {
-        engine.spawnKeyImpact(cx, kw, item.color, item.velocity, preset.id, burstCount);
-      } else {
-        const count = Math.max(2, Math.round(3 + item.velocity * 3.5));
-        for (let i = 0; i < count; i++) {
-          const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.25;
-          const speed = 0.8 + Math.random() * 2.1 * (0.6 + item.velocity * 0.5);
-          fallbackParticlesRef.current.push({
-            x: cx + (Math.random() - 0.5) * kw * 0.65,
-            y: height - 3,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 0.35,
-            radius: 1.2 + Math.random() * 1.8,
-            alpha: 0.8,
-            decay: 0.022 + Math.random() * 0.02,
-            color: item.color,
-          });
-        }
-        if (fallbackParticlesRef.current.length > MAX_FALLBACK_PARTICLES) {
-          fallbackParticlesRef.current.splice(
-            0,
-            fallbackParticlesRef.current.length - MAX_FALLBACK_PARTICLES
-          );
-        }
-      }
-    }
-
-    if (activeMidis.size > 0 || (engine ? engine.hasActiveAnimations() : fallbackParticlesRef.current.length > 0)) {
-      ensureAnimLoop();
-    } else {
-      drawFrame(performance.now());
-    }
-  }, [activeMidis, layout, height, preset.id, ensureAnimLoop, drawFrame]);
-
-  // Wake rAF loop during playback, or render 1 crisp frame on seek / theme switch while idle
+  // Wake rAF loop during playback, or render 1 crisp frame when seeking/theme-switching while idle
   useEffect(() => {
     if (isPlaying) {
       ensureAnimLoop();
@@ -593,9 +559,7 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
         background: preset.waterfallBg,
       }}
     >
-      {/* Layer 1: WebGL2 GPU Hardware-Accelerated Stage (Bloom Ribbons + Aurora Beams + Shockwaves + 640 Theme Particles) */}
       <canvas ref={webglCanvasRef} className="block h-full w-full" />
-      {/* Layer 2: Ultra-Light Transparent HiDPI Typography Overlay (Measure Tags & Fingering/Pitch Labels) */}
       <canvas
         ref={overlayCanvasRef}
         className="pointer-events-none absolute inset-0 block h-full w-full"

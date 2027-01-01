@@ -22,6 +22,7 @@ import {
   COMPUTER_KEY_TO_SEMITONE_OFFSET,
   getBeatsPerMeasure,
 } from './utils/musicTheory';
+import { liveVisualBus } from './utils/liveVisualBus';
 import { usePracticeStorage } from './hooks/usePracticeStorage';
 import { HeaderBar } from './components/HeaderBar';
 import { PieceCoachStrip } from './components/PieceCoachStrip';
@@ -36,6 +37,15 @@ import { TechniqueGuideModal } from './components/TechniqueGuideModal';
 
 export default function App() {
   const storage = usePracticeStorage();
+  const {
+    setBeautifier,
+    addCustomScore,
+    toggleFavorite,
+    recordPracticeNote,
+    recordWaitModeResult,
+    recordRecentScore,
+    addPracticeSeconds,
+  } = storage;
   const preset = VISUAL_PRESETS[storage.beautifier.presetId] ?? VISUAL_PRESETS.parchment;
 
   const allScores = useMemo(
@@ -122,10 +132,8 @@ export default function App() {
   });
   const [metronomeStep, setMetronomeStep] = useState(0);
 
-  // Active note visuals on piano keys & sheet music
+  // User-pressed live keys (auto-playback notes flow out-of-band via liveVisualBus -> 0 App renders!)
   const [userPressedNotes, setUserPressedNotes] = useState<Map<number, ActiveNoteVisual>>(new Map());
-  const [autoActiveNotes, setAutoActiveNotes] = useState<Map<number, ActiveNoteVisual>>(new Map());
-  const [activeNoteIds, setActiveNoteIds] = useState<Set<string>>(new Set());
   const [scaleHintNotes, setScaleHintNotes] = useState<Map<number, { finger?: number; isRoot?: boolean }>>(
     new Map()
   );
@@ -205,8 +213,7 @@ export default function App() {
       beatRef.current = 0;
       setCurrentBeat(0);
       triggeredNoteIdsRef.current.clear();
-      setAutoActiveNotes(new Map());
-      setActiveNoteIds(new Set());
+      liveVisualBus.clear();
       setWaitingNoteIds(new Set());
       setGuideNotes(new Map());
       setTempoPct(100);
@@ -224,9 +231,9 @@ export default function App() {
         bpm: nextScore.bpm,
         beatsPerBar: nextScore.timeSignature[0],
       }));
-      storage.recordRecentScore(nextScore.id);
+      recordRecentScore(nextScore.id);
     },
-    [storage]
+    [recordRecentScore]
   );
 
   // Seek to a specific beat (seamlessly repositions AudioWorklet if currently playing!)
@@ -244,8 +251,7 @@ export default function App() {
     triggeredNoteIdsRef.current = triggered;
     waitSatisfiedMidisRef.current.clear();
     waitTargetClusterBeatRef.current = null;
-    setAutoActiveNotes(new Map());
-    setActiveNoteIds(new Set());
+    liveVisualBus.clear();
     setSeekNonce((n) => n + 1);
   }, [score.totalBeats, sortedNotes]);
 
@@ -292,7 +298,7 @@ export default function App() {
     (midi: number, velocity = 0.76) => {
       const voiceKey = pianoEngine.playNote(midi, velocity, undefined, `user-${midi}`);
       userVoiceKeysRef.current.set(midi, voiceKey);
-      storage.recordPracticeNote();
+      recordPracticeNote();
 
       const now = performance.now();
       setUserPressedNotes((prev) => {
@@ -310,7 +316,7 @@ export default function App() {
           const requiredMidis = new Set(cluster.notes.map((n) => n.midi));
           if (requiredMidis.has(midi)) {
             waitSatisfiedMidisRef.current.add(midi);
-            storage.recordWaitModeResult(true);
+            recordWaitModeResult(true);
 
             // Check if all notes in this chord cluster have been hit
             const allHit = Array.from(requiredMidis).every((m) => waitSatisfiedMidisRef.current.has(m));
@@ -343,7 +349,7 @@ export default function App() {
               }
             }
           } else {
-            storage.recordWaitModeResult(false);
+            recordWaitModeResult(false);
           }
         }
       }
@@ -362,7 +368,8 @@ export default function App() {
       loopRange.startMeasure,
       beatsPerMeasure,
       handleSeekBeat,
-      storage,
+      recordPracticeNote,
+      recordWaitModeResult,
     ]
   );
 
@@ -529,8 +536,8 @@ export default function App() {
 
       if (sig !== lastActiveSig) {
         lastActiveSig = sig;
-        setActiveNoteIds(activeIds);
-        setAutoActiveNotes(activeMap);
+        // Publish out-of-band to VirtualPiano, SheetMusicView SVG pool & WebGL2 -> ZERO App re-renders!
+        liveVisualBus.publish(activeMap, activeIds);
       }
     };
 
@@ -553,8 +560,7 @@ export default function App() {
           beatRef.current = endBeat;
           setCurrentBeat(endBeat);
           setIsPlaying(false);
-          setAutoActiveNotes(new Map());
-          setActiveNoteIds(new Set());
+          liveVisualBus.clear();
         },
       });
 
@@ -683,8 +689,7 @@ export default function App() {
           beatRef.current = p.totalBeats;
           setCurrentBeat(p.totalBeats);
           setIsPlaying(false);
-          setAutoActiveNotes(new Map());
-          setActiveNoteIds(new Set());
+          liveVisualBus.clear();
           return;
         }
       } else {
@@ -743,6 +748,12 @@ export default function App() {
     return startAudioTimer(tickScheduler, 25);
   }, [metronome.enabled, metronome.bpm, metronome.beatsPerBar, metronome.subdivision, metronome.volume]);
 
+  // Stable refs for live user note callbacks so global keyboard & Web MIDI never detach/re-enumerate!
+  const userNoteOnRef = useRef(handleUserNoteOn);
+  const userNoteOffRef = useRef(handleUserNoteOff);
+  userNoteOnRef.current = handleUserNoteOn;
+  userNoteOffRef.current = handleUserNoteOff;
+
   // Computer Keyboard Piano Controller (Z-M / Q-P + Spacebar Sustain + Octave Shift)
   useEffect(() => {
     const heldKeys = new Set<string>();
@@ -775,7 +786,7 @@ export default function App() {
         heldKeys.add(lower);
         const midi = baseOctaveMidi + COMPUTER_KEY_TO_SEMITONE_OFFSET[lower];
         if (midi >= 21 && midi <= 108) {
-          handleUserNoteOn(midi, 0.78);
+          userNoteOnRef.current(midi, 0.78);
         }
       }
     };
@@ -790,7 +801,7 @@ export default function App() {
       if (lower in COMPUTER_KEY_TO_SEMITONE_OFFSET && heldKeys.has(lower)) {
         heldKeys.delete(lower);
         const midi = baseOctaveMidi + COMPUTER_KEY_TO_SEMITONE_OFFSET[lower];
-        handleUserNoteOff(midi);
+        userNoteOffRef.current(midi);
       }
     };
 
@@ -800,14 +811,14 @@ export default function App() {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [baseOctaveMidi, handleUserNoteOn, handleUserNoteOff]);
+  }, [baseOctaveMidi]);
 
-  // Connect Web MIDI API automatically if supported
+  // Connect Web MIDI API ONCE on mount (NEVER re-enumerate MIDI devices on note changes!)
   useEffect(() => {
     let cleanup = () => {};
     void connectWebMidi({
-      onNoteOn: (midi, vel) => handleUserNoteOn(midi, vel),
-      onNoteOff: (midi) => handleUserNoteOff(midi),
+      onNoteOn: (midi, vel) => userNoteOnRef.current(midi, vel),
+      onNoteOff: (midi) => userNoteOffRef.current(midi),
       onSustainChange: (active) => {
         pianoEngine.setSustain(active);
         setSustainActive(active);
@@ -817,7 +828,7 @@ export default function App() {
       cleanup = fn;
     });
     return () => cleanup();
-  }, [handleUserNoteOn, handleUserNoteOff]);
+  }, []);
 
   // Preload real stereo Yamaha C5 Grand Piano samples silently on studio launch
   useEffect(() => {
@@ -838,7 +849,7 @@ export default function App() {
     const unsubOpened = desktop.onOpenedFile((payload) => {
       try {
         const imported = parseDesktopFilePayload(payload);
-        storage.addCustomScore(imported);
+        addCustomScore(imported);
         handleSelectScore(imported);
       } catch (err) {
         console.error('Desktop opened score parse error:', err);
@@ -850,7 +861,7 @@ export default function App() {
       if (!payload) return;
       try {
         const imported = parseDesktopFilePayload(payload);
-        storage.addCustomScore(imported);
+        addCustomScore(imported);
         handleSelectScore(imported);
       } catch (err) {
         console.error('Desktop open dialog parse error:', err);
@@ -861,39 +872,19 @@ export default function App() {
       unsubOpened();
       unsubTrigger();
     };
-  }, [storage, handleSelectScore]);
+  }, [addCustomScore, handleSelectScore]);
 
-  // Track active practice minutes gently every 15s while playing or in wait mode
+  // Track active practice seconds cleanly on pause/end (avoids 15s synchronous localStorage stalls mid-song!)
   useEffect(() => {
     if (!isPlaying && !waitMode) return;
-    const id = window.setInterval(() => {
-      storage.addPracticeSeconds(15);
-    }, 15000);
-    return () => window.clearInterval(id);
-  }, [isPlaying, waitMode, storage]);
-
-  // Merge auto-played & user-played keys for unified luminous rendering
-  const combinedActiveNotes = useMemo(() => {
-    const merged = new Map<number, ActiveNoteVisual>(autoActiveNotes);
-    userPressedNotes.forEach((v, k) => merged.set(k, v));
-    return merged;
-  }, [autoActiveNotes, userPressedNotes]);
-
-  const fallingActiveColors = useMemo(() => {
-    const map = new Map<number, { color: string; velocity: number }>();
-    combinedActiveNotes.forEach((vis, midi) => {
-      const color =
-        vis.source === 'auto-rh'
-          ? preset.rhColor
-          : vis.source === 'auto-lh'
-            ? preset.lhColor
-            : vis.source === 'user'
-              ? preset.userColor
-              : preset.guideColor;
-      map.set(midi, { color, velocity: vis.velocity });
-    });
-    return map;
-  }, [combinedActiveNotes, preset]);
+    const startedAt = performance.now();
+    return () => {
+      const elapsedSec = Math.round((performance.now() - startedAt) / 1000);
+      if (elapsedSec >= 3) {
+        addPracticeSeconds(elapsedSec);
+      }
+    };
+  }, [isPlaying, waitMode, addPracticeSeconds]);
 
   // Demo play from Scale & Chord Lab
   const handleDemoScalePlay = useCallback(
@@ -911,8 +902,8 @@ export default function App() {
           pianoEngine.playNote(m, 0.76, 1.35);
           nextMap.set(m, { midi: m, source, velocity: 0.76, finger: fingers[idx], startedAt: now });
         });
-        setAutoActiveNotes(nextMap);
-        const t = window.setTimeout(() => setAutoActiveNotes(new Map()), 1350);
+        liveVisualBus.publish(nextMap, new Set());
+        const t = window.setTimeout(() => liveVisualBus.clear(), 1350);
         scaleDemoTimersRef.current.push(t);
       } else {
         // Ascending then gentle descending sequence
@@ -931,12 +922,12 @@ export default function App() {
               finger: fullFingers[i],
               startedAt: performance.now(),
             });
-            setAutoActiveNotes(map);
+            liveVisualBus.publish(map, new Set());
           }, i * stepMs);
           scaleDemoTimersRef.current.push(tOn);
         });
 
-        const tEnd = window.setTimeout(() => setAutoActiveNotes(new Map()), fullSeq.length * stepMs + 280);
+        const tEnd = window.setTimeout(() => liveVisualBus.clear(), fullSeq.length * stepMs + 280);
         scaleDemoTimersRef.current.push(tEnd);
       }
     },
@@ -1012,8 +1003,7 @@ export default function App() {
     if (isPlaying) {
       pianoEngine.stopAll();
       setCurrentBeat(beatRef.current);
-      setAutoActiveNotes(new Map());
-      setActiveNoteIds(new Set());
+      liveVisualBus.clear();
     }
     setIsPlaying((p) => !p);
   }, [waitMode, isPlaying, score.totalBeats, handleRestart]);
@@ -1034,9 +1024,9 @@ export default function App() {
 
   const handleSelectPreset = useCallback(
     (id: PresetId) => {
-      storage.setBeautifier((prev) => ({ ...prev, presetId: id }));
+      setBeautifier((prev) => ({ ...prev, presetId: id }));
     },
-    [storage]
+    [setBeautifier]
   );
 
   const handleChangeTimbre = useCallback((next: PianoTimbre) => {
@@ -1045,8 +1035,8 @@ export default function App() {
   }, []);
 
   const handleToggleFavorite = useCallback(() => {
-    storage.toggleFavorite(score.id);
-  }, [storage, score.id]);
+    toggleFavorite(score.id);
+  }, [toggleFavorite, score.id]);
 
   const handleOpenLibrary = useCallback(() => setShowLibrary(true), []);
   const handleToggleBeautifier = useCallback(
@@ -1127,7 +1117,6 @@ export default function App() {
                 currentBeat={currentBeat}
                 beatRef={beatRef}
                 isPlaying={isPlaying}
-                activeNoteIds={activeNoteIds}
                 waitingNoteIds={waitingNoteIds}
                 loopRange={loopRange}
                 onSeekBeat={handleSeekBeat}
@@ -1177,7 +1166,7 @@ export default function App() {
                 beatRef={beatRef}
                 isPlaying={isPlaying}
                 beatsPerMeasure={beatsPerMeasure}
-                activeMidis={fallingActiveColors}
+                userActiveNotes={userPressedNotes}
                 showFingerings={storage.beautifier.showFingerings}
                 height={stageLayout === 'waterfall-stage' ? 380 : 102}
               />
@@ -1189,7 +1178,7 @@ export default function App() {
             <VirtualPiano
               preset={preset}
               keyboardRange={keyboardRange}
-              activeNotes={combinedActiveNotes}
+              userActiveNotes={userPressedNotes}
               guideNotes={guideNotes}
               scaleHintNotes={scaleHintNotes}
               sustainActive={sustainActive}

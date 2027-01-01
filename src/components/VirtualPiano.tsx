@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActiveNoteVisual, KeyboardRange } from '../types/music';
 import { VisualPreset } from '../themes/presets';
 import {
@@ -6,12 +6,13 @@ import {
   getComputerKeyLabelForMidi,
   midiToNoteName,
 } from '../utils/musicTheory';
+import { liveVisualBus } from '../utils/liveVisualBus';
 import { computePianoKeyLayout } from './FallingNotesCanvas';
 
 interface VirtualPianoProps {
   preset: VisualPreset;
   keyboardRange: KeyboardRange;
-  activeNotes: Map<number, ActiveNoteVisual>;
+  userActiveNotes: Map<number, ActiveNoteVisual>;
   guideNotes: Map<number, { finger?: number; hand: 'right' | 'left' }>;
   scaleHintNotes: Map<number, { finger?: number; isRoot?: boolean }>;
   sustainActive: boolean;
@@ -85,23 +86,16 @@ const MemoWhiteKey = React.memo<MemoKeyProps>(({
       borderBottomRightRadius: '5px',
       transform: isActive ? 'translate3d(0, 3px, 0) scaleY(0.992)' : 'translate3d(0, 0, 0)',
       background: activeColor
-        ? `linear-gradient(180deg, #FFFFFF 0%, ${activeColor}42 46%, ${activeColor}C8 100%)`
+        ? `linear-gradient(180deg, #FAF8F3 0%, ${activeColor}2E 38%, ${activeColor}B8 100%)`
         : isGuide
           ? `linear-gradient(180deg, #FFFDFC 0%, ${guideColor}26 65%, ${guideColor}55 100%)`
           : 'linear-gradient(180deg, #F4F1EA 0%, #FFFFFF 12%, #FAF8F3 88%, #E9E4DA 100%)',
       boxShadow: activeColor && activeGlow
-        ? `inset 0 3px 8px rgba(0,0,0,0.16), 0 0 16px ${activeGlow}`
+        ? `inset 0 2px 7px rgba(0,0,0,0.12), 0 0 14px ${activeGlow}`
         : 'inset 0 -5px 6px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.9)',
       zIndex: isActive ? 4 : 1,
     }}
   >
-    {activeColor && (
-      <div
-        className="pointer-events-none absolute top-0 left-0 right-0 h-1.5"
-        style={{ backgroundColor: activeColor }}
-      />
-    )}
-
     {isGuide && !isActive && (
       <div
         className="animate-guide-ring pointer-events-none absolute bottom-9 h-5 w-5 rounded-full border-2"
@@ -224,7 +218,7 @@ const MemoBlackKey = React.memo<MemoKeyProps>(({
 export const VirtualPiano: React.FC<VirtualPianoProps> = React.memo(({
   preset,
   keyboardRange,
-  activeNotes,
+  userActiveNotes,
   guideNotes,
   scaleHintNotes,
   sustainActive,
@@ -239,6 +233,24 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = React.memo(({
   const layout = useMemo(() => computePianoKeyLayout(keyboardRange), [keyboardRange]);
   const whiteKeys = useMemo(() => layout.keys.filter((k) => !k.isBlack), [layout]);
   const blackKeys = useMemo(() => layout.keys.filter((k) => k.isBlack), [layout]);
+
+  // Subscribe directly to out-of-band liveVisualBus so auto-play updates ONLY changed piano keys (0 App renders!)
+  const [autoActiveNotes, setAutoActiveNotes] = useState<Map<number, ActiveNoteVisual>>(
+    () => liveVisualBus.getSnapshot().autoActiveNotes
+  );
+  useEffect(() => {
+    return liveVisualBus.subscribe((snap) => {
+      setAutoActiveNotes(snap.autoActiveNotes);
+    });
+  }, []);
+
+  const activeNotes = useMemo(() => {
+    if (userActiveNotes.size === 0) return autoActiveNotes;
+    if (autoActiveNotes.size === 0) return userActiveNotes;
+    const merged = new Map<number, ActiveNoteVisual>(autoActiveNotes);
+    userActiveNotes.forEach((v, k) => merged.set(k, v));
+    return merged;
+  }, [autoActiveNotes, userActiveNotes]);
 
   const pointerDownRef = useRef<boolean>(false);
   const pointerMidiRef = useRef<number | null>(null);

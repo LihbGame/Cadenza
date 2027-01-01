@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BeautifierSettings,
   LoopRange,
@@ -15,6 +15,7 @@ import {
   midiToStaffPitch,
   PITCH_RAINBOW_COLORS,
 } from '../utils/musicTheory';
+import { liveVisualBus } from '../utils/liveVisualBus';
 import { Download, Printer, Repeat, Sparkles } from 'lucide-react';
 
 interface SheetMusicViewProps {
@@ -24,13 +25,15 @@ interface SheetMusicViewProps {
   currentBeat: number;
   beatRef?: React.MutableRefObject<number>;
   isPlaying: boolean;
-  activeNoteIds: Set<string>;
   waitingNoteIds: Set<string>;
   loopRange: LoopRange;
   onSeekBeat: (beat: number) => void;
   onSelectLoopMeasure: (measureNum: number, shiftKey: boolean) => void;
   onOpenBeautifier: () => void;
 }
+
+const ACTIVE_HIGHLIGHT_POOL = 24;
+const ACTIVE_POOL_INDICES = Array.from({ length: ACTIVE_HIGHLIGHT_POOL }, (_, i) => i);
 
 /**
  * Strictly partitioned vertical engraving lanes (ZERO text/number/symbol collisions!):
@@ -236,8 +239,7 @@ interface SystemRowProps {
   systemMeasuresNotes: ScoreNote[][];
   preset: VisualPreset;
   settings: BeautifierSettings;
-  activeMeasureIdx: number; // -1 when not in this system (only changes ~0.5Hz instead of 30Hz!)
-  activeNoteIds: Set<string>;
+  activeMeasureIdx: number; // -1 when not in this system (only changes ~0.5Hz via startTransition!)
   waitingNoteIds: Set<string>;
   loopRange: LoopRange;
   onSeekBeat: (beat: number) => void;
@@ -437,7 +439,6 @@ const SystemRow = React.memo<SystemRowProps>(
     preset,
     settings,
     activeMeasureIdx,
-    activeNoteIds,
     waitingNoteIds,
     loopRange,
     onSeekBeat,
@@ -547,9 +548,8 @@ const SystemRow = React.memo<SystemRowProps>(
       settings.noteLabelMode,
     ]);
 
-    const getNoteColor = (note: ScoreNote, isActive: boolean, isWaiting: boolean) => {
+    const getNoteColor = (note: ScoreNote, isWaiting: boolean) => {
       if (isWaiting) return preset.guideColor;
-      if (isActive) return note.hand === 'right' ? preset.rhColor : preset.lhColor;
       if (settings.noteheadStyle === 'hand-coded') {
         return note.hand === 'right' ? preset.rhColor : preset.lhColor;
       }
@@ -758,11 +758,9 @@ const SystemRow = React.memo<SystemRowProps>(
                     })}
 
                     {columns.map((col, cIdx) => {
-                      const colActive =
-                        activeNoteIds.size > 0 && col.items.some((it) => activeNoteIds.has(it.note.id));
                       const colWaiting =
                         waitingNoteIds.size > 0 && col.items.some((it) => waitingNoteIds.has(it.note.id));
-                      const stemColor = getNoteColor(col.items[0].note, colActive, colWaiting);
+                      const stemColor = getNoteColor(col.items[0].note, colWaiting);
 
                       return (
                         <g key={`col-${cIdx}`}>
@@ -774,7 +772,7 @@ const SystemRow = React.memo<SystemRowProps>(
                                 x2={col.stemX}
                                 y2={col.stemTipY}
                                 stroke={stemColor}
-                                strokeWidth={colActive ? 1.65 : 1.2}
+                                strokeWidth={1.2}
                               />
                               {!col.isBeamed && col.flags > 0 && (
                                 <g fill="none" stroke={stemColor} strokeWidth="1.7" strokeLinecap="round">
@@ -808,9 +806,8 @@ const SystemRow = React.memo<SystemRowProps>(
 
                           {col.items.map((p, nIdx) => {
                             const nx = p.x + p.headOffsetX;
-                            const isActive = activeNoteIds.size > 0 && activeNoteIds.has(p.note.id);
                             const isWaiting = waitingNoteIds.size > 0 && waitingNoteIds.has(p.note.id);
-                            const color = getNoteColor(p.note, isActive, isWaiting);
+                            const color = getNoteColor(p.note, isWaiting);
 
                             return (
                               <g key={p.note.id}>
@@ -837,30 +834,6 @@ const SystemRow = React.memo<SystemRowProps>(
                                       stroke={preset.guideColor}
                                       strokeWidth="1.6"
                                       strokeDasharray="3 2"
-                                    />
-                                  </g>
-                                )}
-
-                                {isActive && (
-                                  <g className="pointer-events-none">
-                                    <circle
-                                      cx={nx}
-                                      cy={p.y}
-                                      r="13.5"
-                                      fill={
-                                        hand === 'right'
-                                          ? 'url(#cadenza-note-aura-rh)'
-                                          : 'url(#cadenza-note-aura-lh)'
-                                      }
-                                    />
-                                    <circle
-                                      cx={nx}
-                                      cy={p.y}
-                                      r="8.4"
-                                      fill="none"
-                                      stroke={color}
-                                      strokeWidth="1.45"
-                                      opacity="0.78"
                                     />
                                   </g>
                                 )}
@@ -899,9 +872,9 @@ const SystemRow = React.memo<SystemRowProps>(
                                     <g transform={`translate(${p.x}, ${hand === 'right' ? col.trebleFingerY : col.bassFingerY})`}>
                                       <circle
                                         r="5.8"
-                                        fill={isActive || isWaiting ? color : preset.paperBg}
+                                        fill={isWaiting ? color : preset.paperBg}
                                         stroke={color}
-                                        strokeWidth={isActive || isWaiting ? '1.1' : '0.85'}
+                                        strokeWidth={isWaiting ? '1.1' : '0.85'}
                                       />
                                       <text
                                         y="2.9"
@@ -909,7 +882,7 @@ const SystemRow = React.memo<SystemRowProps>(
                                         fontSize="8"
                                         fontWeight="700"
                                         fontFamily="var(--font-mono)"
-                                        fill={isActive || isWaiting ? '#FFFFFF' : color}
+                                        fill={isWaiting ? '#FFFFFF' : color}
                                       >
                                         {p.note.finger}
                                       </text>
@@ -924,13 +897,13 @@ const SystemRow = React.memo<SystemRowProps>(
                                       y={hand === 'right' ? col.trebleLabelY : col.bassLabelY}
                                       textAnchor="middle"
                                       fontSize={labelFontSize}
-                                      fontWeight={isActive ? '700' : '500'}
+                                      fontWeight="500"
                                       fontFamily="var(--font-mono)"
-                                      fill={isActive ? color : preset.inkSecondary}
+                                      fill={preset.inkSecondary}
                                       stroke={preset.paperBg}
                                       strokeWidth="2.5"
                                       paintOrder="stroke"
-                                      opacity={isActive ? 1 : 0.85}
+                                      opacity={0.85}
                                     >
                                       {p.labelText}
                                     </text>
@@ -1022,7 +995,6 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
   currentBeat,
   beatRef,
   isPlaying,
-  activeNoteIds,
   waitingNoteIds,
   loopRange,
   onSeekBeat,
@@ -1033,6 +1005,7 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
   const svgWrapperRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const playheadGroupRef = useRef<SVGGElement>(null);
+  const activeSlotRefs = useRef<Array<SVGGElement | null>>([]);
 
   const beatsPerMeasure = getBeatsPerMeasure(score.timeSignature);
   const totalMeasures = Math.max(1, Math.ceil(score.totalBeats / beatsPerMeasure));
@@ -1069,7 +1042,125 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
     return systems;
   }, [score.notes, totalMeasures, beatsPerMeasure, numSystems, measuresPerLine]);
 
-  // Active measure & system indices (change only ~0.5Hz and ~0.15Hz, NEVER 30Hz!)
+  // Precompute exact SVG coordinates of every note once per score/layout for ZERO-React-render 60fps glowing noteheads!
+  const noteSvgCoords = useMemo(() => {
+    const map = new Map<
+      string,
+      { x: number; y: number; hand: 'right' | 'left'; isWhole: boolean; isHollow: boolean }
+    >();
+    for (let s = 0; s < systemNotesList.length; s++) {
+      const sysMeasures = systemNotesList[s];
+      const { contentStartX, measureWidth, usableW, sysTop } = getSystemGeometry(
+        s,
+        keyCount,
+        measuresPerLine
+      );
+      for (let localBarIdx = 0; localBarIdx < sysMeasures.length; localBarIdx++) {
+        const mIdx = s * measuresPerLine + localBarIdx;
+        const mx = contentStartX + localBarIdx * measureWidth;
+        const measureStartBeat = mIdx * beatsPerMeasure;
+        const barNotes = sysMeasures[localBarIdx];
+
+        for (const hand of ['right', 'left'] as const) {
+          const items = barNotes
+            .filter((n) => n.hand === hand)
+            .map((n) => {
+              const localBeat = Math.max(0, n.startBeat - measureStartBeat);
+              const sp = midiToStaffPitch(n.midi, score.keySignature);
+              return {
+                n,
+                x: mx + INNER_PAD_LEFT + (localBeat / beatsPerMeasure) * usableW,
+                y: sysTop + diatonicToY(sp.diatonicIndex, hand),
+                dia: sp.diatonicIndex,
+                offsetX: 0,
+              };
+            })
+            .sort((a, b) => a.n.startBeat - b.n.startBeat || a.n.midi - b.n.midi);
+
+          // Mirror exact 2nd-interval chord head offset (+8.8px) so highlights align 1:1 with engraved notes
+          let colStart = 0;
+          while (colStart < items.length) {
+            let colEnd = colStart + 1;
+            while (
+              colEnd < items.length &&
+              Math.abs(items[colEnd].n.startBeat - items[colStart].n.startBeat) < 0.03
+            ) {
+              if (
+                items[colEnd].dia - items[colEnd - 1].dia === 1 &&
+                items[colEnd - 1].offsetX === 0
+              ) {
+                items[colEnd].offsetX = 8.8;
+              }
+              colEnd++;
+            }
+            for (let k = colStart; k < colEnd; k++) {
+              const it = items[k];
+              const d = it.n.durationBeats;
+              map.set(it.n.id, {
+                x: it.x + it.offsetX,
+                y: it.y,
+                hand,
+                isWhole: d >= 3.5,
+                isHollow: d >= 1.75,
+              });
+            }
+            colStart = colEnd;
+          }
+        }
+      }
+    }
+    return map;
+  }, [systemNotesList, keyCount, measuresPerLine, beatsPerMeasure, score.keySignature]);
+
+  // Subscribe imperatively to liveVisualBus -> ZERO React renders in SheetMusicView/SystemRow during playback!
+  const syncActiveHighlightPool = useCallback(
+    (activeIds: Set<string>) => {
+      const slots = activeSlotRefs.current;
+      let slotIdx = 0;
+      if (activeIds.size > 0) {
+        activeIds.forEach((id) => {
+          if (slotIdx >= ACTIVE_HIGHLIGHT_POOL) return;
+          const coord = noteSvgCoords.get(id);
+          const g = slots[slotIdx];
+          if (!coord || !g) return;
+          const color = coord.hand === 'right' ? preset.rhColor : preset.lhColor;
+          const auraFill =
+            coord.hand === 'right' ? 'url(#cadenza-note-aura-rh)' : 'url(#cadenza-note-aura-lh)';
+          g.setAttribute('transform', `translate(${coord.x.toFixed(2)}, ${coord.y.toFixed(2)})`);
+          g.style.display = '';
+          const aura = g.childNodes[0] as SVGCircleElement | undefined;
+          const ring = g.childNodes[1] as SVGCircleElement | undefined;
+          const head = g.childNodes[2] as SVGEllipseElement | undefined;
+          if (aura) aura.setAttribute('fill', auraFill);
+          if (ring) ring.setAttribute('stroke', color);
+          if (head) {
+            head.setAttribute('rx', coord.isWhole ? '6.2' : '5.2');
+            head.setAttribute('fill', coord.isHollow ? preset.paperBg : color);
+            head.setAttribute('stroke', color);
+            head.setAttribute('stroke-width', coord.isHollow ? '1.8' : '0.8');
+            head.setAttribute('transform', coord.isWhole ? '' : 'rotate(-20)');
+          }
+          slotIdx++;
+        });
+      }
+      for (let i = slotIdx; i < ACTIVE_HIGHLIGHT_POOL; i++) {
+        const g = slots[i];
+        if (g && g.style.display !== 'none') {
+          g.style.display = 'none';
+        }
+      }
+    },
+    [noteSvgCoords, preset.rhColor, preset.lhColor, preset.paperBg]
+  );
+
+  useEffect(() => {
+    syncActiveHighlightPool(liveVisualBus.getSnapshot().activeNoteIds);
+    return liveVisualBus.subscribe((snap) => {
+      syncActiveHighlightPool(snap.activeNoteIds);
+    });
+  }, [syncActiveHighlightPool]);
+
+  // Active measure & system indices (change only ~0.5Hz via startTransition -> never blocks paint frames!)
   const initialMeasureIdx = Math.min(
     totalMeasures - 1,
     Math.max(0, Math.floor((currentBeat + 0.001) / beatsPerMeasure))
@@ -1093,10 +1184,10 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
     }
   }, [currentBeat, isPlaying, beatRef, beatsPerMeasure, totalMeasures, score.id]);
 
-  // Viewport virtualization state: only mount visible systems ±4 overscan (~10 systems max instead of 180!)
+  // Viewport virtualization state: generous pre-warm overscan (-5 / +7) + hysteresis + startTransition!
   const [visibleRange, setVisibleRange] = useState<{ start: number; end: number }>({
     start: 0,
-    end: Math.min(numSystems - 1, 10),
+    end: Math.min(numSystems - 1, 14),
   });
   const [isExportingSvg, setIsExportingSvg] = useState(false);
   const layoutMetricsRef = useRef({ svgOffsetTop: 180, pxPerSystem: SYSTEM_HEIGHT });
@@ -1116,12 +1207,23 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
     const scrollTop = scroller.scrollTop;
     const viewH = scroller.clientHeight || 600;
     const relTop = Math.max(0, scrollTop - svgOffsetTop);
-    const start = Math.max(0, Math.floor(relTop / pxPerSystem) - 3);
-    const end = Math.min(numSystems - 1, Math.ceil((relTop + viewH) / pxPerSystem) + 4);
+    const visFirst = Math.floor(relTop / pxPerSystem);
+    const visLast = Math.ceil((relTop + viewH) / pxPerSystem);
+    const nextStart = Math.max(0, visFirst - 5);
+    const nextEnd = Math.min(numSystems - 1, visLast + 7);
 
-    setVisibleRange((prev) =>
-      prev.start === start && prev.end === end ? prev : { start, end }
-    );
+    // 2-system hysteresis + React.startTransition: avoids synchronous SVG mounts during smooth scroll!
+    startTransition(() => {
+      setVisibleRange((prev) => {
+        const coveredTop = prev.start <= Math.max(0, visFirst - 2);
+        const coveredBot = prev.end >= Math.min(numSystems - 1, visLast + 3);
+        const notTooWide = prev.end - prev.start <= (nextEnd - nextStart) + 6;
+        if (coveredTop && coveredBot && notTooWide && prev.end <= numSystems - 1) {
+          return prev;
+        }
+        return { start: nextStart, end: nextEnd };
+      });
+    });
   }, [numSystems]);
 
   useEffect(() => {
@@ -1190,7 +1292,7 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
 
       if (mIdx !== activeMeasureIdxRef.current) {
         activeMeasureIdxRef.current = mIdx;
-        setActiveMeasureIdx(mIdx);
+        startTransition(() => setActiveMeasureIdx(mIdx));
       }
     },
     [score.totalBeats, totalMeasures, beatsPerMeasure, measuresPerLine, keyCount]
@@ -1247,18 +1349,20 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
     }
   };
 
-  // Compute final list of system indices to render (virtualized window + active system safety!)
+  // Compute final list of system indices to render (virtualized window + next 2 systems pre-warmed!)
   const renderedSystemIndices = useMemo(() => {
-    if (isExportingSvg || numSystems <= 12) {
+    if (isExportingSvg || numSystems <= 16) {
       return Array.from({ length: numSystems }, (_, i) => i);
     }
     const indices = new Set<number>();
     for (let s = visibleRange.start; s <= Math.min(numSystems - 1, visibleRange.end); s++) {
       indices.add(s);
     }
-    // Keep active system & next system warm so auto-scroll never flashes blank!
-    if (activeSystemIdx >= 0 && activeSystemIdx < numSystems) indices.add(activeSystemIdx);
-    if (activeSystemIdx + 1 < numSystems) indices.add(activeSystemIdx + 1);
+    // Keep active system & next 2 systems warm so smooth auto-scroll NEVER mounts mid-animation!
+    for (let offset = 0; offset <= 2; offset++) {
+      const idx = activeSystemIdx + offset;
+      if (idx >= 0 && idx < numSystems) indices.add(idx);
+    }
     return Array.from(indices).sort((a, b) => a - b);
   }, [isExportingSvg, numSystems, visibleRange.start, visibleRange.end, activeSystemIdx]);
 
@@ -1499,7 +1603,6 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
                       preset={preset}
                       settings={settings}
                       activeMeasureIdx={isThisActiveSystem ? activeMeasureIdx : -1}
-                      activeNoteIds={isThisActiveSystem ? activeNoteIds : EMPTY_STRING_SET}
                       waitingNoteIds={isThisActiveSystem ? waitingNoteIds : EMPTY_STRING_SET}
                       loopRange={loopRange}
                       onSeekBeat={onSeekBeat}
@@ -1507,6 +1610,23 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
                     />
                   );
                 })}
+
+                {/* Pre-allocated Zero-React-Render Active Note Luminous Highlight Pool (24 slots) */}
+                <g className="pointer-events-none">
+                  {ACTIVE_POOL_INDICES.map((slotIdx) => (
+                    <g
+                      key={`act-slot-${slotIdx}`}
+                      ref={(el) => {
+                        activeSlotRefs.current[slotIdx] = el;
+                      }}
+                      style={{ display: 'none' }}
+                    >
+                      <circle r="13.5" fill="url(#cadenza-note-aura-rh)" />
+                      <circle r="8.4" fill="none" stroke={preset.rhColor} strokeWidth="1.45" opacity="0.82" />
+                      <ellipse rx="5.2" ry="3.8" fill={preset.rhColor} stroke={preset.rhColor} strokeWidth="0.8" />
+                    </g>
+                  ))}
+                </g>
 
                 {/* Dedicated Zero-Re-Render 60fps Imperative Silk-Needle & Starlight Diamond Playhead */}
                 <g ref={playheadGroupRef} className="pointer-events-none" transform="translate(110, 6)">

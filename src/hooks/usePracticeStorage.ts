@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   BeautifierSettings,
   PracticeStats,
@@ -387,22 +387,41 @@ export function usePracticeStorage() {
     }));
   }, []);
 
-  return {
-    customScores,
-    favoriteIds,
-    collections,
-    beautifier,
-    stats,
-    setBeautifier,
-    addCustomScore,
-    deleteCustomScore,
-    toggleFavorite,
-    createCollection,
-    toggleScoreInCollection,
-    recordPracticeNote,
-    recordWaitModeResult,
-    recordSightReading,
-    addPracticeSeconds,
-    recordRecentScore,
-  };
+  return useMemo(
+    () => ({
+      customScores,
+      favoriteIds,
+      collections,
+      beautifier,
+      stats,
+      setBeautifier,
+      addCustomScore,
+      deleteCustomScore,
+      toggleFavorite,
+      createCollection,
+      toggleScoreInCollection,
+      recordPracticeNote,
+      recordWaitModeResult,
+      recordSightReading,
+      addPracticeSeconds,
+      recordRecentScore,
+    }),
+    [
+      customScores,
+      favoriteIds,
+      collections,
+      beautifier,
+      stats,
+      addCustomScore,
+      deleteCustomScore,
+      toggleFavorite,
+      createCollection,
+      toggleScoreInCollection,
+      recordPracticeNote,
+      recordWaitModeResult,
+      recordSightReading,
+      addPracticeSeconds,
+      recordRecentScore,
+    ]
+  );
 }

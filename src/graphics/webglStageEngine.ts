@@ -93,39 +93,24 @@ out vec4 fragColor;
 
 void main() {
   vec2 px = vUv * uResolution;
+
+  // Pure grid-free velvet depth shading: calm subtle darkness above, soft satin gleam near keybed
+  float topShade = smoothstep(0.55, 0.0, vUv.y) * 0.24;
   vec3 col = vec3(0.0);
-  float alpha = 0.0;
+  float alpha = topShade;
 
-  // Delicate vertical Octave C guide hairlines
-  for (int i = 0; i < ${MAX_OCTAVE_LINES}; i++) {
-    if (i >= uOctCount) break;
-    float d = abs(px.x - uOctXs[i]);
-    if (d < 1.2) {
-      float line = smoothstep(1.2, 0.0, d) * 0.075;
-      col += vec3(1.0) * line;
-      alpha = max(alpha, line);
-    }
-  }
-
-  // Scrolling horizontal Measure barlines
-  for (int i = 0; i < ${MAX_BAR_LINES}; i++) {
-    if (i >= uBarCount) break;
-    float d = abs(px.y - uBarYs[i]);
-    if (d < 1.2) {
-      float line = smoothstep(1.2, 0.0, d) * 0.11;
-      col += mix(vec3(1.0), uAccent, 0.25) * line;
-      alpha = max(alpha, line);
-    }
-  }
-
-  // Subtle Version-1 style soft bottom horizon mist right above the velvet felt strip
+  // Ultra-fine luminous silk thread + whisper-soft satin sheen kissing the crimson piano felt rail
   float distBottom = uResolution.y - px.y;
-  float mist = smoothstep(12.0, 0.0, distBottom);
-  float horizonAlpha = mist * (0.065 + uEnergy * 0.055);
-  vec3 horizonCol = mix(vec3(1.0), uAccent, 0.22);
+  float silkLine = smoothstep(1.8, 0.0, distBottom) * (0.20 + uEnergy * 0.28);
+  float horizonMist = smoothstep(18.0, 0.0, distBottom) * (0.045 + uEnergy * 0.07);
+  // Gentle arched center highlight so the stage feels like a real spotlighted grand piano!
+  float archSpotlight = 0.65 + 0.35 * sin(vUv.x * 3.14159265);
 
-  col += horizonCol * horizonAlpha;
-  alpha = clamp(alpha + horizonAlpha, 0.0, 0.90);
+  vec3 sheenCol = mix(uAccent, vec3(1.0, 0.96, 0.90), 0.52);
+  float sheenAlpha = (silkLine + horizonMist) * archSpotlight;
+
+  col = sheenCol * sheenAlpha;
+  alpha = clamp(alpha + sheenAlpha, 0.0, 0.92);
   fragColor = vec4(col, alpha);
 }
 `;
@@ -190,40 +175,50 @@ float sdRoundBox(vec2 p, vec2 b, float r) {
 
 void main() {
   vec2 halfSize = vSizePx * 0.5;
-  float radius = min(5.5, min(halfSize.x, halfSize.y));
+  // Sculptural capsule-like rounded jewel corners
+  float radius = min(min(6.5, halfSize.x * 0.92), halfSize.y * 0.92);
   float d = sdRoundBox(vLocalPx, halfSize, radius);
 
   // Strictly tapered rounded glow ONLY when hitting — mathematically 0.0 before quad edge (ZERO boxy halo!)
   float bloom = 0.0;
   if (vHit > 0.01 && d > 0.0) {
     float t = clamp(1.0 - d / max(1.0, vPad - 0.5), 0.0, 1.0);
-    bloom = t * t * t * 0.36 * vHit;
+    bloom = t * t * t * 0.42 * vHit;
   }
 
-  // Crisp anti-aliased ribbon body
-  float bodyMask = 1.0 - smoothstep(-0.65, 0.75, d);
+  // Razor-sharp anti-aliased crystal ribbon body
+  float bodyMask = 1.0 - smoothstep(-0.6, 0.7, d);
 
-  // Normalized coordinates inside note box (0..1)
+  // Normalized coordinates inside note box (0 top .. 1 bottom)
   vec2 u = clamp((vLocalPx + halfSize) / max(vSizePx, vec2(1.0)), 0.0, 1.0);
 
-  // Clean smooth vertical gradient + Version-1 left specular gloss highlight
-  float verticalGrad = mix(0.92, 1.08, u.y);
-  vec3 bodyCol = vColor * verticalGrad;
+  // Hand-polished crystal jewel shading: deeper saturated upper tail -> luminous glowing lower tip!
+  vec3 deepTint = vColor * 0.72;
+  vec3 brightTint = min(vec3(1.0), vColor * 1.16 + vec3(0.06, 0.05, 0.04));
+  vec3 bodyCol = mix(deepTint, brightTint, smoothstep(0.0, 1.0, u.y));
 
-  float specX = smoothstep(0.06, 0.13, u.x) * (1.0 - smoothstep(0.24, 0.34, u.x));
-  float specY = smoothstep(0.03, 0.12, u.y) * (1.0 - smoothstep(0.88, 0.97, u.y));
-  bodyCol = mix(bodyCol, vec3(1.0), specX * specY * 0.28);
+  // Subtle curved cylindrical glass sheen (soft specular reflection across left-center)
+  float glassSheen = exp(-pow((u.x - 0.28) * 3.8, 2.0)) * smoothstep(0.0, 0.18, u.y) * smoothstep(1.0, 0.85, u.y);
+  bodyCol = mix(bodyCol, vec3(1.0), glassSheen * 0.24);
 
-  // Gentle white bottom highlight strictly when striking keybed
+  // Crisp satin inner glass bevel catchlight around the capsule contour
+  float innerRim = smoothstep(-2.2, -0.35, d) * bodyMask;
+  float rimBright = mix(0.24, 0.52, u.y);
+  bodyCol = mix(bodyCol, min(vec3(1.0), vColor * 1.35 + 0.30), innerRim * rimBright);
+
+  // Pearlescent luminous tip when kissing the piano keys
   if (vHit > 0.01) {
-    float impact = pow(u.y, 2.8) * vHit;
-    bodyCol = mix(bodyCol, vec3(1.0, 0.99, 0.97), impact * 0.52);
+    float impact = pow(u.y, 2.2) * vHit;
+    bodyCol = mix(bodyCol, vec3(1.0, 0.99, 0.96), impact * 0.64);
   }
 
-  float bodyAlpha = mix(0.86, 0.94, vIsBlack);
-  bodyAlpha = mix(bodyAlpha, 0.96, vHit);
+  // Delicate upper-tail translucency makes notes glide like silk ribbons of light instead of rigid blocks!
+  float tailFeather = mix(0.76, 1.0, smoothstep(0.0, 0.24, u.y));
+  float baseAlpha = mix(0.84, 0.94, vIsBlack) * tailFeather;
+  float bodyAlpha = mix(baseAlpha, 0.98, vHit);
 
-  vec3 finalCol = mix(vColor, bodyCol, bodyMask);
+  vec3 haloCol = mix(vColor, vec3(1.0, 0.97, 0.93), 0.22);
+  vec3 finalCol = mix(haloCol, bodyCol, bodyMask);
   float finalAlpha = clamp(max(bodyMask * bodyAlpha, bloom), 0.0, 1.0);
 
   if (finalAlpha < 0.008) discard;
@@ -696,11 +691,10 @@ export class WebGLStageEngine {
     this.lastStepMs = nowMs;
     const timeSec = nowMs * 0.001;
 
-    // Smooth energy follower for reactive horizon aurora
-    let targetEnergy = 0;
-    for (let i = 0; i < beams.length; i++) targetEnergy += beams[i].intensity * 0.28;
-    targetEnergy = Math.min(1.0, targetEnergy);
-    const lerpRate = targetEnergy > this.smoothedEnergy ? 14 : 4.5;
+    // Smooth subtle reactive horizon sheen energy from active keybed impacts
+    let targetEnergy = Math.min(1.0, this.shockwaves.length * 0.16);
+    for (let i = 0; i < beams.length; i++) targetEnergy = Math.min(1.0, targetEnergy + beams[i].intensity * 0.2);
+    const lerpRate = targetEnergy > this.smoothedEnergy ? 12 : 4.0;
     this.smoothedEnergy += (targetEnergy - this.smoothedEnergy) * Math.min(1, dtSec * lerpRate);
 
     gl.clearColor(0, 0, 0, 0);
