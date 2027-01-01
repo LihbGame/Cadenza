@@ -9,33 +9,86 @@ import { DEFAULT_BEAUTIFIER_SETTINGS } from '../themes/presets';
 
 const KEYS = {
   CUSTOM_SCORES: 'cadenza_custom_scores_v1',
-  FAVORITES: 'cadenza_favorites_v1',
-  COLLECTIONS: 'cadenza_collections_v1',
+  FAVORITES: 'cadenza_favorites_v2',
+  COLLECTIONS: 'cadenza_collections_v2',
   BEAUTIFIER: 'cadenza_beautifier_v1',
   STATS: 'cadenza_stats_v1',
 };
 
 const DEFAULT_COLLECTIONS: ScoreCollection[] = [
   {
-    id: 'col-morning',
-    name: '晨间热身与基本功',
-    description: '每日开指、双手独立与节奏热身必练清单',
-    scoreIds: ['hanon-no-1', 'bach-minuet-g', 'bach-prelude-c'],
-    accentColor: '#C48B3B',
+    id: 'col-ghibli',
+    name: '宫崎骏与久石让精选',
+    description: '千与千寻、天空之城、哈尔的移动城堡、龙猫等治愈神曲',
+    scoreIds: [
+      'ghibli-always-with-me',
+      'ghibli-one-summers-day',
+      'ghibli-laputa',
+      'ghibli-howl-waltz',
+      'ghibli-path-of-wind',
+      'ghibli-summer',
+      'ghibli-ocean-view',
+    ],
+    accentColor: '#39775F',
   },
   {
-    id: 'col-night',
-    name: '深夜治愈与浪漫诗意',
-    description: '适合开启月光夜曲或森屿手札 presets 静心慢弹',
-    scoreIds: ['satie-gymnopedie-1', 'chopin-prelude-em', 'beethoven-moonlight-1'],
+    id: 'col-anime',
+    name: '二次元与动漫名曲',
+    description: '你的名字、铃芽之旅、四月是你的谎言、未闻花名、秒速五厘米、CLANNAD',
+    scoreIds: [
+      'anime-sparkle',
+      'anime-katawaredoki',
+      'anime-suzume',
+      'anime-hikaru-nara',
+      'anime-secret-base',
+      'anime-5cm',
+      'anime-dango',
+    ],
+    accentColor: '#CA5B77',
+  },
+  {
+    id: 'col-cine-cn',
+    name: '国风、电影与爵士治愈',
+    description: '你的心河、天使爱美丽、茉莉花、彩云追月、晴天物语与深夜爵士',
+    scoreIds: [
+      'cine-river-flows',
+      'cine-amelie',
+      'cn-jasmine-flower',
+      'cn-colorful-clouds',
+      'pop-sunny-courtyard',
+      'jazz-midnight-cafe',
+    ],
     accentColor: '#54BDF2',
   },
   {
+    id: 'col-classical',
+    name: '古典大师与月光夜曲',
+    description: '巴赫、德彪西、肖邦、萨蒂与贝多芬传世钢琴经典',
+    scoreIds: [
+      'bach-prelude-c',
+      'debussy-clair-de-lune',
+      'chopin-nocturne-eb',
+      'satie-gymnopedie-1',
+      'beethoven-fur-elise',
+      'chopin-prelude-em',
+      'beethoven-moonlight-1',
+      'pachelbel-canon-d',
+    ],
+    accentColor: '#C48B3B',
+  },
+  {
     id: 'col-beginner',
-    name: '零基础启蒙精选',
-    description: '五指手位友好、搭配简谱唱名轻松上手',
-    scoreIds: ['mozart-twinkle', 'beethoven-ode-to-joy', 'pachelbel-canon-d'],
-    accentColor: '#39775F',
+    name: '零基础启蒙与每日基本功',
+    description: '五指手位友好、搭配简谱唱名轻松上手与哈农练指',
+    scoreIds: [
+      'anime-dango',
+      'cn-jasmine-flower',
+      'mozart-twinkle',
+      'beethoven-ode-to-joy',
+      'bach-minuet-g',
+      'hanon-no-1',
+    ],
+    accentColor: '#6C62AD',
   },
 ];
 
@@ -76,7 +129,13 @@ export function usePracticeStorage() {
     readArray<Score>(KEYS.CUSTOM_SCORES, [])
   );
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() =>
-    readArray<string>(KEYS.FAVORITES, ['bach-prelude-c', 'satie-gymnopedie-1', 'beethoven-fur-elise'])
+    readArray<string>(KEYS.FAVORITES, [
+      'ghibli-always-with-me',
+      'ghibli-laputa',
+      'anime-sparkle',
+      'bach-prelude-c',
+      'satie-gymnopedie-1',
+    ])
   );
   const [collections, setCollections] = useState<ScoreCollection[]>(() =>
     readArray<ScoreCollection>(KEYS.COLLECTIONS, DEFAULT_COLLECTIONS)

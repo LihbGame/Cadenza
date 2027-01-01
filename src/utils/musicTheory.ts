@@ -49,6 +49,8 @@ export const KEY_SIGNATURES: Record<
   Eb: { fifths: -3, preferFlats: true, alteredLetters: { B: -1, E: -1, A: -1 }, label: 'Eb Major', tonicPc: 3 },
   Cm: { fifths: -3, preferFlats: true, alteredLetters: { B: -1, E: -1, A: -1 }, label: 'C Minor', tonicPc: 0 },
   Ab: { fifths: -4, preferFlats: true, alteredLetters: { B: -1, E: -1, A: -1, D: -1 }, label: 'Ab Major', tonicPc: 8 },
+  Fm: { fifths: -4, preferFlats: true, alteredLetters: { B: -1, E: -1, A: -1, D: -1 }, label: 'F Minor', tonicPc: 5 },
+  Db: { fifths: -5, preferFlats: true, alteredLetters: { B: -1, E: -1, A: -1, D: -1, G: -1 }, label: 'Db Major', tonicPc: 1 },
 };
 
 export function getKeySignatureInfo(keySig: string) {

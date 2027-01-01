@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Score, ScoreCollection } from '../types/music';
+import { Score, ScoreCategory, ScoreCollection } from '../types/music';
 import { VisualPreset } from '../themes/presets';
 import {
   parseAbcNotation,
@@ -37,6 +37,46 @@ interface ScoreLibraryModalProps {
   onClose: () => void;
 }
 
+type GenreGroupId =
+  | 'All'
+  | 'Ghibli'
+  | 'Anime'
+  | 'Cinematic'
+  | 'Chinese'
+  | 'Jazz'
+  | 'ClassicalGroup'
+  | 'Etude';
+
+const GENRE_FILTERS: Array<{ id: GenreGroupId; label: string; match: (cat: ScoreCategory) => boolean }> = [
+  { id: 'All', label: '全部风格', match: () => true },
+  { id: 'Ghibli', label: '宫崎骏·久石让', match: (c) => c === 'Ghibli' },
+  { id: 'Anime', label: '二次元·动漫', match: (c) => c === 'Anime' },
+  { id: 'Cinematic', label: '电影·流行', match: (c) => c === 'Cinematic' },
+  { id: 'Chinese', label: '中国风', match: (c) => c === 'Chinese' },
+  { id: 'Jazz', label: '深夜爵士', match: (c) => c === 'Jazz' },
+  {
+    id: 'ClassicalGroup',
+    label: '古典·浪漫·印象',
+    match: (c) => c === 'Baroque' || c === 'Classical' || c === 'Romantic' || c === 'Impressionist',
+  },
+  { id: 'Etude', label: '练指法', match: (c) => c === 'Etude' },
+];
+
+const CATEGORY_BADGE_MAP: Record<ScoreCategory, { label: string; color: string }> = {
+  Ghibli: { label: '宫崎骏', color: '#2F8A68' },
+  Anime: { label: '二次元', color: '#C8537B' },
+  Cinematic: { label: '影视流行', color: '#3978B5' },
+  Chinese: { label: '国风', color: '#B85C3A' },
+  Jazz: { label: '爵士', color: '#6E5BB2' },
+  Baroque: { label: '巴洛克', color: '#9E7334' },
+  Classical: { label: '古典', color: '#8A6738' },
+  Romantic: { label: '浪漫派', color: '#9B4B6C' },
+  Impressionist: { label: '印象派', color: '#4A7D8C' },
+  Etude: { label: '基本功', color: '#48607A' },
+  Imported: { label: '导入', color: '#3E7C67' },
+  Custom: { label: '自定义', color: '#87639E' },
+};
+
 export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
   preset,
   allScores,
@@ -52,7 +92,8 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
   onClose,
 }) => {
   const [tab, setTab] = useState<'browse' | 'import'>('browse');
-  const [filterScope, setFilterScope] = useState<string>('all'); // 'all' | 'favorites' | 'custom' | collectionId
+  const [filterScope, setFilterScope] = useState<string>('all');
+  const [genreFilter, setGenreFilter] = useState<GenreGroupId>('All');
   const [difficultyFilter, setDifficultyFilter] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [abcInput, setAbcInput] = useState(SAMPLE_ABC_TEMPLATE);
@@ -62,7 +103,16 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Translucent frosted glass colors tailored to light vs dark presets (never a harsh opaque wall!)
+  const glassBackdrop = preset.isDark ? 'rgba(6, 9, 18, 0.34)' : 'rgba(26, 22, 18, 0.16)';
+  const glassShellBg = preset.isDark ? 'rgba(15, 22, 38, 0.72)' : 'rgba(255, 252, 246, 0.74)';
+  const glassSidebarBg = preset.isDark ? 'rgba(10, 15, 28, 0.46)' : 'rgba(246, 241, 232, 0.50)';
+  const glassCardBg = preset.isDark ? 'rgba(22, 31, 52, 0.64)' : 'rgba(255, 253, 249, 0.68)';
+  const glassControlBg = preset.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.64)';
+  const glassBorder = preset.isDark ? 'rgba(190, 212, 250, 0.18)' : 'rgba(128, 102, 72, 0.18)';
+
   const filteredScores = useMemo(() => {
+    const activeGenre = GENRE_FILTERS.find((g) => g.id === genreFilter) ?? GENRE_FILTERS[0];
     return allScores.filter((score) => {
       if (filterScope === 'favorites' && !favoriteIds.includes(score.id)) return false;
       if (filterScope === 'custom' && !score.isCustom) return false;
@@ -70,15 +120,16 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
         const col = collections.find((c) => c.id === filterScope);
         if (col && !col.scoreIds.includes(score.id)) return false;
       }
+      if (!activeGenre.match(score.category)) return false;
       if (difficultyFilter !== 'All' && score.difficulty !== difficultyFilter) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const hay = `${score.title} ${score.subtitle ?? ''} ${score.composer} ${score.tags.join(' ')}`.toLowerCase();
+        const hay = `${score.title} ${score.subtitle ?? ''} ${score.composer} ${score.category} ${score.tags.join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [allScores, filterScope, favoriteIds, collections, difficultyFilter, searchQuery]);
+  }, [allScores, filterScope, favoriteIds, collections, genreFilter, difficultyFilter, searchQuery]);
 
   const handleFileImport = async (file: File | undefined) => {
     if (!file) return;
@@ -166,47 +217,51 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/55 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 backdrop-blur-md transition-all"
+      style={{ backgroundColor: glassBackdrop }}
       onClick={onClose}
     >
       <div
-        className="animate-soft-in relative flex h-[86vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl shadow-2xl"
+        className="animate-soft-in relative flex h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl backdrop-blur-2xl"
         style={{
-          backgroundColor: preset.surfaceElevated,
-          border: `1px solid ${preset.surfaceBorder}`,
+          backgroundColor: glassShellBg,
+          border: `1px solid ${glassBorder}`,
+          boxShadow: preset.isDark
+            ? '0 32px 80px -16px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.08)'
+            : '0 28px 70px -18px rgba(48,34,18,0.28), inset 0 1px 0 rgba(255,255,255,0.75)',
           color: preset.textPrimary,
         }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Modal Header */}
         <div
-          className="flex flex-wrap items-center justify-between gap-3 px-6 py-4"
-          style={{ borderBottom: `1px solid ${preset.surfaceBorder}` }}
+          className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-6 py-4"
+          style={{ borderBottom: `1px solid ${glassBorder}` }}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <div
-              className="flex h-10 w-10 items-center justify-center rounded-2xl"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
               style={{ backgroundColor: preset.accentSoft, color: preset.accent }}
             >
               <FileMusic className="h-5 w-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2
-                className="text-xl font-bold leading-tight"
+                className="text-xl font-bold leading-tight truncate"
                 style={{ fontFamily: preset.titleFont }}
               >
                 乐谱收藏馆 · Score Atelier
               </h2>
-              <p className="text-xs" style={{ color: preset.textMuted }}>
-                精选古典典藏乐谱、个人歌单整理，支持导入 MIDI / MusicXML / ABC 并自动美化排版
+              <p className="text-xs leading-snug mt-0.5 truncate" style={{ color: preset.textSecondary }}>
+                收录 {allScores.length} 首宫崎骏、二次元、国风、电影爵士与古典名曲 · 支持导入 MIDI / MusicXML / ABC
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <div
               className="inline-flex rounded-xl p-1"
-              style={{ backgroundColor: preset.appBg, border: `1px solid ${preset.surfaceBorder}` }}
+              style={{ backgroundColor: glassControlBg, border: `1px solid ${glassBorder}` }}
             >
               <button
                 type="button"
@@ -217,7 +272,7 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                   color: tab === 'browse' ? preset.accentContrast : preset.textSecondary,
                 }}
               >
-                浏览与收藏 ({allScores.length})
+                曲库与歌单 ({allScores.length})
               </button>
               <button
                 type="button"
@@ -236,8 +291,9 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-xl transition hover:opacity-80 cursor-pointer"
-              style={{ color: preset.textMuted }}
+              className="flex h-8 w-8 items-center justify-center rounded-xl transition hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+              style={{ color: preset.textSecondary }}
+              title="关闭"
             >
               <X className="h-4.5 w-4.5" />
             </button>
@@ -247,40 +303,46 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
         {/* Modal Body */}
         {tab === 'browse' ? (
           <div className="flex flex-1 min-h-0 overflow-hidden">
-            {/* Left Sidebar: Collections */}
+            {/* Left Frosted Sidebar: Collections */}
             <div
-              className="hidden md:flex w-56 shrink-0 flex-col overflow-y-auto p-4 space-y-1.5"
+              className="hidden md:flex w-60 shrink-0 flex-col overflow-y-auto p-4 space-y-1.5"
               style={{
-                backgroundColor: preset.appBg,
-                borderRight: `1px solid ${preset.surfaceBorder}`,
+                backgroundColor: glassSidebarBg,
+                borderRight: `1px solid ${glassBorder}`,
               }}
             >
-              <div className="px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: preset.textMuted }}>
-                乐谱库视图
+              <div
+                className="px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-wider"
+                style={{ color: preset.textMuted }}
+              >
+                曲库索引
               </div>
               {[
-                { id: 'all', label: '全部曲库', count: allScores.length },
+                { id: 'all', label: '全部曲目', count: allScores.length },
                 { id: 'favorites', label: '我喜欢的乐谱', count: favoriteIds.length },
-                { id: 'custom', label: '我导入/创作的', count: allScores.filter((s) => s.isCustom).length },
+                { id: 'custom', label: '我导入 / 创作的', count: allScores.filter((s) => s.isCustom).length },
               ].map((nav) => (
                 <button
                   key={nav.id}
                   type="button"
                   onClick={() => setFilterScope(nav.id)}
-                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer"
+                  className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer"
                   style={{
                     backgroundColor: filterScope === nav.id ? preset.accentSoft : 'transparent',
                     color: filterScope === nav.id ? preset.accent : preset.textPrimary,
                   }}
                 >
-                  <span>{nav.label}</span>
-                  <span className="font-mono text-[10.5px] opacity-65">{nav.count}</span>
+                  <span className="truncate">{nav.label}</span>
+                  <span className="shrink-0 font-mono text-[10.5px] opacity-70">{nav.count}</span>
                 </button>
               ))}
 
               <div className="pt-4 px-2 pb-1 flex items-center justify-between">
-                <span className="text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: preset.textMuted }}>
-                  主题曲集
+                <span
+                  className="text-[10.5px] font-semibold uppercase tracking-wider"
+                  style={{ color: preset.textMuted }}
+                >
+                  精选主题歌单
                 </span>
                 <button
                   type="button"
@@ -294,14 +356,17 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
               </div>
 
               {showNewColForm && (
-                <div className="rounded-xl p-2 space-y-1.5" style={{ backgroundColor: preset.surfaceElevated, border: `1px solid ${preset.surfaceBorder}` }}>
+                <div
+                  className="rounded-xl p-2.5 space-y-2"
+                  style={{ backgroundColor: glassCardBg, border: `1px solid ${glassBorder}` }}
+                >
                   <input
                     type="text"
                     value={newColName}
                     onChange={(e) => setNewColName(e.target.value)}
-                    placeholder="输入曲集名称..."
-                    className="w-full rounded-lg px-2 py-1 text-xs outline-none"
-                    style={{ backgroundColor: preset.appBg, color: preset.textPrimary }}
+                    placeholder="输入新歌单名称..."
+                    className="w-full rounded-lg px-2.5 py-1.5 text-xs outline-none"
+                    style={{ backgroundColor: glassControlBg, color: preset.textPrimary }}
                   />
                   <button
                     type="button"
@@ -312,10 +377,10 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                         setShowNewColForm(false);
                       }
                     }}
-                    className="w-full rounded-lg py-1 text-[11px] font-semibold cursor-pointer"
+                    className="w-full rounded-lg py-1.5 text-[11px] font-semibold cursor-pointer"
                     style={{ backgroundColor: preset.accent, color: preset.accentContrast }}
                   >
-                    创建曲集
+                    创建歌单
                   </button>
                 </div>
               )}
@@ -324,93 +389,145 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                 <button
                   key={col.id}
                   type="button"
-                  onClick={() => setFilterScope(col.id)}
-                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer"
+                  onClick={() => {
+                    setFilterScope(col.id);
+                    setGenreFilter('All');
+                  }}
+                  className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer"
                   style={{
                     backgroundColor: filterScope === col.id ? preset.accentSoft : 'transparent',
                     color: filterScope === col.id ? preset.accent : preset.textPrimary,
                   }}
+                  title={col.description}
                 >
-                  <span className="flex items-center gap-2 truncate">
-                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: col.accentColor }} />
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: col.accentColor }}
+                    />
                     <span className="truncate">{col.name}</span>
                   </span>
-                  <span className="font-mono text-[10.5px] opacity-65">{col.scoreIds.length}</span>
+                  <span className="shrink-0 font-mono text-[10.5px] opacity-70">{col.scoreIds.length}</span>
                 </button>
               ))}
             </div>
 
-            {/* Main Score Grid */}
+            {/* Right Main Score Grid */}
             <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
-              {/* Search & Difficulty Filter Bar */}
+              {/* Filter Bar: Genre Pills + Search + Difficulty (Cleanly separated rows, ZERO crowding!) */}
               <div
-                className="flex flex-wrap items-center justify-between gap-2 px-5 py-3"
-                style={{ borderBottom: `1px solid ${preset.surfaceBorder}` }}
+                className="shrink-0 space-y-2.5 px-5 py-3.5"
+                style={{ borderBottom: `1px solid ${glassBorder}` }}
               >
-                <div
-                  className="flex items-center gap-2 rounded-xl px-3 py-1.5 flex-1 max-w-xs"
-                  style={{ backgroundColor: preset.appBg, border: `1px solid ${preset.surfaceBorder}` }}
-                >
-                  <Search className="h-3.5 w-3.5" style={{ color: preset.textMuted }} />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="搜索曲目、作曲家或技巧标签..."
-                    className="w-full bg-transparent text-xs outline-none"
-                    style={{ color: preset.textPrimary }}
-                  />
-                </div>
-
-                <div className="flex items-center gap-1">
-                  {(['All', 'Beginner', 'Elementary', 'Intermediate', 'Advanced'] as const).map((diff) => {
-                    const labels: Record<string, string> = {
-                      All: '全部难度',
-                      Beginner: '启蒙',
-                      Elementary: '初级',
-                      Intermediate: '中级',
-                      Advanced: '进阶',
-                    };
-                    const active = difficultyFilter === diff;
+                {/* Row 1: Style / Genre Quick Chips */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {GENRE_FILTERS.map((g) => {
+                    const active = genreFilter === g.id;
+                    const count = allScores.filter((s) => g.match(s.category)).length;
                     return (
                       <button
-                        key={diff}
+                        key={g.id}
                         type="button"
-                        onClick={() => setDifficultyFilter(diff)}
-                        className="rounded-full px-2.5 py-1 text-[11px] font-medium transition cursor-pointer"
+                        onClick={() => {
+                          setGenreFilter(g.id);
+                          if (filterScope !== 'all' && filterScope !== 'favorites') {
+                            setFilterScope('all');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition cursor-pointer"
                         style={{
-                          backgroundColor: active ? preset.accent : preset.appBg,
-                          color: active ? preset.accentContrast : preset.textSecondary,
-                          border: `1px solid ${preset.surfaceBorder}`,
+                          backgroundColor: active ? preset.accent : glassControlBg,
+                          color: active ? preset.accentContrast : preset.textPrimary,
+                          border: `1px solid ${active ? preset.accent : glassBorder}`,
                         }}
                       >
-                        {labels[diff]}
+                        <span>{g.label}</span>
+                        <span className="font-mono text-[10px] opacity-75">{count}</span>
                       </button>
                     );
                   })}
                 </div>
+
+                {/* Row 2: Search Input + Difficulty Pills */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div
+                    className="flex items-center gap-2 rounded-xl px-3 py-1.5 flex-1 min-w-[200px] max-w-sm"
+                    style={{ backgroundColor: glassControlBg, border: `1px solid ${glassBorder}` }}
+                  >
+                    <Search className="h-3.5 w-3.5 shrink-0" style={{ color: preset.textMuted }} />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="搜索曲名、动画、作曲家或标签（如：千与千寻 / 你的名字 / 肖邦）..."
+                      className="w-full bg-transparent text-xs outline-none"
+                      style={{ color: preset.textPrimary }}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1">
+                    {(['All', 'Beginner', 'Elementary', 'Intermediate', 'Advanced'] as const).map((diff) => {
+                      const labels: Record<string, string> = {
+                        All: '全部难度',
+                        Beginner: '启蒙',
+                        Elementary: '初级',
+                        Intermediate: '中级',
+                        Advanced: '进阶',
+                      };
+                      const active = difficultyFilter === diff;
+                      return (
+                        <button
+                          key={diff}
+                          type="button"
+                          onClick={() => setDifficultyFilter(diff)}
+                          className="rounded-full px-2.5 py-1 text-[11px] font-medium transition cursor-pointer"
+                          style={{
+                            backgroundColor: active ? preset.accentSoft : 'transparent',
+                            color: active ? preset.accent : preset.textSecondary,
+                            border: `1px solid ${active ? preset.accent : glassBorder}`,
+                          }}
+                        >
+                          {labels[diff]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
-              {/* Cards */}
+              {/* Cards Grid (Spacious, ZERO negative margins, ZERO text clipping/occlusion!) */}
               <div className="flex-1 overflow-y-auto p-5">
                 {filteredScores.length === 0 ? (
-                  <div className="flex h-48 flex-col items-center justify-center text-center" style={{ color: preset.textMuted }}>
-                    <Music2 className="h-8 w-8 mb-2 opacity-40" />
-                    <p className="text-sm">当前筛选下还没有乐谱</p>
+                  <div
+                    className="flex h-52 flex-col items-center justify-center text-center"
+                    style={{ color: preset.textMuted }}
+                  >
+                    <Music2 className="h-9 w-9 mb-2 opacity-40" />
+                    <p className="text-sm">当前筛选下还没有匹配乐谱</p>
                     <button
                       type="button"
-                      onClick={() => setTab('import')}
+                      onClick={() => {
+                        setFilterScope('all');
+                        setGenreFilter('All');
+                        setDifficultyFilter('All');
+                        setSearchQuery('');
+                      }}
                       className="mt-3 rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer"
                       style={{ backgroundColor: preset.accent, color: preset.accentContrast }}
                     >
-                      立即导入或创作一首乐谱
+                      重置筛选查看全部 {allScores.length} 首乐谱
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {filteredScores.map((score) => {
                       const isActive = score.id === activeScoreId;
                       const isFav = favoriteIds.includes(score.id);
+                      const catBadge = CATEGORY_BADGE_MAP[score.category] ?? {
+                        label: score.category,
+                        color: preset.accent,
+                      };
+
                       return (
                         <div
                           key={score.id}
@@ -418,52 +535,49 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                             onSelectScore(score);
                             onClose();
                           }}
-                          className="group relative flex flex-col overflow-hidden rounded-2xl transition hover:-translate-y-0.5 cursor-pointer"
+                          className="group relative flex flex-col overflow-hidden rounded-2xl transition duration-200 hover:-translate-y-0.5 cursor-pointer"
                           style={{
-                            backgroundColor: preset.appBg,
-                            border: `1.5px solid ${isActive ? preset.accent : preset.surfaceBorder}`,
-                            boxShadow: isActive ? `0 0 0 3px ${preset.accentSoft}` : 'none',
+                            backgroundColor: glassCardBg,
+                            border: `1.5px solid ${isActive ? preset.accent : glassBorder}`,
+                            boxShadow: isActive
+                              ? `0 0 0 3px ${preset.accentSoft}`
+                              : '0 6px 20px -10px rgba(0,0,0,0.12)',
                           }}
                         >
-                          {/* Artwork Header Strip */}
-                          <div className="relative h-24 w-full overflow-hidden">
+                          {/* Dedicated Non-Shrinking Artwork Header Strip */}
+                          <div className="relative h-20 w-full shrink-0 overflow-hidden">
                             <img
                               src={score.coverArt || './art/hero-atelier.jpg'}
                               alt={score.title}
-                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                             />
                             <div
                               className="absolute inset-0"
                               style={{
-                                background: `linear-gradient(180deg, rgba(0,0,0,0.08) 0%, ${preset.appBg} 98%)`,
+                                background:
+                                  'linear-gradient(180deg, rgba(10,12,18,0.28) 0%, rgba(10,12,18,0.06) 55%, rgba(10,12,18,0.34) 100%)',
                               }}
                             />
+
+                            {/* Clean Top-Left Category + Grade Badges */}
                             <div className="absolute top-2.5 left-3 flex items-center gap-1.5">
                               <span
-                                className="rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-md"
-                                style={{
-                                  backgroundColor: 'rgba(18, 18, 22, 0.62)',
-                                  color: '#FFFDF8',
-                                }}
+                                className="rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-white shadow-sm backdrop-blur-md"
+                                style={{ backgroundColor: `${catBadge.color}E0` }}
                               >
-                                {score.grade}
+                                {catBadge.label}
                               </span>
-                              <span
-                                className="rounded-full px-2 py-0.5 text-[10px] font-mono backdrop-blur-md"
-                                style={{
-                                  backgroundColor: 'rgba(18, 18, 22, 0.52)',
-                                  color: '#F5E8CE',
-                                }}
-                              >
-                                {score.keySignature} · {score.bpm} BPM
+                              <span className="rounded-full bg-black/50 px-2 py-0.5 text-[10.5px] font-medium text-white/95 backdrop-blur-md">
+                                {score.grade}
                               </span>
                             </div>
 
-                            <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
+                            {/* Clean Top-Right Action Buttons */}
+                            <div className="absolute top-2 right-2.5 flex items-center gap-1.5">
                               <button
                                 type="button"
-                                onClick={(e) => handleExportJson(score, e)}
-                                className="flex h-7 w-7 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur-md hover:bg-black/65 cursor-pointer"
+                                onClick={(e) => void handleExportJson(score, e)}
+                                className="flex h-7 w-7 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur-md transition hover:bg-black/70 cursor-pointer"
                                 title="导出乐谱 JSON"
                               >
                                 <Download className="h-3.5 w-3.5" />
@@ -474,7 +588,7 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                                   e.stopPropagation();
                                   onToggleFavorite(score.id);
                                 }}
-                                className="flex h-7 w-7 items-center justify-center rounded-full bg-black/45 backdrop-blur-md hover:bg-black/65 cursor-pointer"
+                                className="flex h-7 w-7 items-center justify-center rounded-full bg-black/45 backdrop-blur-md transition hover:bg-black/70 cursor-pointer"
                                 style={{ color: isFav ? '#FF6B8B' : '#FFFFFF' }}
                                 title={isFav ? '取消收藏' : '收藏'}
                               >
@@ -487,7 +601,7 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                                     e.stopPropagation();
                                     onDeleteCustomScore(score.id);
                                   }}
-                                  className="flex h-7 w-7 items-center justify-center rounded-full bg-black/45 text-rose-300 backdrop-blur-md hover:bg-rose-600 hover:text-white cursor-pointer"
+                                  className="flex h-7 w-7 items-center justify-center rounded-full bg-black/45 text-rose-300 backdrop-blur-md transition hover:bg-rose-600 hover:text-white cursor-pointer"
                                   title="删除自定义乐谱"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -496,45 +610,70 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                             </div>
                           </div>
 
-                          {/* Card Info */}
-                          <div className="flex flex-1 flex-col px-4 pb-3.5 -mt-2">
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
+                          {/* Spacious Content Area (Zero Negative Margin — Crystal Clear Typography!) */}
+                          <div className="flex flex-1 flex-col gap-2 px-4 pt-3 pb-3.5">
+                            {/* Title + Play Orb */}
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0 flex-1">
                                 <h3
-                                  className="text-base font-bold leading-snug"
-                                  style={{ fontFamily: preset.titleFont }}
+                                  className="text-base font-bold leading-snug break-words"
+                                  style={{ fontFamily: preset.titleFont, color: preset.textPrimary }}
                                 >
                                   {score.title}
                                 </h3>
-                                <p className="text-[11px]" style={{ color: preset.textSecondary }}>
-                                  {score.composer}
-                                </p>
+                                {score.subtitle && (
+                                  <p
+                                    className="mt-0.5 text-[11.5px] leading-snug truncate"
+                                    style={{ color: preset.textSecondary }}
+                                  >
+                                    {score.subtitle}
+                                  </p>
+                                )}
                               </div>
                               <span
-                                className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition group-hover:scale-110"
+                                className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full shadow-sm transition group-hover:scale-110"
                                 style={{ backgroundColor: preset.accent, color: preset.accentContrast }}
                               >
                                 <Play className="h-3.5 w-3.5 translate-x-[1px]" />
                               </span>
                             </div>
 
+                            {/* Composer & Musical Meta Row */}
+                            <div
+                              className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]"
+                              style={{ color: preset.textMuted }}
+                            >
+                              <span className="font-medium" style={{ color: preset.textSecondary }}>
+                                {score.composer}
+                              </span>
+                              <span>·</span>
+                              <span className="font-mono">
+                                {score.keySignature} 调 · {score.timeSignature[0]}/{score.timeSignature[1]} · {score.bpm} BPM
+                              </span>
+                            </div>
+
+                            {/* Unobstructed Description */}
                             <p
-                              className="mt-2 line-clamp-2 text-[11.5px] leading-relaxed"
+                              className="text-xs leading-relaxed line-clamp-2"
                               style={{ color: preset.textSecondary }}
                             >
                               {score.description}
                             </p>
 
-                            <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 pt-1">
-                              <div className="flex flex-wrap gap-1">
+                            {/* Bottom Footer: Tags & Add-to-Collection */}
+                            <div
+                              className="mt-auto flex items-center justify-between gap-2 pt-2"
+                              style={{ borderTop: `1px solid ${glassBorder}` }}
+                            >
+                              <div className="flex flex-wrap items-center gap-1 min-w-0">
                                 {score.tags.slice(0, 3).map((tag) => (
                                   <span
                                     key={tag}
-                                    className="rounded-md px-1.5 py-0.5 text-[10px]"
+                                    className="rounded-md px-1.5 py-0.5 text-[10px] whitespace-nowrap"
                                     style={{
-                                      backgroundColor: preset.surfaceElevated,
-                                      color: preset.textMuted,
-                                      border: `1px solid ${preset.surfaceBorder}`,
+                                      backgroundColor: glassControlBg,
+                                      color: preset.textSecondary,
+                                      border: `1px solid ${glassBorder}`,
                                     }}
                                   >
                                     #{tag}
@@ -542,7 +681,6 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                                 ))}
                               </div>
 
-                              {/* Add to current custom collection quick toggle */}
                               {collections.length > 0 && (
                                 <select
                                   value=""
@@ -552,16 +690,20 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                                       onToggleScoreInCollection(e.target.value, score.id);
                                     }
                                   }}
-                                  className="rounded-md px-1.5 py-0.5 text-[10px] outline-none cursor-pointer"
+                                  className="shrink-0 w-[96px] rounded-lg px-1.5 py-1 text-[10.5px] outline-none cursor-pointer"
                                   style={{
-                                    backgroundColor: preset.surfaceElevated,
-                                    color: preset.textMuted,
-                                    border: `1px solid ${preset.surfaceBorder}`,
+                                    backgroundColor: glassControlBg,
+                                    color: preset.textSecondary,
+                                    border: `1px solid ${glassBorder}`,
                                   }}
                                 >
-                                  <option value="">+ 加入曲集</option>
+                                  <option value="">+ 加入歌单</option>
                                   {collections.map((c) => (
-                                    <option key={c.id} value={c.id}>
+                                    <option
+                                      key={c.id}
+                                      value={c.id}
+                                      style={{ backgroundColor: preset.paperBg, color: preset.textPrimary }}
+                                    >
                                       {c.scoreIds.includes(score.id) ? '✓ ' : '+ '}
                                       {c.name}
                                     </option>
@@ -586,7 +728,7 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                 className="rounded-2xl px-4 py-3 text-xs font-medium"
                 style={{
                   backgroundColor:
-                    importStatus.type === 'ok' ? 'rgba(44, 140, 104, 0.14)' : 'rgba(217, 67, 98, 0.14)',
+                    importStatus.type === 'ok' ? 'rgba(44, 140, 104, 0.16)' : 'rgba(217, 67, 98, 0.16)',
                   border: `1px solid ${importStatus.type === 'ok' ? '#2C8C68' : '#D94362'}`,
                   color: importStatus.type === 'ok' ? '#2C8C68' : '#D94362',
                 }}
@@ -600,8 +742,8 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
               <div
                 className="flex flex-col justify-between rounded-2xl p-6 text-center"
                 style={{
-                  backgroundColor: preset.appBg,
-                  border: `2px dashed ${preset.surfaceBorder}`,
+                  backgroundColor: glassCardBg,
+                  border: `2px dashed ${glassBorder}`,
                 }}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
@@ -617,8 +759,8 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                     <Upload className="h-6 w-6" />
                   </div>
                   <h3 className="text-base font-semibold">导入本地乐谱文件</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed" style={{ color: preset.textSecondary }}>
-                    将乐谱文件拖放至此，自动识别左右手声部、节拍调号，并用你选择的 Cadenza 预设即时美化显示与自动弹奏。
+                  <p className="mt-2 text-xs leading-relaxed" style={{ color: preset.textSecondary }}>
+                    将乐谱文件拖放至此或使用系统窗口选取，自动识别左右手声部、节拍调号，并用你选择的 Cadenza 预设即时美化显示与自动弹奏。
                   </p>
                   <div className="mt-4 flex flex-wrap justify-center gap-2 font-mono text-[11px]">
                     {['.mid / .midi', '.musicxml / .xml', '.abc', '.json'].map((ext) => (
@@ -626,8 +768,8 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                         key={ext}
                         className="rounded-full px-2.5 py-1"
                         style={{
-                          backgroundColor: preset.surfaceElevated,
-                          border: `1px solid ${preset.surfaceBorder}`,
+                          backgroundColor: glassControlBg,
+                          border: `1px solid ${glassBorder}`,
                           color: preset.textSecondary,
                         }}
                       >
@@ -661,8 +803,8 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
               <div
                 className="flex flex-col rounded-2xl p-5"
                 style={{
-                  backgroundColor: preset.appBg,
-                  border: `1px solid ${preset.surfaceBorder}`,
+                  backgroundColor: glassCardBg,
+                  border: `1px solid ${glassBorder}`,
                 }}
               >
                 <div className="flex items-center justify-between mb-2">
@@ -679,7 +821,7 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                     重置《绿袖子》示例
                   </button>
                 </div>
-                <p className="mb-2.5 text-[11px]" style={{ color: preset.textMuted }}>
+                <p className="mb-2.5 text-[11px] leading-relaxed" style={{ color: preset.textSecondary }}>
                   直接粘贴网上收集的 ABC 乐谱文本（如 abcnotation.com），即可一键排版美化、保存至曲库并自动演奏！
                 </p>
                 <textarea
@@ -688,8 +830,8 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                   rows={10}
                   className="flex-1 rounded-xl p-3 font-mono text-xs leading-relaxed outline-none resize-none"
                   style={{
-                    backgroundColor: preset.surfaceElevated,
-                    border: `1px solid ${preset.surfaceBorder}`,
+                    backgroundColor: glassControlBg,
+                    border: `1px solid ${glassBorder}`,
                     color: preset.textPrimary,
                   }}
                 />

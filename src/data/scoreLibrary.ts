@@ -1,5 +1,8 @@
 import { Score, ScoreNote } from '../types/music';
 import { noteNameToMidi } from '../utils/musicTheory';
+import { GHIBLI_SCORES } from './scores/ghibliScores';
+import { ANIME_SCORES } from './scores/animeScores';
+import { CINEMATIC_AND_EXTRA_SCORES } from './scores/cinematicPopScores';
 
 type NoteTuple = [
   pitch: string | number,
@@ -820,7 +823,7 @@ function buildHanon1(): ScoreNote[] {
   return buildNotes('hanon-1', t);
 }
 
-export const BUILTIN_SCORES: Score[] = [
+const CLASSICAL_CORE_SCORES: Score[] = [
   {
     id: 'bach-prelude-c',
     title: 'C大调前奏曲',
@@ -1058,4 +1061,11 @@ export const BUILTIN_SCORES: Score[] = [
     notes: buildHanon1(),
     totalBeats: 68,
   },
+];
+
+export const BUILTIN_SCORES: Score[] = [
+  ...GHIBLI_SCORES,
+  ...ANIME_SCORES,
+  ...CINEMATIC_AND_EXTRA_SCORES,
+  ...CLASSICAL_CORE_SCORES,
 ];

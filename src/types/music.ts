@@ -3,6 +3,11 @@ export type Hand = 'right' | 'left';
 export type Difficulty = 'Beginner' | 'Elementary' | 'Intermediate' | 'Advanced';
 
 export type ScoreCategory =
+  | 'Ghibli'
+  | 'Anime'
+  | 'Cinematic'
+  | 'Chinese'
+  | 'Jazz'
   | 'Baroque'
   | 'Classical'
   | 'Romantic'

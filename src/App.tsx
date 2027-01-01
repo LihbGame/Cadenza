@@ -64,7 +64,9 @@ export default function App() {
   // Sidebars & Modals
   const [activePanel, setActivePanel] = useState<'none' | 'beautifier' | 'lab'>('none');
   const [labTab, setLabTab] = useState<LabTab>('metronome');
-  const [showLibrary, setShowLibrary] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(
+    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('open') === 'library'
+  );
   const [showTechniques, setShowTechniques] = useState(false);
   const [scalePresetIntent, setScalePresetIntent] = useState<{ root: number; patternId: string }>({
     root: 0,

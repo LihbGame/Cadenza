@@ -15,16 +15,22 @@ export const TechniqueGuideModal: React.FC<TechniqueGuideModalProps> = ({
   onApplyTechniqueAction,
   onClose,
 }) => {
+  const glassBackdrop = preset.isDark ? 'rgba(6, 9, 18, 0.42)' : 'rgba(26, 22, 18, 0.22)';
+  const glassShellBg = preset.isDark ? 'rgba(15, 22, 38, 0.80)' : 'rgba(255, 252, 246, 0.82)';
+  const glassCardBg = preset.isDark ? 'rgba(22, 31, 52, 0.72)' : 'rgba(255, 253, 249, 0.78)';
+  const glassBorder = preset.isDark ? 'rgba(190, 212, 250, 0.16)' : 'rgba(128, 102, 72, 0.18)';
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/55 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 backdrop-blur-md"
+      style={{ backgroundColor: glassBackdrop }}
       onClick={onClose}
     >
       <div
-        className="animate-soft-in relative flex h-[86vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl shadow-2xl"
+        className="animate-soft-in relative flex h-[86vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl shadow-2xl backdrop-blur-2xl"
         style={{
-          backgroundColor: preset.surfaceElevated,
-          border: `1px solid ${preset.surfaceBorder}`,
+          backgroundColor: glassShellBg,
+          border: `1px solid ${glassBorder}`,
           color: preset.textPrimary,
         }}
         onClick={(e) => e.stopPropagation()}
@@ -72,12 +78,12 @@ export const TechniqueGuideModal: React.FC<TechniqueGuideModalProps> = ({
                 key={card.id}
                 className="flex flex-col overflow-hidden rounded-2xl transition hover:-translate-y-0.5"
                 style={{
-                  backgroundColor: preset.appBg,
-                  border: `1px solid ${preset.surfaceBorder}`,
+                  backgroundColor: glassCardBg,
+                  border: `1px solid ${glassBorder}`,
                 }}
               >
                 {/* Illustrated Banner */}
-                <div className="relative h-36 w-full overflow-hidden">
+                <div className="relative h-32 w-full shrink-0 overflow-hidden">
                   <img
                     src={card.artwork}
                     alt={card.title}
@@ -86,7 +92,7 @@ export const TechniqueGuideModal: React.FC<TechniqueGuideModalProps> = ({
                   <div
                     className="absolute inset-0"
                     style={{
-                      background: `linear-gradient(180deg, rgba(0,0,0,0.06) 0%, ${preset.appBg} 98%)`,
+                      background: 'linear-gradient(180deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.22) 100%)',
                     }}
                   />
                   <span
@@ -98,7 +104,7 @@ export const TechniqueGuideModal: React.FC<TechniqueGuideModalProps> = ({
                 </div>
 
                 {/* Body */}
-                <div className="flex flex-1 flex-col px-5 pb-5 -mt-3">
+                <div className="flex flex-1 flex-col px-5 pt-4 pb-5">
                   <h3
                     className="text-lg font-bold leading-snug"
                     style={{ fontFamily: preset.titleFont }}

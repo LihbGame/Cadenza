@@ -169,7 +169,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           <button
             type="button"
             onClick={onOpenLibrary}
-            className="group flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-left transition hover:scale-[1.01] cursor-pointer min-w-0"
+            className="group flex max-w-[240px] sm:max-w-[280px] items-center gap-2 rounded-xl px-3 py-1.5 text-left transition hover:scale-[1.01] cursor-pointer min-w-0"
             style={{
               backgroundColor: preset.accentSoft,
               border: `1px solid ${preset.surfaceBorder}`,
