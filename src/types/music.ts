@@ -20,7 +20,8 @@ export interface ScoreNote {
   id: string;
   midi: number;
   startBeat: number; // Quarter-note beats from 0
-  durationBeats: number; // Duration in quarter-note beats
+  durationBeats: number; // Written notation duration in quarter-note beats
+  soundDurationBeats?: number; // Extended acoustic sustain duration (when MIDI CC64 pedal holds past note-off)
   hand: Hand;
   velocity?: number; // 0.1 - 1.0
   finger?: 1 | 2 | 3 | 4 | 5;

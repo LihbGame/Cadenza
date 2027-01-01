@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { PianoTimbre } from '../types/music';
 import { VisualPreset } from '../themes/presets';
-import { PIANO_TIMBRES, pianoEngine } from '../audio/pianoEngine';
+import { PIANO_TIMBRES, pianoEngine, SampleLoadStatus } from '../audio/pianoEngine';
 import { Check, ChevronDown, Sliders, Sparkles, Volume2 } from 'lucide-react';
 
 interface TimbreSelectorProps {
@@ -18,6 +18,11 @@ export const TimbreSelector: React.FC<TimbreSelectorProps> = ({
   const [open, setOpen] = useState(false);
   const [volume, setVolume] = useState(() => Math.round(pianoEngine.getVolume() * 100));
   const [reverb, setReverb] = useState(() => Math.round(pianoEngine.getReverbMix() * 100));
+  const [sampleStatus, setSampleStatus] = useState<SampleLoadStatus>(() => pianoEngine.getBankStatus());
+
+  useEffect(() => {
+    return pianoEngine.subscribeSampleStatus(setSampleStatus);
+  }, []);
 
   const current = PIANO_TIMBRES.find((t) => t.id === timbre) ?? PIANO_TIMBRES[0];
 
@@ -65,8 +70,16 @@ export const TimbreSelector: React.FC<TimbreSelectorProps> = ({
                   <Sparkles className="h-3.5 w-3.5" style={{ color: preset.accent }} />
                   <span>钢琴音色工作室 · Timbre Studio</span>
                 </div>
-                <p className="mt-0.5 text-[10.5px]" style={{ color: preset.textMuted }}>
-                  标准音乐会音律 A4 = 440Hz · 物理泛音建模 · 点击音色立即试听
+                <p className="mt-0.5 text-[10.5px] flex items-center gap-1.5" style={{ color: preset.textMuted }}>
+                  <span
+                    className="inline-block h-1.5 w-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: sampleStatus.ready ? '#22C55E' : preset.accent }}
+                  />
+                  <span>
+                    {sampleStatus.ready
+                      ? '真实立体声原声采样已就绪 · A4=440Hz · 点击试听'
+                      : `正在加载真实原声采样 (${sampleStatus.loaded}/${sampleStatus.total})...`}
+                  </span>
                 </p>
               </div>
               <button

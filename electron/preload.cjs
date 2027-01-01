@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('cadenzaDesktop', {
   openScoreDialog: () => ipcRenderer.invoke('cadenza:openScoreDialog'),
   saveFileDialog: (options) => ipcRenderer.invoke('cadenza:saveFileDialog', options),
   getAppInfo: () => ipcRenderer.invoke('cadenza:getAppInfo'),
+  readSample: (relPath) => ipcRenderer.invoke('cadenza:readSample', relPath),
   onMaximizeChanged: (callback) => {
     const handler = (_event, isMax) => callback(Boolean(isMax));
     ipcRenderer.on('cadenza:maximizeChanged', handler);

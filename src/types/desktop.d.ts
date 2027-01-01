@@ -21,6 +21,7 @@ export interface CadenzaDesktopAPI {
     filters?: Array<{ name: string; extensions: string[] }>;
   }) => Promise<{ saved: boolean; filePath?: string }>;
   getAppInfo: () => Promise<{ version: string; platform: string; isDesktop: boolean }>;
+  readSample: (relPath: string) => Promise<Uint8Array | null>;
   onMaximizeChanged: (cb: (isMaximized: boolean) => void) => () => void;
   onOpenedFile: (cb: (payload: DesktopFilePayload) => void) => () => void;
   onTriggerOpenDialog: (cb: () => void) => () => void;

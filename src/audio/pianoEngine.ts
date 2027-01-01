@@ -17,167 +17,432 @@ export const PIANO_TIMBRES: TimbreMetadata[] = [
   {
     id: 'concert-grand',
     name: '音乐会九尺三角',
-    nameEn: 'Steinway Concert Grand',
-    subtitle: 'A4=440Hz 标准音乐会音色 · 三弦同振与云杉音板共鸣',
+    nameEn: 'Yamaha C5 Concert Grand',
+    subtitle: '真实立体声三角钢琴原声采样 · 力度拟真毛毡滤镜与音乐厅共鸣',
     recommendedFor: '通用标准 · 古典 / 宫崎骏 / 现代抒情',
     accentColor: '#C48B3B',
-    warmth: 84,
-    brightness: 72,
-    resonance: 86,
+    warmth: 86,
+    brightness: 74,
+    resonance: 88,
   },
   {
     id: 'bright-grand',
     name: '明亮舞台三角',
-    nameEn: 'Yamaha Bright Grand',
-    subtitle: '高音如水晶般清亮颗粒感 · 灵敏锤击响应',
-    recommendedFor: '二次元 / 流行 / 莫扎特 / 快板练习',
+    nameEn: 'Bright Stage Grand',
+    subtitle: '真实三角原声清亮调校 · 水晶般颗粒感与灵敏高音穿透力',
+    recommendedFor: '二次元 / 动漫燃曲 / 莫扎特 / 快板练习',
     accentColor: '#3B82B8',
-    warmth: 62,
+    warmth: 64,
     brightness: 94,
-    resonance: 78,
+    resonance: 80,
   },
   {
     id: 'felt-upright',
     name: '北欧毛毡立式',
-    nameEn: 'Nordic Felt Upright',
-    subtitle: '琴弦加装柔音毛毡 · 亲密温暖、轻柔细腻的呼吸感',
-    recommendedFor: '萨蒂 / 千与千寻 / 秒速五厘米 / 深夜独奏',
+    nameEn: 'Nordic Felt Piano',
+    subtitle: '真实琴声加装羊毛柔音滤幕 · 柔和触键与亲密温暖的呼吸感',
+    recommendedFor: '萨蒂 / 千与千寻 / 龙猫 / 深夜独奏',
     accentColor: '#5B8A6E',
     warmth: 96,
-    brightness: 34,
-    resonance: 68,
+    brightness: 32,
+    resonance: 72,
   },
   {
     id: 'warm-salon',
     name: '维也纳沙龙复古',
     nameEn: 'Vienna Warm Salon',
-    subtitle: '醇厚中频歌唱性 · 带有微弱古典音律丰满度',
+    subtitle: '真实三角醇厚中频声学染色 · 丝绒般古典歌唱性余韵',
     recommendedFor: '肖邦夜曲 / 德彪西月光 / 浪漫派',
     accentColor: '#A85D6E',
-    warmth: 92,
-    brightness: 54,
-    resonance: 88,
+    warmth: 93,
+    brightness: 52,
+    resonance: 90,
   },
   {
     id: 'electric-rhodes',
     name: '经典复古电钢',
     nameEn: 'Vintage Rhodes Mark I',
-    subtitle: '标志性柔和金属簧片颤音与丝绒低频泛音',
-    recommendedFor: '深夜爵士 / 蓝调咖啡馆 / 城市流行',
+    subtitle: '真实复古电钢原声采样 · 柔和金属簧片颤音与丝绒泛音',
+    recommendedFor: '红猪 / 爵士拉格 / 深夜咖啡馆',
     accentColor: '#7B66B8',
-    warmth: 86,
+    warmth: 88,
     brightness: 64,
-    resonance: 82,
+    resonance: 84,
   },
   {
     id: 'music-box',
-    name: '水晶八音盒',
-    nameEn: 'Celesta & Music Box',
-    subtitle: '空灵纯净的高频泛音钟鸣 · 童话般晶莹剔透',
-    recommendedFor: '团子大家族 / 永远同在 / 摇篮曲',
+    name: '水晶钢片琴 · 八音盒',
+    nameEn: 'Concert Celesta & Music Box',
+    subtitle: '真实钢片琴清澈钟鸣采样 · 童话般空灵剔透的高音辉光',
+    recommendedFor: '永远同在 / 恋爱循环 / 摇篮曲',
     accentColor: '#D46B8E',
-    warmth: 48,
+    warmth: 50,
     brightness: 96,
-    resonance: 92,
+    resonance: 94,
   },
 ];
 
-interface ActiveVoice {
-  midi: number;
-  stopAt: (releaseTime?: number) => void;
-  sustained: boolean;
+type SampleBankId = 'piano' | 'rhodes' | 'celesta';
+
+export interface SampleLoadStatus {
+  bank: SampleBankId;
+  loaded: number;
+  total: number;
+  ready: boolean;
 }
 
-interface PartialSpec {
-  n: number; // harmonic number
-  amp: number; // base amplitude
-  decayFactor: number; // relative decay multiplier (higher harmonics decay faster!)
-  detuneCents?: number;
+interface SampleSpec {
+  midi: number;
+  file: string;
 }
+
+interface DecodedSample {
+  midi: number;
+  buffer: AudioBuffer;
+  onsetOffsetSec: number; // Trims MP3 encoder priming silence for 0.0ms crisp attack!
+}
+
+interface ActiveVoice {
+  key: string;
+  midi: number;
+  startTime: number;
+  scheduledEndTime: number;
+  sustained: boolean;
+  stopAt: (releaseTime?: number, fromAudioTime?: number) => void;
+}
+
+interface TimbreAcousticProfile {
+  bank: SampleBankId;
+  gainScale: number;
+  velocityGamma: number;
+  attackSec: number;
+  releaseSec: number;
+  undampedHighTreble: boolean; // Real acoustic pianos have no dampers above F#6 (MIDI 90)!
+  velFilterMinHz: number; // Lowpass cutoff at pp (soft wool hammer)
+  velFilterMaxHz: number; // Lowpass cutoff at ff (hard hammer strike)
+  sustainDarkenRatio: number; // Subtle natural treble damping during long notes
+  stereoWidth: number; // Subtle extra pianist-perspective panning
+  tremoloHz?: number;
+  tremoloDepth?: number;
+  eqLowFreq: number;
+  eqLowGain: number;
+  eqMidFreq: number;
+  eqMidGain: number;
+  eqHighFreq: number;
+  eqHighGain: number;
+}
+
+// 30 studio-recorded stereo Yamaha C5 Salamander Grand Piano samples (CC-BY 3.0)
+// Covering ALL 88 keys (A0..C8 every minor 3rd -> max pitch shift is only ±1 semitone!)
+const PIANO_SAMPLES: SampleSpec[] = [
+  // Prioritize central playing octaves first so main melodies use real samples within ~30ms!
+  { midi: 60, file: 'piano/C4.mp3' },
+  { midi: 63, file: 'piano/Ds4.mp3' },
+  { midi: 66, file: 'piano/Fs4.mp3' },
+  { midi: 69, file: 'piano/A4.mp3' },
+  { midi: 72, file: 'piano/C5.mp3' },
+  { midi: 57, file: 'piano/A3.mp3' },
+  { midi: 54, file: 'piano/Fs3.mp3' },
+  { midi: 51, file: 'piano/Ds3.mp3' },
+  { midi: 48, file: 'piano/C3.mp3' },
+  { midi: 75, file: 'piano/Ds5.mp3' },
+  { midi: 78, file: 'piano/Fs5.mp3' },
+  { midi: 81, file: 'piano/A5.mp3' },
+  { midi: 84, file: 'piano/C6.mp3' },
+  { midi: 45, file: 'piano/A2.mp3' },
+  { midi: 42, file: 'piano/Fs2.mp3' },
+  { midi: 39, file: 'piano/Ds2.mp3' },
+  { midi: 36, file: 'piano/C2.mp3' },
+  { midi: 87, file: 'piano/Ds6.mp3' },
+  { midi: 90, file: 'piano/Fs6.mp3' },
+  { midi: 93, file: 'piano/A6.mp3' },
+  { midi: 96, file: 'piano/C7.mp3' },
+  { midi: 33, file: 'piano/A1.mp3' },
+  { midi: 30, file: 'piano/Fs1.mp3' },
+  { midi: 27, file: 'piano/Ds1.mp3' },
+  { midi: 24, file: 'piano/C1.mp3' },
+  { midi: 21, file: 'piano/A0.mp3' },
+  { midi: 99, file: 'piano/Ds7.mp3' },
+  { midi: 102, file: 'piano/Fs7.mp3' },
+  { midi: 105, file: 'piano/A7.mp3' },
+  { midi: 108, file: 'piano/C8.mp3' },
+];
+
+// 21 stereo Vintage Rhodes Mark I samples (C2..C7 every 3 semitones)
+const RHODES_SAMPLES: SampleSpec[] = [
+  { midi: 60, file: 'rhodes/C4.mp3' },
+  { midi: 63, file: 'rhodes/Eb4.mp3' },
+  { midi: 66, file: 'rhodes/Gb4.mp3' },
+  { midi: 69, file: 'rhodes/A4.mp3' },
+  { midi: 72, file: 'rhodes/C5.mp3' },
+  { midi: 57, file: 'rhodes/A3.mp3' },
+  { midi: 54, file: 'rhodes/Gb3.mp3' },
+  { midi: 51, file: 'rhodes/Eb3.mp3' },
+  { midi: 48, file: 'rhodes/C3.mp3' },
+  { midi: 75, file: 'rhodes/Eb5.mp3' },
+  { midi: 78, file: 'rhodes/Gb5.mp3' },
+  { midi: 81, file: 'rhodes/A5.mp3' },
+  { midi: 84, file: 'rhodes/C6.mp3' },
+  { midi: 45, file: 'rhodes/A2.mp3' },
+  { midi: 42, file: 'rhodes/Gb2.mp3' },
+  { midi: 39, file: 'rhodes/Eb2.mp3' },
+  { midi: 36, file: 'rhodes/C2.mp3' },
+  { midi: 87, file: 'rhodes/Eb6.mp3' },
+  { midi: 90, file: 'rhodes/Gb6.mp3' },
+  { midi: 93, file: 'rhodes/A6.mp3' },
+  { midi: 96, file: 'rhodes/C7.mp3' },
+];
+
+// 13 stereo Concert Celesta / Music Box samples (C3..C7 every 4 semitones)
+const CELESTA_SAMPLES: SampleSpec[] = [
+  { midi: 60, file: 'celesta/C4.mp3' },
+  { midi: 64, file: 'celesta/E4.mp3' },
+  { midi: 68, file: 'celesta/Ab4.mp3' },
+  { midi: 72, file: 'celesta/C5.mp3' },
+  { midi: 76, file: 'celesta/E5.mp3' },
+  { midi: 80, file: 'celesta/Ab5.mp3' },
+  { midi: 84, file: 'celesta/C6.mp3' },
+  { midi: 56, file: 'celesta/Ab3.mp3' },
+  { midi: 52, file: 'celesta/E3.mp3' },
+  { midi: 48, file: 'celesta/C3.mp3' },
+  { midi: 88, file: 'celesta/E6.mp3' },
+  { midi: 92, file: 'celesta/Ab6.mp3' },
+  { midi: 96, file: 'celesta/C7.mp3' },
+];
+
+const BANK_MANIFEST: Record<SampleBankId, SampleSpec[]> = {
+  piano: PIANO_SAMPLES,
+  rhodes: RHODES_SAMPLES,
+  celesta: CELESTA_SAMPLES,
+};
+
+const TIMBRE_PROFILES: Record<PianoTimbre, TimbreAcousticProfile> = {
+  'concert-grand': {
+    bank: 'piano',
+    gainScale: 0.92,
+    velocityGamma: 1.52,
+    attackSec: 0.0018,
+    releaseSec: 0.27,
+    undampedHighTreble: true,
+    velFilterMinHz: 1450,
+    velFilterMaxHz: 18500,
+    sustainDarkenRatio: 0.72,
+    stereoWidth: 0.24,
+    eqLowFreq: 175,
+    eqLowGain: 2.0,
+    eqMidFreq: 1150,
+    eqMidGain: 0.6,
+    eqHighFreq: 5500,
+    eqHighGain: 0.9,
+  },
+  'bright-grand': {
+    bank: 'piano',
+    gainScale: 0.9,
+    velocityGamma: 1.42,
+    attackSec: 0.0012,
+    releaseSec: 0.23,
+    undampedHighTreble: true,
+    velFilterMinHz: 2600,
+    velFilterMaxHz: 20000,
+    sustainDarkenRatio: 0.82,
+    stereoWidth: 0.28,
+    eqLowFreq: 150,
+    eqLowGain: -0.9,
+    eqMidFreq: 2800,
+    eqMidGain: 2.7,
+    eqHighFreq: 6200,
+    eqHighGain: 2.4,
+  },
+  'felt-upright': {
+    bank: 'piano',
+    gainScale: 1.04,
+    velocityGamma: 1.48,
+    attackSec: 0.015, // Authentic wool felt muting strips out the bare steel click!
+    releaseSec: 0.35,
+    undampedHighTreble: false,
+    velFilterMinHz: 680,
+    velFilterMaxHz: 2450,
+    sustainDarkenRatio: 0.65,
+    stereoWidth: 0.16,
+    eqLowFreq: 225,
+    eqLowGain: 4.0,
+    eqMidFreq: 1950,
+    eqMidGain: -3.2,
+    eqHighFreq: 4800,
+    eqHighGain: -7.5,
+  },
+  'warm-salon': {
+    bank: 'piano',
+    gainScale: 0.96,
+    velocityGamma: 1.56,
+    attackSec: 0.0045,
+    releaseSec: 0.32,
+    undampedHighTreble: true,
+    velFilterMinHz: 1150,
+    velFilterMaxHz: 8600,
+    sustainDarkenRatio: 0.68,
+    stereoWidth: 0.2,
+    eqLowFreq: 195,
+    eqLowGain: 3.1,
+    eqMidFreq: 640,
+    eqMidGain: 1.6,
+    eqHighFreq: 4600,
+    eqHighGain: -3.2,
+  },
+  'electric-rhodes': {
+    bank: 'rhodes',
+    gainScale: 0.86,
+    velocityGamma: 1.4,
+    attackSec: 0.002,
+    releaseSec: 0.28,
+    undampedHighTreble: false,
+    velFilterMinHz: 1400,
+    velFilterMaxHz: 14500,
+    sustainDarkenRatio: 0.78,
+    stereoWidth: 0.3,
+    tremoloHz: 4.2,
+    tremoloDepth: 0.11,
+    eqLowFreq: 210,
+    eqLowGain: 2.2,
+    eqMidFreq: 1650,
+    eqMidGain: 1.5,
+    eqHighFreq: 5200,
+    eqHighGain: 1.0,
+  },
+  'music-box': {
+    bank: 'celesta',
+    gainScale: 0.88,
+    velocityGamma: 1.35,
+    attackSec: 0.0012,
+    releaseSec: 0.45,
+    undampedHighTreble: true,
+    velFilterMinHz: 3200,
+    velFilterMaxHz: 20000,
+    sustainDarkenRatio: 0.88,
+    stereoWidth: 0.32,
+    eqLowFreq: 180,
+    eqLowGain: -2.4,
+    eqMidFreq: 3800,
+    eqMidGain: 2.2,
+    eqHighFreq: 7500,
+    eqHighGain: 3.2,
+  },
+};
+
+const MAX_POLYPHONY = 64;
 
 /**
- * Physically-modeled multi-partial acoustic piano synthesizer (Standard A4 = 440Hz Equal Temperament):
- * - Pure sine additive partials with realistic piano string inharmonicity: f_n = n * f0 * sqrt(1 + B * n^2)
- * - Per-partial independent decay envelopes (upper harmonics shimmer on attack, warm fundamental sustains)
- * - Triple-unison string micro-detuning for authentic acoustic piano chorus richness (zero harsh sawtooth buzz)
- * - Piano soundboard body formant EQ (spruce belly warmth + bridge presence)
- * - Velocity-sensitive felt hammer impact transient
- * - Procedural stereo concert-hall convolution reverb & true damper sustain pedal
+ * Studio-Grade Real-Sample Acoustic Piano Engine (Standard A4 = 440Hz):
+ * - Plays authentic stereo Yamaha C5 Salamander Grand Piano (30 multi-samples covering all 88 keys),
+ *   Vintage Rhodes Mark I (21 samples), and Concert Celesta (13 samples) bundled offline.
+ * - Automatic MP3 priming-silence onset trimming -> 0.0ms tight transient sync with score & waterfall.
+ * - Velocity-tracked acoustic hammer lowpass filter + realistic felt damper curves + undamped top treble (>= F#6).
+ * - Only 4 Web Audio nodes per voice -> 64+ voice glitch-free polyphony with sample-accurate hardware-clock `playNoteAt`.
+ * - Instant warm PeriodicWave fallback during the first milliseconds if samples are still decoding.
  */
 class PianoAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
-  private bodyLowFilter: BiquadFilterNode | null = null;
-  private bodyMidFilter: BiquadFilterNode | null = null;
+  private eqLow: BiquadFilterNode | null = null;
+  private eqMid: BiquadFilterNode | null = null;
+  private eqHigh: BiquadFilterNode | null = null;
   private dryGain: GainNode | null = null;
   private wetGain: GainNode | null = null;
+  private reverbTone: BiquadFilterNode | null = null;
   private convolver: ConvolverNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
   private analyser: AnalyserNode | null = null;
-  private hammerBuffer: AudioBuffer | null = null;
+  private fallbackWave: PeriodicWave | null = null;
+
+  private decodedBanks: Record<SampleBankId, Map<number, DecodedSample>> = {
+    piano: new Map(),
+    rhodes: new Map(),
+    celesta: new Map(),
+  };
+  private bankPromises: Partial<Record<SampleBankId, Promise<void>>> = {};
+  private statusListeners = new Set<(status: SampleLoadStatus) => void>();
 
   private activeVoices = new Map<string, ActiveVoice>();
   private sustainActive = false;
   private timbre: PianoTimbre = 'concert-grand';
-  private volume = 0.84;
-  private reverbMix = 0.28;
+  private volume = 0.86;
+  private reverbMix = 0.24;
+  private voiceSeq = 0;
 
   public ensureContext(): AudioContext {
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      this.ctx = new AudioCtx();
+      this.ctx = new AudioCtx({ latencyHint: 'interactive' });
 
-      // Piano soundboard acoustic body formants (spruce soundboard warmth + gentle upper brilliance)
-      this.bodyLowFilter = this.ctx.createBiquadFilter();
-      this.bodyLowFilter.type = 'peaking';
-      this.bodyLowFilter.frequency.value = 235;
-      this.bodyLowFilter.Q.value = 0.9;
-      this.bodyLowFilter.gain.value = 2.6;
+      // 3-band concert acoustic soundboard mastering EQ
+      this.eqLow = this.ctx.createBiquadFilter();
+      this.eqLow.type = 'lowshelf';
+      this.eqLow.frequency.value = 175;
+      this.eqLow.gain.value = 2.0;
 
-      this.bodyMidFilter = this.ctx.createBiquadFilter();
-      this.bodyMidFilter.type = 'peaking';
-      this.bodyMidFilter.frequency.value = 1050;
-      this.bodyMidFilter.Q.value = 1.1;
-      this.bodyMidFilter.gain.value = 1.4;
+      this.eqMid = this.ctx.createBiquadFilter();
+      this.eqMid.type = 'peaking';
+      this.eqMid.frequency.value = 1150;
+      this.eqMid.Q.value = 0.95;
+      this.eqMid.gain.value = 0.6;
 
+      this.eqHigh = this.ctx.createBiquadFilter();
+      this.eqHigh.type = 'highshelf';
+      this.eqHigh.frequency.value = 5500;
+      this.eqHigh.gain.value = 0.9;
+
+      // Warm frequency-damped concert hall reverb send (prevents metallic fizz!)
+      this.reverbTone = this.ctx.createBiquadFilter();
+      this.reverbTone.type = 'lowpass';
+      this.reverbTone.frequency.value = 4200;
+      this.reverbTone.Q.value = 0.5;
+
+      this.convolver = this.ctx.createConvolver();
+      this.convolver.buffer = this.createConcertHallImpulse(this.ctx, 2.05, 2.85);
+
+      this.dryGain = this.ctx.createGain();
+      this.dryGain.gain.value = 1 - this.reverbMix * 0.28;
+
+      this.wetGain = this.ctx.createGain();
+      this.wetGain.gain.value = this.reverbMix;
+
+      // Transparent mastering compressor keeps loud 10-note chords warm and undistorted
       this.compressor = this.ctx.createDynamicsCompressor();
-      this.compressor.threshold.value = -13;
-      this.compressor.knee.value = 20;
-      this.compressor.ratio.value = 3.5;
-      this.compressor.attack.value = 0.005;
+      this.compressor.threshold.value = -10;
+      this.compressor.knee.value = 18;
+      this.compressor.ratio.value = 2.8;
+      this.compressor.attack.value = 0.008;
       this.compressor.release.value = 0.18;
 
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.volume;
 
-      this.dryGain = this.ctx.createGain();
-      this.dryGain.gain.value = 1 - this.reverbMix * 0.35;
-
-      this.wetGain = this.ctx.createGain();
-      this.wetGain.gain.value = this.reverbMix;
-
-      this.convolver = this.ctx.createConvolver();
-      this.convolver.buffer = this.createHallImpulse(this.ctx, 2.25, 2.65);
-
       this.analyser = this.ctx.createAnalyser();
       this.analyser.fftSize = 256;
       this.analyser.smoothingTimeConstant = 0.82;
 
-      // Graph: voices -> bodyLow -> bodyMid -> (dry + wet/convolver) -> compressor -> master -> analyser -> speakers
-      this.bodyLowFilter.connect(this.bodyMidFilter);
-      this.bodyMidFilter.connect(this.dryGain);
-      this.bodyMidFilter.connect(this.wetGain);
+      // Audio graph: voices -> eqLow -> eqMid -> eqHigh -> (dry + wet/reverbTone/convolver) -> compressor -> master -> analyser -> out
+      this.eqLow.connect(this.eqMid);
+      this.eqMid.connect(this.eqHigh);
+      this.eqHigh.connect(this.dryGain);
+      this.eqHigh.connect(this.wetGain);
       this.dryGain.connect(this.compressor);
-      this.wetGain.connect(this.convolver);
+      this.wetGain.connect(this.reverbTone);
+      this.reverbTone.connect(this.convolver);
       this.convolver.connect(this.compressor);
       this.compressor.connect(this.masterGain);
       this.masterGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
 
-      this.hammerBuffer = this.createHammerNoiseBuffer(this.ctx);
+      // Warm fallback PeriodicWave (used only during the first ~50ms if a sample hasn't decoded yet)
+      const real = new Float32Array(7);
+      const imag = new Float32Array([0, 1.0, 0.42, 0.19, 0.09, 0.04, 0.015]);
+      this.fallbackWave = this.ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+
       this.applyTimbreEQ();
+      void this.preloadBank('piano');
     }
 
     if (this.ctx.state === 'suspended') {
@@ -186,56 +451,188 @@ class PianoAudioEngine {
     return this.ctx;
   }
 
-  private applyTimbreEQ() {
-    if (!this.ctx || !this.bodyLowFilter || !this.bodyMidFilter) return;
-    const now = this.ctx.currentTime;
-    const eqByTimbre: Record<PianoTimbre, { lowGain: number; midFreq: number; midGain: number }> = {
-      'concert-grand': { lowGain: 2.5, midFreq: 1050, midGain: 1.4 },
-      'bright-grand': { lowGain: 1.2, midFreq: 2100, midGain: 3.4 },
-      'felt-upright': { lowGain: 4.0, midFreq: 680, midGain: -2.5 },
-      'warm-salon': { lowGain: 3.4, midFreq: 860, midGain: 1.2 },
-      'electric-rhodes': { lowGain: 2.8, midFreq: 1450, midGain: 1.8 },
-      'music-box': { lowGain: -3.0, midFreq: 3200, midGain: 4.0 },
-    };
-    const cfg = eqByTimbre[this.timbre];
-    this.bodyLowFilter.gain.setTargetAtTime(cfg.lowGain, now, 0.04);
-    this.bodyMidFilter.frequency.setTargetAtTime(cfg.midFreq, now, 0.04);
-    this.bodyMidFilter.gain.setTargetAtTime(cfg.midGain, now, 0.04);
+  // Call early on app mount so all 30 Yamaha C5 Grand samples decode silently before the user even presses Play!
+  public preloadDefaultBank() {
+    if (!this.ctx) {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      // ensureContext builds the graph & immediately starts decoding Yamaha C5 samples
+      // (decodeAudioData succeeds even while AudioContext is suspended prior to user gesture!)
+      this.ensureContext();
+    } else {
+      void this.preloadBank('piano');
+    }
   }
 
-  private createHallImpulse(ctx: AudioContext, durationSec: number, decay: number): AudioBuffer {
+  public getBankStatus(bank?: SampleBankId): SampleLoadStatus {
+    const target = bank ?? TIMBRE_PROFILES[this.timbre].bank;
+    const total = BANK_MANIFEST[target].length;
+    const loaded = this.decodedBanks[target].size;
+    return { bank: target, loaded, total, ready: loaded >= total };
+  }
+
+  public subscribeSampleStatus(listener: (status: SampleLoadStatus) => void): () => void {
+    this.statusListeners.add(listener);
+    listener(this.getBankStatus());
+    return () => this.statusListeners.delete(listener);
+  }
+
+  private emitStatus(bank: SampleBankId) {
+    const status = this.getBankStatus(bank);
+    this.statusListeners.forEach((fn) => fn(status));
+  }
+
+  private async readSampleArrayBuffer(relPath: string): Promise<ArrayBuffer | null> {
+    // 1. Electron Desktop: read raw bundled bytes directly via IPC (zero file:// fetch CORS errors!)
+    if (typeof window !== 'undefined' && window.cadenzaDesktop?.readSample) {
+      try {
+        const bytes = await window.cadenzaDesktop.readSample(relPath);
+        if (bytes && bytes.byteLength > 0) {
+          return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+        }
+      } catch (err) {
+        console.warn('IPC readSample fallback for', relPath, err);
+      }
+    }
+
+    // 2. Web / Vite dev / preview: standard relative HTTP fetch
+    try {
+      const resp = await fetch(`./samples/${relPath}`);
+      if (!resp.ok) return null;
+      return await resp.arrayBuffer();
+    } catch {
+      return null;
+    }
+  }
+
+  // Trim MP3 encoder priming silence (~20–30ms) while preserving 1.5ms of natural hammer pre-attack!
+  private detectOnsetOffsetSec(buffer: AudioBuffer): number {
+    const rate = buffer.sampleRate;
+    const maxScan = Math.min(buffer.length, Math.floor(rate * 0.08));
+    const ch0 = buffer.getChannelData(0);
+    const ch1 = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : ch0;
+    const threshold = 0.0025;
+    for (let i = 0; i < maxScan; i++) {
+      if (Math.abs(ch0[i]) > threshold || Math.abs(ch1[i]) > threshold) {
+        const backstep = Math.max(0, i - Math.floor(rate * 0.0015));
+        return backstep / rate;
+      }
+    }
+    return 0;
+  }
+
+  public preloadBank(bank: SampleBankId): Promise<void> {
+    if (this.bankPromises[bank]) return this.bankPromises[bank]!;
+    const ctx = this.ctx;
+    if (!ctx) return Promise.resolve();
+
+    const specs = BANK_MANIFEST[bank];
+    const targetMap = this.decodedBanks[bank];
+
+    const promise = (async () => {
+      // Decode in small parallel batches of 6 so UI rendering never stutters during startup
+      const BATCH_SIZE = 6;
+      for (let i = 0; i < specs.length; i += BATCH_SIZE) {
+        const slice = specs.slice(i, i + BATCH_SIZE);
+        await Promise.all(
+          slice.map(async (spec) => {
+            if (targetMap.has(spec.midi)) return;
+            const ab = await this.readSampleArrayBuffer(spec.file);
+            if (!ab) return;
+            try {
+              const decoded = await ctx.decodeAudioData(ab);
+              const onsetOffsetSec = this.detectOnsetOffsetSec(decoded);
+              targetMap.set(spec.midi, { midi: spec.midi, buffer: decoded, onsetOffsetSec });
+            } catch (err) {
+              console.warn('decodeAudioData failed for', spec.file, err);
+            }
+          })
+        );
+        this.emitStatus(bank);
+      }
+    })();
+
+    this.bankPromises[bank] = promise;
+    return promise;
+  }
+
+  private findClosestSample(bank: SampleBankId, midi: number): DecodedSample | null {
+    const map = this.decodedBanks[bank];
+    if (map.size === 0) return null;
+    const exact = map.get(midi);
+    if (exact) return exact;
+
+    let best: DecodedSample | null = null;
+    let bestDist = Infinity;
+    for (const sample of map.values()) {
+      const dist = Math.abs(sample.midi - midi);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = sample;
+        if (dist === 1) break; // Optimal ±1 semitone match!
+      }
+    }
+    return best;
+  }
+
+  public getAudioTime(): number {
+    return this.ensureContext().currentTime;
+  }
+
+  private applyTimbreEQ() {
+    if (!this.ctx || !this.eqLow || !this.eqMid || !this.eqHigh) return;
+    const now = this.ctx.currentTime;
+    const p = TIMBRE_PROFILES[this.timbre];
+    this.eqLow.frequency.setTargetAtTime(p.eqLowFreq, now, 0.03);
+    this.eqLow.gain.setTargetAtTime(p.eqLowGain, now, 0.03);
+    this.eqMid.frequency.setTargetAtTime(p.eqMidFreq, now, 0.03);
+    this.eqMid.gain.setTargetAtTime(p.eqMidGain, now, 0.03);
+    this.eqHigh.frequency.setTargetAtTime(p.eqHighFreq, now, 0.03);
+    this.eqHigh.gain.setTargetAtTime(p.eqHighGain, now, 0.03);
+  }
+
+  // Concert Hall impulse response with distinct warm wood early reflections + smooth stereo diffuse decay
+  private createConcertHallImpulse(ctx: AudioContext, durationSec: number, decay: number): AudioBuffer {
     const rate = ctx.sampleRate;
     const length = Math.floor(rate * durationSec);
     const buffer = ctx.createBuffer(2, length, rate);
+    const earlyTaps = [
+      { ms: 13, gainL: 0.34, gainR: 0.22 },
+      { ms: 21, gainL: 0.2, gainR: 0.31 },
+      { ms: 33, gainL: 0.24, gainR: 0.19 },
+      { ms: 47, gainL: 0.16, gainR: 0.22 },
+    ];
+
     for (let ch = 0; ch < 2; ch++) {
       const data = buffer.getChannelData(ch);
-      let lp = 0;
-      const preDelaySamples = Math.floor(rate * (0.012 + ch * 0.004));
+      let lp1 = 0;
+      let lp2 = 0;
+      const preDelay = Math.floor(rate * (0.015 + ch * 0.004));
       for (let i = 0; i < length; i++) {
-        if (i < preDelaySamples) {
+        if (i < preDelay) {
           data[i] = 0;
           continue;
         }
-        const t = (i - preDelaySamples) / (length - preDelaySamples);
-        const env = Math.pow(1 - t, decay);
+        const t = (i - preDelay) / (length - preDelay);
+        // Smooth velvet fade-in of diffuse tail + exponential natural hall decay
+        const build = Math.min(1, (i - preDelay) / (rate * 0.045));
+        const env = build * Math.pow(1 - t, decay);
         const white = (Math.random() * 2 - 1) * env;
-        lp = lp * 0.76 + white * 0.24;
-        data[i] = lp * 0.62;
+        // 2-pole gentle warmth filter inside hall IR
+        lp1 = lp1 * 0.72 + white * 0.28;
+        lp2 = lp2 * 0.65 + lp1 * 0.35;
+        data[i] = lp2 * 0.56;
       }
-    }
-    return buffer;
-  }
 
-  private createHammerNoiseBuffer(ctx: AudioContext): AudioBuffer {
-    const length = Math.floor(ctx.sampleRate * 0.038);
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    let smooth = 0;
-    for (let i = 0; i < length; i++) {
-      const env = Math.exp(-i / (ctx.sampleRate * 0.0065));
-      const raw = (Math.random() * 2 - 1) * env;
-      smooth = smooth * 0.52 + raw * 0.48;
-      data[i] = smooth;
+      // Layer warm early reflections (concert stage side walls & wooden canopy)
+      for (const tap of earlyTaps) {
+        const idx = Math.floor((tap.ms / 1000) * rate);
+        if (idx < length) {
+          data[idx] += (ch === 0 ? tap.gainL : tap.gainR) * 0.32;
+        }
+      }
     }
     return buffer;
   }
@@ -243,6 +640,11 @@ class PianoAudioEngine {
   public setTimbre(timbre: PianoTimbre) {
     this.timbre = timbre;
     this.applyTimbreEQ();
+    const bank = TIMBRE_PROFILES[timbre].bank;
+    if (this.ctx) {
+      void this.preloadBank(bank);
+    }
+    this.emitStatus(bank);
   }
 
   public getTimbre(): PianoTimbre {
@@ -263,7 +665,7 @@ class PianoAudioEngine {
   public setReverbMix(mix: number) {
     this.reverbMix = Math.max(0, Math.min(0.75, mix));
     if (this.ctx && this.dryGain && this.wetGain) {
-      this.dryGain.gain.setTargetAtTime(1 - this.reverbMix * 0.35, this.ctx.currentTime, 0.03);
+      this.dryGain.gain.setTargetAtTime(1 - this.reverbMix * 0.28, this.ctx.currentTime, 0.03);
       this.wetGain.gain.setTargetAtTime(this.reverbMix, this.ctx.currentTime, 0.03);
     }
   }
@@ -274,10 +676,17 @@ class PianoAudioEngine {
 
   public setSustain(active: boolean) {
     this.sustainActive = active;
+    // Authentic piano sympathetic open-string resonance bloom when damper pedal lifts all dampers!
+    if (this.ctx && this.wetGain) {
+      const targetWet = Math.min(0.75, this.reverbMix + (active ? 0.07 : 0));
+      this.wetGain.gain.setTargetAtTime(targetWet, this.ctx.currentTime, 0.06);
+    }
     if (!active) {
+      const now = this.ctx?.currentTime ?? 0;
+      const rel = TIMBRE_PROFILES[this.timbre].releaseSec;
       for (const [voiceId, voice] of this.activeVoices.entries()) {
         if (voice.sustained) {
-          voice.stopAt(0.24);
+          voice.stopAt(rel, now);
           this.activeVoices.delete(voiceId);
         }
       }
@@ -292,143 +701,298 @@ class PianoAudioEngine {
     return this.analyser;
   }
 
-  // Play a brief luminous Cmaj9 arpeggio so users can audition any timbre immediately
+  // Audition any timbre with a luminous hardware-clock Cmaj9 arpeggio
   public previewTimbre(timbre?: PianoTimbre) {
-    const prev = this.timbre;
     if (timbre) this.setTimbre(timbre);
-    const chord = [48, 55, 60, 64, 67, 71, 74]; // C3 G3 C4 E4 G4 B4 D5
-    chord.forEach((midi, idx) => {
-      window.setTimeout(() => {
-        this.playNote(midi, 0.62 + idx * 0.03, 1.35);
-      }, idx * 72);
-    });
-    if (timbre && timbre !== prev) {
-      // Keep newly chosen timbre active when auditioning for selection
+    const ctx = this.ensureContext();
+    const bank = TIMBRE_PROFILES[this.timbre].bank;
+    const playArp = () => {
+      const base = ctx.currentTime + 0.025;
+      const chord = [48, 55, 60, 64, 67, 71, 74]; // C3 G3 C4 E4 G4 B4 D5
+      chord.forEach((midi, idx) => {
+        this.playNoteAt(midi, 0.56 + idx * 0.04, base + idx * 0.08, 1.85);
+      });
+    };
+
+    // If bank is nearly loaded, wait briefly (max 250ms) so preview immediately plays real samples!
+    if (this.decodedBanks[bank].size === 0) {
+      void Promise.race([
+        this.preloadBank(bank),
+        new Promise((r) => window.setTimeout(r, 250)),
+      ]).then(playArp);
+    } else {
+      playArp();
     }
   }
 
-  private getTimbrePartialModel(midi: number, vel: number): {
-    partials: PartialSpec[];
-    inharmonicityB: number;
-    attackSec: number;
-    baseDecaySec: number;
-    hammerLevel: number;
-    hammerFreq: number;
-    unisonDetune: number;
-    tremoloHz?: number;
-  } {
-    // Piano strings in the bass are stiffer/longer; treble strings decay much faster
-    const registerScale = Math.max(0.26, Math.min(2.35, Math.pow(2, (60 - midi) / 25)));
-    const velBright = Math.pow(vel, 0.85);
-    // Real piano inharmonicity coefficient B scales upward with pitch
-    const B = 0.00008 + Math.max(0, midi - 36) * 0.0000075;
-
-    switch (this.timbre) {
-      case 'bright-grand':
-        return {
-          inharmonicityB: B * 1.05,
-          attackSec: 0.0035,
-          baseDecaySec: 3.1 * registerScale,
-          hammerLevel: 0.16 * vel,
-          hammerFreq: Math.min(5400, 1200 + midiToFrequency(midi) * 2.8),
-          unisonDetune: 1.4,
-          partials: [
-            { n: 1, amp: 1.0, decayFactor: 1.0 },
-            { n: 2, amp: 0.56 * (0.65 + 0.35 * velBright), decayFactor: 0.72 },
-            { n: 3, amp: 0.32 * velBright, decayFactor: 0.52 },
-            { n: 4, amp: 0.21 * velBright, decayFactor: 0.38 },
-            { n: 5, amp: 0.13 * velBright, decayFactor: 0.28 },
-            { n: 6, amp: 0.08 * velBright, decayFactor: 0.2 },
-            { n: 7, amp: 0.045 * velBright, decayFactor: 0.14 },
-          ],
-        };
-
-      case 'felt-upright':
-        return {
-          inharmonicityB: B * 1.35,
-          attackSec: 0.015, // soft wool felt mute
-          baseDecaySec: 2.35 * registerScale,
-          hammerLevel: 0.19 * vel, // intimate wooden felt thump
-          hammerFreq: Math.min(1100, 320 + midiToFrequency(midi) * 1.2),
-          unisonDetune: 2.3,
-          partials: [
-            { n: 1, amp: 1.0, decayFactor: 1.0 },
-            { n: 2, amp: 0.28 * (0.5 + 0.5 * velBright), decayFactor: 0.58 },
-            { n: 3, amp: 0.09 * velBright, decayFactor: 0.35 },
-            { n: 4, amp: 0.03 * velBright, decayFactor: 0.22 },
-          ],
-        };
-
-      case 'warm-salon':
-        return {
-          inharmonicityB: B * 1.15,
-          attackSec: 0.007,
-          baseDecaySec: 3.4 * registerScale,
-          hammerLevel: 0.11 * vel,
-          hammerFreq: Math.min(2600, 680 + midiToFrequency(midi) * 1.8),
-          unisonDetune: 2.6,
-          partials: [
-            { n: 1, amp: 1.0, decayFactor: 1.0 },
-            { n: 2, amp: 0.44 * (0.6 + 0.4 * velBright), decayFactor: 0.76 },
-            { n: 3, amp: 0.18 * velBright, decayFactor: 0.5 },
-            { n: 4, amp: 0.08 * velBright, decayFactor: 0.32 },
-            { n: 5, amp: 0.035 * velBright, decayFactor: 0.2 },
-          ],
-        };
-
-      case 'electric-rhodes':
-        return {
-          inharmonicityB: 0.00002,
-          attackSec: 0.005,
-          baseDecaySec: 2.9 * registerScale,
-          hammerLevel: 0.08 * vel,
-          hammerFreq: 1800,
-          unisonDetune: 0.8,
-          tremoloHz: 4.4,
-          partials: [
-            { n: 1, amp: 1.0, decayFactor: 1.0 },
-            { n: 2, amp: 0.24 * velBright, decayFactor: 0.65 },
-            { n: 3, amp: 0.14 * velBright, decayFactor: 0.4 },
-            { n: 7, amp: 0.11 * velBright, decayFactor: 0.09 }, // signature Rhodes bell tine ping!
-          ],
-        };
-
-      case 'music-box':
-        return {
-          inharmonicityB: 0.00035,
-          attackSec: 0.002,
-          baseDecaySec: 2.5 * Math.max(0.45, registerScale * 0.85),
-          hammerLevel: 0.06 * vel,
-          hammerFreq: 4200,
-          unisonDetune: 0.5,
-          partials: [
-            { n: 1, amp: 0.92, decayFactor: 1.0 },
-            { n: 2, amp: 0.42, decayFactor: 0.78 },
-            { n: 4, amp: 0.22 * velBright, decayFactor: 0.45 },
-            { n: 6.27, amp: 0.11 * velBright, decayFactor: 0.22 }, // crystalline celesta bell overtone
-          ],
-        };
-
-      case 'concert-grand':
-      default:
-        // Authentic Steinway-style balanced harmonic roll-off (rich warmth + singing clarity, zero buzz)
-        return {
-          inharmonicityB: B,
-          attackSec: 0.0045,
-          baseDecaySec: 3.35 * registerScale,
-          hammerLevel: 0.13 * vel,
-          hammerFreq: Math.min(3800, 820 + midiToFrequency(midi) * 2.2),
-          unisonDetune: 1.65,
-          partials: [
-            { n: 1, amp: 1.0, decayFactor: 1.0 },
-            { n: 2, amp: 0.48 * (0.6 + 0.4 * velBright), decayFactor: 0.74 },
-            { n: 3, amp: 0.24 * velBright, decayFactor: 0.54 },
-            { n: 4, amp: 0.14 * velBright, decayFactor: 0.38 },
-            { n: 5, amp: 0.075 * velBright, decayFactor: 0.26 },
-            { n: 6, amp: 0.04 * velBright, decayFactor: 0.18 },
-          ],
-        };
+  private evictOldestIfNeeded(now: number) {
+    for (const [k, v] of this.activeVoices.entries()) {
+      if (v.scheduledEndTime <= now) {
+        this.activeVoices.delete(k);
+      }
     }
+    if (this.activeVoices.size < MAX_POLYPHONY) return;
+
+    let victim: ActiveVoice | null = null;
+    for (const v of this.activeVoices.values()) {
+      if (!victim || v.startTime < victim.startTime) {
+        victim = v;
+      }
+    }
+    if (victim) {
+      victim.stopAt(0.04, now);
+      this.activeVoices.delete(victim.key);
+    }
+  }
+
+  /**
+   * Schedule a note at an exact Web Audio hardware clock time (`audioStartTime`).
+   * Uses real multi-sampled studio Yamaha C5 / Rhodes / Celesta recordings whenever loaded,
+   * with velocity-tracked hammer lowpass physics & authentic damper release curves.
+   */
+  public playNoteAt(
+    midi: number,
+    velocity = 0.75,
+    audioStartTime?: number,
+    durationSec?: number,
+    voiceKey?: string
+  ): string {
+    const ctx = this.ensureContext();
+    const now = ctx.currentTime;
+    const start = audioStartTime !== undefined ? Math.max(now + 0.002, audioStartTime) : now + 0.002;
+    const vel = Math.max(0.08, Math.min(1, velocity));
+    const key = voiceKey ?? `v-${++this.voiceSeq}-${midi}`;
+
+    // Re-triggering the same explicit voiceKey (same live key or rapid note repeat)
+    const existing = this.activeVoices.get(key);
+    if (existing) {
+      existing.stopAt(0.04, start);
+      this.activeVoices.delete(key);
+    }
+
+    this.evictOldestIfNeeded(now);
+
+    const profile = TIMBRE_PROFILES[this.timbre];
+    const sample = this.findClosestSample(profile.bank, midi);
+    if (sample) {
+      return this.playSampledVoice(ctx, key, midi, vel, start, durationSec, profile, sample);
+    }
+
+    // Ultra-brief fallback only if samples haven't finished decoding yet (first ~50ms on cold boot)
+    void this.preloadBank(profile.bank);
+    return this.playFallbackSynthVoice(ctx, key, midi, vel, start, durationSec, profile);
+  }
+
+  private playSampledVoice(
+    ctx: AudioContext,
+    key: string,
+    midi: number,
+    vel: number,
+    start: number,
+    durationSec: number | undefined,
+    profile: TimbreAcousticProfile,
+    sample: DecodedSample
+  ): string {
+    const source = ctx.createBufferSource();
+    source.buffer = sample.buffer;
+    const semitoneDiff = midi - sample.midi;
+    source.playbackRate.setValueAtTime(Math.pow(2, semitoneDiff / 12), start);
+
+    // Musical dynamic loudness curve + subtle register balance (keeps booming bass controlled & high treble singing)
+    const registerBalance =
+      midi < 42 ? 0.88 : midi > 82 ? 1.08 : 1.0;
+    const peakGain = profile.gainScale * Math.pow(vel, profile.velocityGamma) * registerBalance;
+
+    // Velocity-sensitive wool-hammer acoustic lowpass filter!
+    // Soft touch (pp) -> warm muffled felt tone; forte (ff) -> sparkling steel string harmonics!
+    const voiceFilter = ctx.createBiquadFilter();
+    voiceFilter.type = 'lowpass';
+    voiceFilter.Q.value = 0.55;
+    const velCurve = Math.pow(vel, 1.15);
+    const pitchLift = Math.max(0.75, Math.min(2.2, midiToFrequency(midi) / 340));
+    const attackCutoff = Math.min(
+      20000,
+      Math.max(
+        profile.velFilterMinHz * 0.85,
+        (profile.velFilterMinHz + (profile.velFilterMaxHz - profile.velFilterMinHz) * velCurve) *
+          Math.min(1.45, Math.max(0.85, pitchLift))
+      )
+    );
+    const sustainCutoff = Math.max(480, attackCutoff * profile.sustainDarkenRatio);
+    voiceFilter.frequency.setValueAtTime(attackCutoff, start);
+    voiceFilter.frequency.exponentialRampToValueAtTime(sustainCutoff, start + 1.6);
+
+    // Voice envelope (crisp 1.8ms de-click attack, or plush 15ms felt attack for Nordic Felt!)
+    const voiceGain = ctx.createGain();
+    voiceGain.gain.setValueAtTime(0.0001, start);
+    voiceGain.gain.linearRampToValueAtTime(peakGain, start + profile.attackSec);
+
+    // Subtle pianist-perspective stereo spread (preserves the original stereo microphone imaging!)
+    const panner = ctx.createStereoPanner();
+    const panVal = Math.max(-profile.stereoWidth, Math.min(profile.stereoWidth, ((midi - 60) / 42) * profile.stereoWidth));
+    panner.pan.setValueAtTime(panVal, start);
+
+    // Classic Fender Rhodes Suitcase 73 stereo autopan vibrato (cleanly decoupled from voiceGain envelope!)
+    let lfo: OscillatorNode | null = null;
+    if (profile.tremoloHz && profile.tremoloDepth) {
+      lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.setValueAtTime(profile.tremoloHz, start);
+      lfoGain.gain.setValueAtTime(0.24, start);
+      lfo.connect(lfoGain);
+      lfoGain.connect(panner.pan);
+      lfo.start(start);
+    }
+
+    source.connect(voiceFilter);
+    voiceFilter.connect(voiceGain);
+    voiceGain.connect(panner);
+    if (this.eqLow) {
+      panner.connect(this.eqLow);
+    } else if (this.masterGain) {
+      panner.connect(this.masterGain);
+    }
+
+    // Available playable length of the sample (account for playbackRate & trimmed MP3 silence!)
+    const rate = Math.pow(2, semitoneDiff / 12);
+    const playableSampleSec = Math.max(0.25, (sample.buffer.duration - sample.onsetOffsetSec) / rate);
+    const isUndampedTreble = profile.undampedHighTreble && midi >= 90;
+
+    // Bass strings damp slightly slower than mid-register strings on real pianos
+    const bassReleaseBoost = midi < 48 ? 1.28 : 1.0;
+    const naturalReleaseSec = profile.releaseSec * bassReleaseBoost;
+
+    let stopped = false;
+    let scheduledEndTime = start + playableSampleSec;
+
+    const cleanupNodes = () => {
+      try {
+        source.disconnect();
+        voiceFilter.disconnect();
+        voiceGain.disconnect();
+        panner.disconnect();
+      } catch {}
+      if (this.activeVoices.get(key) === voice) {
+        this.activeVoices.delete(key);
+      }
+    };
+
+    const stopAt = (releaseTime = naturalReleaseSec, fromAudioTime?: number) => {
+      if (stopped) return;
+      stopped = true;
+      const t = Math.max(ctx.currentTime, fromAudioTime ?? ctx.currentTime);
+      const rel = Math.max(0.03, releaseTime);
+      try {
+        voiceGain.gain.cancelScheduledValues(t);
+        voiceGain.gain.setTargetAtTime(0.0001, t, rel * 0.28);
+        const stopT = t + rel + 0.06;
+        try {
+          source.stop(stopT);
+        } catch {}
+        if (lfo) {
+          try {
+            lfo.stop(stopT);
+          } catch {}
+        }
+      } catch {}
+    };
+
+    source.start(start, sample.onsetOffsetSec);
+
+    if (durationSec !== undefined && !isUndampedTreble) {
+      const holdSec = Math.max(0.065, Math.min(playableSampleSec - 0.05, durationSec));
+      const releaseStart = start + holdSec;
+      const releaseEnd = Math.min(start + playableSampleSec, releaseStart + naturalReleaseSec);
+      scheduledEndTime = releaseEnd + 0.04;
+
+      // Hold cleanly until damper drops, then smooth authentic felt damping curve!
+      voiceGain.gain.setValueAtTime(peakGain, releaseStart);
+      voiceGain.gain.exponentialRampToValueAtTime(0.0001, Math.max(releaseStart + 0.04, releaseEnd));
+      source.stop(scheduledEndTime);
+      if (lfo) lfo.stop(scheduledEndTime);
+    } else {
+      // Live held key OR undamped high treble (>= F#6): ring naturally through the entire acoustic sample tail!
+      const tailFadeStart = start + Math.max(0.2, playableSampleSec - 0.25);
+      voiceGain.gain.setValueAtTime(peakGain, tailFadeStart);
+      voiceGain.gain.exponentialRampToValueAtTime(0.0001, start + playableSampleSec);
+      scheduledEndTime = start + playableSampleSec + 0.03;
+      source.stop(scheduledEndTime);
+      if (lfo) lfo.stop(scheduledEndTime);
+    }
+
+    const voice: ActiveVoice = {
+      key,
+      midi,
+      startTime: start,
+      scheduledEndTime,
+      sustained: false,
+      stopAt,
+    };
+    source.onended = cleanupNodes;
+    this.activeVoices.set(key, voice);
+
+    return key;
+  }
+
+  private playFallbackSynthVoice(
+    ctx: AudioContext,
+    key: string,
+    midi: number,
+    vel: number,
+    start: number,
+    durationSec: number | undefined,
+    profile: TimbreAcousticProfile
+  ): string {
+    const f0 = midiToFrequency(midi);
+    const osc = ctx.createOscillator();
+    if (this.fallbackWave) osc.setPeriodicWave(this.fallbackWave);
+    osc.frequency.setValueAtTime(f0, start);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.min(9000, f0 * 6 * (0.4 + 0.6 * vel)), start);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(260, f0 * 2.2), start + 1.2);
+
+    const gain = ctx.createGain();
+    const peak = 0.24 * Math.pow(vel, 1.4);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(peak, start + 0.005);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.eqLow ?? this.masterGain ?? ctx.destination);
+
+    const hold = durationSec ?? 2.4;
+    const end = start + Math.max(0.08, hold) + profile.releaseSec;
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+    osc.start(start);
+    osc.stop(end + 0.03);
+
+    const voice: ActiveVoice = {
+      key,
+      midi,
+      startTime: start,
+      scheduledEndTime: end + 0.03,
+      sustained: false,
+      stopAt: (rel = 0.2, fromTime?: number) => {
+        const t = Math.max(ctx.currentTime, fromTime ?? ctx.currentTime);
+        try {
+          gain.gain.cancelScheduledValues(t);
+          gain.gain.setTargetAtTime(0.0001, t, rel * 0.28);
+          osc.stop(t + rel + 0.04);
+        } catch {}
+      },
+    };
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+      } catch {}
+      if (this.activeVoices.get(key) === voice) this.activeVoices.delete(key);
+    };
+    this.activeVoices.set(key, voice);
+    return key;
   }
 
   public playNote(
@@ -437,163 +1001,7 @@ class PianoAudioEngine {
     durationSec?: number,
     voiceKey?: string
   ): string {
-    const ctx = this.ensureContext();
-    const now = ctx.currentTime;
-    const f0 = midiToFrequency(midi);
-    const vel = Math.max(0.08, Math.min(1, velocity));
-    const key = voiceKey ?? `note-${midi}-${now}-${Math.random().toString(36).slice(2, 6)}`;
-
-    const existing = this.activeVoices.get(key);
-    if (existing) {
-      existing.stopAt(0.045);
-      this.activeVoices.delete(key);
-    }
-
-    // Gentle voice stealing cap for rich polyphony without CPU spikes
-    if (this.activeVoices.size > 40) {
-      const oldestKey = this.activeVoices.keys().next().value;
-      if (oldestKey) {
-        this.activeVoices.get(oldestKey)?.stopAt(0.06);
-        this.activeVoices.delete(oldestKey);
-      }
-    }
-
-    const model = this.getTimbrePartialModel(midi, vel);
-
-    // Stereo pianist-perspective imaging (low bass slightly left, high treble slightly right)
-    const panner = ctx.createStereoPanner();
-    panner.pan.value = Math.max(-0.5, Math.min(0.5, ((midi - 60) / 42) * 0.48));
-
-    const voiceGain = ctx.createGain();
-    const registerVolumeBalance = Math.max(0.58, Math.min(1.18, 62 / Math.max(36, midi)));
-    const masterLevel = 0.24 * Math.pow(vel, 1.32) * registerVolumeBalance;
-    voiceGain.gain.setValueAtTime(1.0, now);
-
-    const oscs: OscillatorNode[] = [];
-
-    // Build authentic pure-sine multi-partial string stack with piano inharmonicity & independent decay!
-    for (const p of model.partials) {
-      const inharmonicFreq = p.n * f0 * Math.sqrt(1 + model.inharmonicityB * p.n * p.n);
-      if (inharmonicFreq > 15200) continue;
-
-      const decaySec = Math.max(0.14, model.baseDecaySec * p.decayFactor);
-
-      // Fundamental (n === 1) gets dual/triple-string unison chorus for genuine acoustic piano body!
-      const stringDetunes =
-        p.n === 1
-          ? [-model.unisonDetune, model.unisonDetune]
-          : [p.detuneCents ?? 0];
-
-      const perStringAmp = (masterLevel * p.amp) / stringDetunes.length;
-
-      for (const detune of stringDetunes) {
-        const osc = ctx.createOscillator();
-        const pGain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(inharmonicFreq, now);
-        osc.detune.setValueAtTime(detune, now);
-
-        pGain.gain.setValueAtTime(0.0001, now);
-        pGain.gain.linearRampToValueAtTime(perStringAmp, now + model.attackSec);
-        // Natural two-stage piano string decay (initial prompt drop + singing aftersound!)
-        pGain.gain.exponentialRampToValueAtTime(
-          Math.max(0.0004, perStringAmp * 0.46),
-          now + Math.min(0.42, decaySec * 0.22)
-        );
-        pGain.gain.exponentialRampToValueAtTime(0.0003, now + decaySec);
-
-        osc.connect(pGain);
-        pGain.connect(voiceGain);
-        osc.start(now);
-        oscs.push(osc);
-      }
-    }
-
-    // Optional Rhodes gentle stereo tremolo LFO
-    let lfo: OscillatorNode | null = null;
-    if (model.tremoloHz) {
-      lfo = ctx.createOscillator();
-      const lfoGain = ctx.createGain();
-      lfo.frequency.value = model.tremoloHz;
-      lfoGain.gain.value = 0.09;
-      lfo.connect(lfoGain);
-      lfoGain.connect(voiceGain.gain);
-      lfo.start(now);
-    }
-
-    // Realistic felt hammer impact transient
-    if (this.hammerBuffer && model.hammerLevel > 0.01) {
-      const hammer = ctx.createBufferSource();
-      hammer.buffer = this.hammerBuffer;
-      const hFilter = ctx.createBiquadFilter();
-      hFilter.type = 'bandpass';
-      hFilter.frequency.value = model.hammerFreq;
-      hFilter.Q.value = 1.4;
-      const hGain = ctx.createGain();
-      hGain.gain.value = model.hammerLevel * 0.65;
-      hammer.connect(hFilter);
-      hFilter.connect(hGain);
-      hGain.connect(voiceGain);
-      hammer.start(now);
-    }
-
-    voiceGain.connect(panner);
-    if (this.bodyLowFilter) {
-      panner.connect(this.bodyLowFilter);
-    } else if (this.masterGain) {
-      panner.connect(this.masterGain);
-    }
-
-    let stopped = false;
-    const stopAt = (releaseTime = 0.22) => {
-      if (stopped) return;
-      stopped = true;
-      const t = ctx.currentTime;
-      try {
-        voiceGain.gain.cancelScheduledValues(t);
-        voiceGain.gain.setValueAtTime(Math.max(0.0001, voiceGain.gain.value), t);
-        voiceGain.gain.exponentialRampToValueAtTime(0.0001, t + releaseTime);
-        oscs.forEach((o) => {
-          try {
-            o.stop(t + releaseTime + 0.03);
-          } catch {
-            // already stopped
-          }
-        });
-        if (lfo) {
-          try {
-            lfo.stop(t + releaseTime + 0.03);
-          } catch {}
-        }
-      } catch {}
-    };
-
-    const voice: ActiveVoice = { midi, stopAt, sustained: false };
-    this.activeVoices.set(key, voice);
-
-    if (durationSec !== undefined) {
-      const holdMs = Math.max(60, durationSec * 1000);
-      window.setTimeout(() => {
-        const current = this.activeVoices.get(key);
-        if (!current) return;
-        if (this.sustainActive) {
-          current.sustained = true;
-        } else {
-          current.stopAt(this.timbre === 'felt-upright' ? 0.34 : 0.25);
-          this.activeVoices.delete(key);
-        }
-      }, holdMs);
-    }
-
-    window.setTimeout(() => {
-      const current = this.activeVoices.get(key);
-      if (current) {
-        current.stopAt(0.08);
-        this.activeVoices.delete(key);
-      }
-    }, (model.baseDecaySec + 0.6) * 1000);
-
-    return key;
+    return this.playNoteAt(midi, velocity, undefined, durationSec, voiceKey);
   }
 
   public releaseNote(voiceKey: string) {
@@ -603,38 +1011,55 @@ class PianoAudioEngine {
       voice.sustained = true;
       return;
     }
-    voice.stopAt(0.22);
+    const profile = TIMBRE_PROFILES[this.timbre];
+    if (profile.undampedHighTreble && voice.midi >= 90) {
+      // Undamped treble strings ring out freely on a real piano!
+      this.activeVoices.delete(voiceKey);
+      return;
+    }
+    voice.stopAt(profile.releaseSec);
     this.activeVoices.delete(voiceKey);
   }
 
   public stopAll() {
+    const now = this.ctx?.currentTime ?? 0;
     for (const voice of this.activeVoices.values()) {
-      voice.stopAt(0.08);
+      voice.stopAt(0.055, now);
     }
     this.activeVoices.clear();
   }
 
-  public playMetronomeClick(accent: 'downbeat' | 'beat' | 'subdivision', volume = 0.55) {
+  public playMetronomeClickAt(
+    accent: 'downbeat' | 'beat' | 'subdivision',
+    volume = 0.55,
+    audioTime?: number
+  ) {
     const ctx = this.ensureContext();
-    const now = ctx.currentTime;
+    const start =
+      audioTime !== undefined ? Math.max(ctx.currentTime + 0.001, audioTime) : ctx.currentTime + 0.001;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
-    const freq = accent === 'downbeat' ? 1320 : accent === 'beat' ? 920 : 660;
-    const amp = (accent === 'downbeat' ? 0.42 : accent === 'beat' ? 0.28 : 0.16) * volume;
+    // Warm wooden metronome tick (Wittner Taktell woodblock resonance)
+    const freq = accent === 'downbeat' ? 1480 : accent === 'beat' ? 1040 : 760;
+    const amp = (accent === 'downbeat' ? 0.36 : accent === 'beat' ? 0.24 : 0.14) * volume;
 
     osc.type = accent === 'downbeat' ? 'triangle' : 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(freq * 0.58, now + 0.04);
+    osc.frequency.setValueAtTime(freq, start);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.52, start + 0.028);
 
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(amp, now + 0.002);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(amp, start + 0.0015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.042);
 
     osc.connect(gain);
     gain.connect(this.masterGain ?? ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.065);
+    osc.start(start);
+    osc.stop(start + 0.05);
+  }
+
+  public playMetronomeClick(accent: 'downbeat' | 'beat' | 'subdivision', volume = 0.55) {
+    this.playMetronomeClickAt(accent, volume);
   }
 }
 

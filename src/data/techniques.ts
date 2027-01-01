@@ -17,10 +17,10 @@ export const TECHNIQUE_CARDS: TechniqueCard[] = [
     proTip: '试试用慢速弹奏《吉诺佩蒂第一号》：在每个长音落键后感受手腕轻轻“呼吸”放松。',
     artwork: './art/technique-hands.jpg',
     accentColor: '#B87D2E',
-    actionLabel: '在《那个夏天》体验柔音控键',
+    actionLabel: '在《吉诺佩蒂第一号》体验柔音控键',
     actionConfig: {
-      scoreId: 'ghibli-one-summers-day',
-      tempoPct: 80,
+      scoreId: 'satie-gymnopedie-1',
+      tempoPct: 85,
     },
   },
   {

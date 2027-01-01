@@ -82,6 +82,7 @@ interface FallingNotesCanvasProps {
   preset: VisualPreset;
   keyboardRange: KeyboardRange;
   currentBeat: number;
+  beatRef?: React.MutableRefObject<number>;
   beatsPerMeasure: number;
   activeMidis: Map<number, { color: string; velocity: number }>;
   showFingerings: boolean;
@@ -94,6 +95,7 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = ({
   preset,
   keyboardRange,
   currentBeat,
+  beatRef,
   beatsPerMeasure,
   activeMidis,
   showFingerings,
@@ -138,11 +140,12 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = ({
     prevActiveRef.current = nextSet;
   }, [activeMidis, layout, height]);
 
-  // Keep fresh state in refs for butter-smooth 60fps animation loop
+  // Keep fresh state in refs for butter-smooth 60fps animation loop (zero React re-renders needed!)
   const stateRef = useRef({
     score,
     preset,
     currentBeat,
+    beatRef,
     beatsPerMeasure,
     activeMidis,
     showFingerings,
@@ -153,6 +156,7 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = ({
     score,
     preset,
     currentBeat,
+    beatRef,
     beatsPerMeasure,
     activeMidis,
     showFingerings,
@@ -169,13 +173,15 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = ({
         const {
           score: sc,
           preset: pr,
-          currentBeat: beat,
+          currentBeat: fallbackBeat,
+          beatRef: liveBeatRef,
           beatsPerMeasure: bpmBar,
           activeMidis: act,
           showFingerings: showF,
           layout: lay,
           height: h,
         } = stateRef.current;
+        const beat = liveBeatRef ? liveBeatRef.current : fallbackBeat;
 
         const dpr = window.devicePixelRatio || 1;
         const w = canvas.clientWidth;

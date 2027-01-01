@@ -51,6 +51,11 @@ export const KEY_SIGNATURES: Record<
   Ab: { fifths: -4, preferFlats: true, alteredLetters: { B: -1, E: -1, A: -1, D: -1 }, label: 'Ab Major', tonicPc: 8 },
   Fm: { fifths: -4, preferFlats: true, alteredLetters: { B: -1, E: -1, A: -1, D: -1 }, label: 'F Minor', tonicPc: 5 },
   Db: { fifths: -5, preferFlats: true, alteredLetters: { B: -1, E: -1, A: -1, D: -1, G: -1 }, label: 'Db Major', tonicPc: 1 },
+  Bbm: { fifths: -5, preferFlats: true, alteredLetters: { B: -1, E: -1, A: -1, D: -1, G: -1 }, label: 'Bb Minor', tonicPc: 10 },
+  Gb: { fifths: -6, preferFlats: true, alteredLetters: { B: -1, E: -1, A: -1, D: -1, G: -1, C: -1 }, label: 'Gb Major', tonicPc: 6 },
+  Ebm: { fifths: -6, preferFlats: true, alteredLetters: { B: -1, E: -1, A: -1, D: -1, G: -1, C: -1 }, label: 'Eb Minor', tonicPc: 3 },
+  B: { fifths: 5, preferFlats: false, alteredLetters: { F: 1, C: 1, G: 1, D: 1, A: 1 }, label: 'B Major', tonicPc: 11 },
+  'G#m': { fifths: 5, preferFlats: false, alteredLetters: { F: 1, C: 1, G: 1, D: 1, A: 1 }, label: 'G# Minor', tonicPc: 8 },
 };
 
 export function getKeySignatureInfo(keySig: string) {

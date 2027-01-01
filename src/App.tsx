@@ -139,10 +139,9 @@ export default function App() {
     deviceNames: [],
   });
 
-  // Sequencer internal refs (avoids React render jitter)
+  // Sequencer internal refs (hardware-clock lookahead + zero React jitter)
   const beatRef = useRef(0);
   const triggeredNoteIdsRef = useRef<Set<string>>(new Set());
-  const lastFrameTimeRef = useRef<number>(0);
   const waitSatisfiedMidisRef = useRef<Set<number>>(new Set());
   const waitTargetClusterBeatRef = useRef<number | null>(null);
   const [waitingNoteIds, setWaitingNoteIds] = useState<Set<string>>(new Set());
@@ -155,6 +154,21 @@ export default function App() {
   const sortedNotes = useMemo(
     () => [...score.notes].sort((a, b) => a.startBeat - b.startBeat || a.midi - b.midi),
     [score.notes]
+  );
+
+  // Fast binary search helper: first index where notes[i].startBeat >= targetBeat
+  const findFirstNoteIndex = useCallback(
+    (targetBeat: number) => {
+      let lo = 0;
+      let hi = sortedNotes.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (sortedNotes[mid].startBeat < targetBeat) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    },
+    [sortedNotes]
   );
 
   // Determine which notes are auto-played vs user-practiced based on HandMode
@@ -251,24 +265,18 @@ export default function App() {
     [sortedNotes, shouldWaitForNote]
   );
 
-  // Trigger a single score note's sound + piano key highlight
+  // Trigger a single score note immediately or at a precise Web Audio hardware timestamp
+  // Note: MIDI CC64 sustain pedal resonance is baked into `note.soundDurationBeats`, eliminating all setTimeout pedal cutoffs!
   const triggerScoreNote = useCallback(
-    (note: ScoreNote, effBpm: number, isGuideAccompaniment = false) => {
+    (note: ScoreNote, effBpm: number, isGuideAccompaniment = false, audioStartTime?: number) => {
       const secPerBeat = 60 / effBpm;
-      const durSec = Math.max(0.14, note.durationBeats * secPerBeat * 0.94);
+      const acousticBeats = note.soundDurationBeats ?? note.durationBeats;
+      const durSec = Math.max(0.08, acousticBeats * secPerBeat * 0.96);
 
-      if (note.pedal === 'down') {
-        pianoEngine.setSustain(true);
-        setSustainActive(true);
-        window.setTimeout(() => {
-          pianoEngine.setSustain(false);
-          setSustainActive(false);
-        }, Math.max(300, Math.min(2600, durSec * 1000)));
-      }
-
-      pianoEngine.playNote(
+      pianoEngine.playNoteAt(
         note.midi,
         (note.velocity ?? 0.74) * (isGuideAccompaniment ? 0.85 : 1),
+        audioStartTime,
         durSec,
         `auto-${note.id}`
       );
@@ -397,87 +405,101 @@ export default function App() {
     setGuideNotes(gMap);
   }, [waitMode, currentBeat, findWaitCluster]);
 
-  // Core 60fps Auto-Play Sequencer Loop
+  // Core Sample-Accurate Web Audio Lookahead Sequencer + Decoupled Low-Overhead Visual Sync
   useEffect(() => {
-    if (!isPlaying || waitMode) return;
+    if (!isPlaying || waitMode || sortedNotes.length === 0) return;
 
-    lastFrameTimeRef.current = performance.now();
+    const ctx = pianoEngine.ensureContext();
+    const effBpm = (score.bpm * tempoPct) / 100;
+    const secPerBeat = 60 / effBpm;
+    const beatsPerSec = effBpm / 60;
+
+    const loopStartBeat = loopRange.enabled ? (loopRange.startMeasure - 1) * beatsPerMeasure : 0;
+    const loopEndBeat = loopRange.enabled
+      ? Math.min(score.totalBeats, loopRange.endMeasure * beatsPerMeasure)
+      : score.totalBeats;
+
+    // Anchor timeline to Web Audio hardware clock (zero rAF jitter!)
+    let beatOrigin = beatRef.current;
+    if (loopRange.enabled && (beatOrigin < loopStartBeat - 0.01 || beatOrigin >= loopEndBeat - 0.01)) {
+      beatOrigin = loopStartBeat;
+      beatRef.current = loopStartBeat;
+    }
+    let audioOrigin = ctx.currentTime + 0.025;
+    let schedIdx = findFirstNoteIndex(Math.max(0, beatOrigin - 0.005));
+
+    // Skip notes already marked triggered before beatOrigin
+    while (schedIdx < sortedNotes.length && triggeredNoteIdsRef.current.has(sortedNotes[schedIdx].id)) {
+      schedIdx++;
+    }
+
+    const LOOKAHEAD_SEC = 0.14; // Schedule 140ms ahead onto hardware audio thread
+    const SCHEDULER_INTERVAL_MS = 25;
+    let stopped = false;
+
+    const scheduleAhead = () => {
+      if (stopped) return;
+      const nowAudio = ctx.currentTime;
+      const horizonAudio = nowAudio + LOOKAHEAD_SEC;
+      const horizonBeat = beatOrigin + (horizonAudio - audioOrigin) * beatsPerSec;
+      const maxSchedBeat = Math.min(horizonBeat, loopEndBeat - 0.0005);
+
+      while (schedIdx < sortedNotes.length && sortedNotes[schedIdx].startBeat <= maxSchedBeat) {
+        const note = sortedNotes[schedIdx];
+        schedIdx++;
+        if (note.startBeat < loopStartBeat - 0.01) continue;
+        if (triggeredNoteIdsRef.current.has(note.id)) continue;
+        triggeredNoteIdsRef.current.add(note.id);
+
+        if (shouldAutoPlayNote(note)) {
+          const noteAudioTime = audioOrigin + (note.startBeat - beatOrigin) * secPerBeat;
+          triggerScoreNote(note, effBpm, false, noteAudioTime);
+        }
+      }
+    };
+
+    // Prime initial audio buffer immediately so Beat 0 attacks cleanly
+    scheduleAhead();
+    const schedTimerId = window.setInterval(scheduleAhead, SCHEDULER_INTERVAL_MS);
+
+    // Visual synchronization loop (locked to hardware audio clock, throttled React updates!)
     let rafId = 0;
+    let lastUiBeatPush = 0;
+    let lastActiveSig = '';
+    let visCursor = findFirstNoteIndex(Math.max(0, beatOrigin - 8));
 
-    const tick = (now: number) => {
-      const dtSec = Math.min(0.1, (now - lastFrameTimeRef.current) / 1000);
-      lastFrameTimeRef.current = now;
+    const visualTick = (nowPerf: number) => {
+      if (stopped) return;
+      const nowAudio = ctx.currentTime;
+      const liveBeat = Math.max(0, beatOrigin + (nowAudio - audioOrigin) * beatsPerSec);
 
-      const effBpm = (score.bpm * tempoPct) / 100;
-      const beatsPerSec = effBpm / 60;
-      const nextBeat = beatRef.current + dtSec * beatsPerSec;
-
-      const loopStartBeat = loopRange.enabled ? (loopRange.startMeasure - 1) * beatsPerMeasure : 0;
-      const loopEndBeat = loopRange.enabled
-        ? Math.min(score.totalBeats, loopRange.endMeasure * beatsPerMeasure)
-        : score.totalBeats;
-
-      // Trigger all notes crossed during this frame
-      for (const note of sortedNotes) {
-        if (note.startBeat > nextBeat) break;
-        if (note.startBeat >= loopStartBeat - 0.01 && !triggeredNoteIdsRef.current.has(note.id)) {
-          triggeredNoteIdsRef.current.add(note.id);
-          if (shouldAutoPlayNote(note)) {
-            triggerScoreNote(note, effBpm, false);
-          }
-        }
-      }
-
-      // Compute currently sounding notes for vivid piano key + sheet music highlights
-      const activeIds = new Set<string>();
-      const activeMap = new Map<number, ActiveNoteVisual>();
-      for (const note of sortedNotes) {
-        const endBeat = note.startBeat + Math.max(0.18, note.durationBeats * 0.92);
-        if (nextBeat >= note.startBeat - 0.02 && nextBeat <= endBeat) {
-          if (shouldAutoPlayNote(note)) {
-            activeIds.add(note.id);
-            activeMap.set(note.midi, {
-              midi: note.midi,
-              source: note.hand === 'right' ? 'auto-rh' : 'auto-lh',
-              velocity: note.velocity ?? 0.74,
-              finger: note.finger,
-              startedAt: now,
-            });
-          } else if (handMode === 'accompany-lh' || handMode === 'accompany-rh') {
-            // Soft guide glow for the hand the user is supposed to play along with
-            activeIds.add(note.id);
-            activeMap.set(note.midi, {
-              midi: note.midi,
-              source: 'guide',
-              velocity: 0.5,
-              finger: note.finger,
-              startedAt: now,
-            });
-          }
-        }
-      }
-      setActiveNoteIds(activeIds);
-      setAutoActiveNotes(activeMap);
-
-      // Handle Loop Boundary or Piece Completion
-      if (nextBeat >= loopEndBeat) {
+      // Handle Loop Boundary or Piece Completion right on audio-clock time
+      if (liveBeat >= loopEndBeat) {
         if (loopRange.enabled) {
+          // Exact sample-accurate loop wraparound
+          const boundaryAudioTime = audioOrigin + (loopEndBeat - beatOrigin) * secPerBeat;
+          beatOrigin = loopStartBeat;
+          audioOrigin = Math.max(nowAudio + 0.01, boundaryAudioTime);
           beatRef.current = loopStartBeat;
           setCurrentBeat(loopStartBeat);
+
           const triggered = new Set<string>();
           for (const n of sortedNotes) {
             if (n.startBeat < loopStartBeat - 0.01) triggered.add(n.id);
           }
           triggeredNoteIdsRef.current = triggered;
+          schedIdx = findFirstNoteIndex(Math.max(0, loopStartBeat - 0.005));
+          visCursor = findFirstNoteIndex(Math.max(0, loopStartBeat - 8));
 
-          // Tempo Pyramid auto-ramp!
           if (loopRange.tempoPyramid) {
             setLoopRange((prev) => ({ ...prev, completedLoops: prev.completedLoops + 1 }));
             setTempoPct((prev) =>
               Math.min(loopRange.pyramidTargetPct, prev + loopRange.pyramidStepPct)
             );
+            return; // Effect cleanly re-anchors with new tempoPct
           }
         } else {
+          stopped = true;
           beatRef.current = score.totalBeats;
           setCurrentBeat(score.totalBeats);
           setIsPlaying(false);
@@ -486,15 +508,75 @@ export default function App() {
           return;
         }
       } else {
-        beatRef.current = nextBeat;
-        setCurrentBeat(nextBeat);
+        beatRef.current = liveBeat;
+        // Throttle SheetMusicView React beat state to ~30fps (FallingNotesCanvas reads beatRef at full 60fps!)
+        if (nowPerf - lastUiBeatPush >= 32) {
+          lastUiBeatPush = nowPerf;
+          setCurrentBeat(liveBeat);
+        }
       }
 
-      rafId = requestAnimationFrame(tick);
+      // Fast sliding-window scan for active visual notes (O(active) instead of O(N)!)
+      const scanBeat = beatRef.current;
+      while (visCursor > 0 && sortedNotes[visCursor - 1].startBeat > scanBeat - 8) {
+        visCursor--;
+      }
+      while (
+        visCursor < sortedNotes.length &&
+        sortedNotes[visCursor].startBeat + Math.max(0.18, sortedNotes[visCursor].durationBeats) < scanBeat - 0.5
+      ) {
+        visCursor++;
+      }
+
+      const activeIds = new Set<string>();
+      const activeMap = new Map<number, ActiveNoteVisual>();
+      let sig = '';
+
+      for (let i = visCursor; i < sortedNotes.length; i++) {
+        const note = sortedNotes[i];
+        if (note.startBeat > scanBeat + 0.02) break;
+        const endBeat = note.startBeat + Math.max(0.14, note.durationBeats * 0.92);
+        if (scanBeat >= note.startBeat - 0.02 && scanBeat <= endBeat) {
+          if (shouldAutoPlayNote(note)) {
+            activeIds.add(note.id);
+            sig += note.id + ',';
+            activeMap.set(note.midi, {
+              midi: note.midi,
+              source: note.hand === 'right' ? 'auto-rh' : 'auto-lh',
+              velocity: note.velocity ?? 0.74,
+              finger: note.finger,
+              startedAt: nowPerf,
+            });
+          } else if (handMode === 'accompany-lh' || handMode === 'accompany-rh') {
+            activeIds.add(note.id);
+            sig += 'g' + note.id + ',';
+            activeMap.set(note.midi, {
+              midi: note.midi,
+              source: 'guide',
+              velocity: 0.5,
+              finger: note.finger,
+              startedAt: nowPerf,
+            });
+          }
+        }
+      }
+
+      // Only trigger React piano/sheet re-render when the active note set actually changes!
+      if (sig !== lastActiveSig) {
+        lastActiveSig = sig;
+        setActiveNoteIds(activeIds);
+        setAutoActiveNotes(activeMap);
+      }
+
+      rafId = requestAnimationFrame(visualTick);
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(visualTick);
+    return () => {
+      stopped = true;
+      window.clearInterval(schedTimerId);
+      cancelAnimationFrame(rafId);
+    };
   }, [
     isPlaying,
     waitMode,
@@ -502,6 +584,7 @@ export default function App() {
     score.totalBeats,
     tempoPct,
     sortedNotes,
+    findFirstNoteIndex,
     loopRange,
     beatsPerMeasure,
     shouldAutoPlayNote,
@@ -509,27 +592,36 @@ export default function App() {
     handMode,
   ]);
 
-  // Independent Smart Subdivision Metronome Timer
+  // Independent Hardware-Clock Lookahead Subdivision Metronome
   useEffect(() => {
     if (!metronome.enabled) return;
-    const subIntervalMs = Math.max(70, (60000 / metronome.bpm) / metronome.subdivision);
+    const ctx = pianoEngine.ensureContext();
+    const subIntervalSec = Math.max(0.07, 60 / metronome.bpm / metronome.subdivision);
+    const totalStepsPerBar = metronome.beatsPerBar * metronome.subdivision;
     let step = 0;
+    let nextClickAudioTime = ctx.currentTime + 0.03;
 
-    const fire = () => {
-      const totalStepsPerBar = metronome.beatsPerBar * metronome.subdivision;
-      const posInBar = step % totalStepsPerBar;
-      const isDownbeat = posInBar === 0;
-      const isMainBeat = posInBar % metronome.subdivision === 0;
-      pianoEngine.playMetronomeClick(
-        isDownbeat ? 'downbeat' : isMainBeat ? 'beat' : 'subdivision',
-        metronome.volume
-      );
-      setMetronomeStep(step);
-      step++;
+    const tickScheduler = () => {
+      const horizon = ctx.currentTime + 0.12;
+      while (nextClickAudioTime < horizon) {
+        const posInBar = step % totalStepsPerBar;
+        const isDownbeat = posInBar === 0;
+        const isMainBeat = posInBar % metronome.subdivision === 0;
+        pianoEngine.playMetronomeClickAt(
+          isDownbeat ? 'downbeat' : isMainBeat ? 'beat' : 'subdivision',
+          metronome.volume,
+          nextClickAudioTime
+        );
+        const uiStep = step;
+        const delayMs = Math.max(0, (nextClickAudioTime - ctx.currentTime) * 1000);
+        window.setTimeout(() => setMetronomeStep(uiStep), delayMs);
+        step++;
+        nextClickAudioTime += subIntervalSec;
+      }
     };
 
-    fire();
-    const id = window.setInterval(fire, subIntervalMs);
+    tickScheduler();
+    const id = window.setInterval(tickScheduler, 25);
     return () => window.clearInterval(id);
   }, [metronome.enabled, metronome.bpm, metronome.beatsPerBar, metronome.subdivision, metronome.volume]);
 
@@ -608,6 +700,11 @@ export default function App() {
     });
     return () => cleanup();
   }, [handleUserNoteOn, handleUserNoteOff]);
+
+  // Preload real stereo Yamaha C5 Grand Piano samples silently on studio launch
+  useEffect(() => {
+    pianoEngine.preloadDefaultBank();
+  }, []);
 
   // Native Electron Desktop integration (sync theme bg, handle Ctrl+O & CLI opened score files)
   useEffect(() => {
@@ -794,6 +891,9 @@ export default function App() {
     if (!isPlaying && beatRef.current >= score.totalBeats - 0.1) {
       handleRestart();
     }
+    if (isPlaying) {
+      pianoEngine.stopAll();
+    }
     setIsPlaying((p) => !p);
   };
 
@@ -920,6 +1020,7 @@ export default function App() {
                 preset={preset}
                 keyboardRange={keyboardRange}
                 currentBeat={currentBeat}
+                beatRef={beatRef}
                 beatsPerMeasure={beatsPerMeasure}
                 activeMidis={fallingActiveColors}
                 showFingerings={storage.beautifier.showFingerings}

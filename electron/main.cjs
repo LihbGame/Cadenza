@@ -234,3 +234,17 @@ ipcMain.handle('cadenza:getAppInfo', () => ({
   platform: process.platform,
   isDesktop: true,
 }));
+
+// ---------- Local Bundled Acoustic Piano Sample Loader (zero file:// fetch CORS issues!) ----------
+ipcMain.handle('cadenza:readSample', (_event, relPath) => {
+  if (typeof relPath !== 'string' || !/^[a-zA-Z0-9_\-\/]+\.(mp3|ogg|wav)$/.test(relPath) || relPath.includes('..')) {
+    return null;
+  }
+  const baseDir = isDev
+    ? path.join(__dirname, '..', 'public', 'samples')
+    : path.join(__dirname, '..', 'dist', 'samples');
+  const fullPath = path.join(baseDir, relPath);
+  if (!fs.existsSync(fullPath)) return null;
+  const buf = fs.readFileSync(fullPath);
+  return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+});
