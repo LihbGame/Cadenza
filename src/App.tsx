@@ -13,7 +13,7 @@ import {
   TechniqueCard,
 } from './types/music';
 import { VISUAL_PRESETS } from './themes/presets';
-import { BUILTIN_SCORES } from './data/scoreLibrary';
+import { BUILTIN_SCORES, isCompiledScore, loadCompiledScoreNotes } from './data/scoreLibrary';
 import { parseDesktopFilePayload } from './data/scoreParsers';
 import { pianoEngine } from './audio/pianoEngine';
 import { connectWebMidi, MidiConnectionState } from './midi/webMidi';
@@ -42,12 +42,36 @@ export default function App() {
     [storage.customScores]
   );
 
-  // Active score & playback state
+  // Active score & lazy-loaded full-length note cache
   const [activeScoreId, setActiveScoreId] = useState<string>(BUILTIN_SCORES[0].id);
-  const score: Score = useMemo(
+  const [loadedNotesMap, setLoadedNotesMap] = useState<Record<string, ScoreNote[]>>({});
+
+  const baseScore: Score = useMemo(
     () => allScores.find((s) => s.id === activeScoreId) ?? BUILTIN_SCORES[0],
     [allScores, activeScoreId]
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isCompiledScore(baseScore.id) || loadedNotesMap[baseScore.id]) return;
+    void loadCompiledScoreNotes(baseScore.id).then((notes) => {
+      if (cancelled) return;
+      setLoadedNotesMap((prev) => ({ ...prev, [baseScore.id]: notes }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [baseScore.id, loadedNotesMap]);
+
+  const score: Score = useMemo(() => {
+    if (isCompiledScore(baseScore.id)) {
+      return {
+        ...baseScore,
+        notes: loadedNotesMap[baseScore.id] ?? [],
+      };
+    }
+    return baseScore;
+  }, [baseScore, loadedNotesMap]);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [waitMode, setWaitMode] = useState(false);

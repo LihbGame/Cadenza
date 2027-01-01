@@ -42,7 +42,6 @@ type GenreGroupId =
   | 'Ghibli'
   | 'Anime'
   | 'Cinematic'
-  | 'Chinese'
   | 'Jazz'
   | 'ClassicalGroup'
   | 'Etude';
@@ -51,12 +50,11 @@ const GENRE_FILTERS: Array<{ id: GenreGroupId; label: string; match: (cat: Score
   { id: 'All', label: '全部风格', match: () => true },
   { id: 'Ghibli', label: '宫崎骏·久石让', match: (c) => c === 'Ghibli' },
   { id: 'Anime', label: '二次元·动漫', match: (c) => c === 'Anime' },
-  { id: 'Cinematic', label: '电影·流行', match: (c) => c === 'Cinematic' },
-  { id: 'Chinese', label: '中国风', match: (c) => c === 'Chinese' },
-  { id: 'Jazz', label: '深夜爵士', match: (c) => c === 'Jazz' },
+  { id: 'Cinematic', label: '电影·新古典', match: (c) => c === 'Cinematic' },
+  { id: 'Jazz', label: '爵士大师', match: (c) => c === 'Jazz' },
   {
     id: 'ClassicalGroup',
-    label: '古典·浪漫·印象',
+    label: '古典·浪漫原典',
     match: (c) => c === 'Baroque' || c === 'Classical' || c === 'Romantic' || c === 'Impressionist',
   },
   { id: 'Etude', label: '练指法', match: (c) => c === 'Etude' },
@@ -640,7 +638,7 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
 
                             {/* Composer & Musical Meta Row */}
                             <div
-                              className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]"
+                              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]"
                               style={{ color: preset.textMuted }}
                             >
                               <span className="font-medium" style={{ color: preset.textSecondary }}>
@@ -649,6 +647,9 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                               <span>·</span>
                               <span className="font-mono">
                                 {score.keySignature} 调 · {score.timeSignature[0]}/{score.timeSignature[1]} · {score.bpm} BPM
+                                {score.durationSec
+                                  ? ` · ${Math.floor(score.durationSec / 60)}:${String(score.durationSec % 60).padStart(2, '0')}`
+                                  : ''}
                               </span>
                             </div>
 

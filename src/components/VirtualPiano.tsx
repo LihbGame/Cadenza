@@ -132,9 +132,9 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
           borderTop: '1px solid rgba(255,255,255,0.08)',
         }}
       >
-        {/* Left: Live Chord / Interval Detection */}
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex items-center gap-1.5">
+        {/* Left: Live Chord / Interval Detection (fixed max width so it never pushes center title) */}
+        <div className="flex items-center gap-2.5 min-w-0 max-w-[36%]">
+          <div className="flex items-center gap-1.5 shrink-0">
             <span
               className="h-2 w-2 rounded-full transition-all"
               style={{
@@ -153,9 +153,9 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
           )}
         </div>
 
-        {/* Center subtle gold maker inlay */}
+        {/* Center subtle gold maker inlay — strictly pinned to geometric center (ZERO movement!) */}
         <div
-          className="pointer-events-none hidden md:block text-[10px] tracking-[0.38em] uppercase opacity-55"
+          className="pointer-events-none hidden md:block absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[10px] tracking-[0.38em] uppercase opacity-55"
           style={{ fontFamily: preset.titleFont, color: '#E8CFA0' }}
         >
           CADENZA · ATELIER

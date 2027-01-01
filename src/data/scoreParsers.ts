@@ -262,7 +262,6 @@ export function parseMidiBuffer(buffer: ArrayBuffer, title = 'Imported MIDI'): S
         velocity: Math.max(0.35, Math.min(0.95, rn.velocity)),
       };
     })
-    .filter((n) => n.startBeat < 256)
     .sort((a, b) => a.startBeat - b.startBeat || a.midi - b.midi);
 
   const beatsPerBar = timeSignature[0] * (4 / timeSignature[1]);

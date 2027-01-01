@@ -22,8 +22,8 @@ import {
   Sparkles,
   Timer,
   TrendingUp,
-  Volume2,
 } from 'lucide-react';
+import { TimbreSelector } from './TimbreSelector';
 
 interface TransportDockProps {
   score: Score;
@@ -57,12 +57,6 @@ const HAND_MODE_OPTIONS: Array<{ value: HandMode; label: string; desc: string }>
   { value: 'left', label: '仅左手', desc: '只弹奏左手伴奏声部' },
   { value: 'accompany-lh', label: '伴奏练右', desc: '软件自动弹左手，你弹右手！' },
   { value: 'accompany-rh', label: '伴奏练左', desc: '软件自动弹右手，你弹左手！' },
-];
-
-const TIMBRE_OPTIONS: Array<{ value: PianoTimbre; label: string }> = [
-  { value: 'concert-grand', label: '音乐会三角' },
-  { value: 'felt-upright', label: '毛毡立式' },
-  { value: 'celesta-rhodes', label: '星夜电钢' },
 ];
 
 export const TransportDock: React.FC<TransportDockProps> = ({
@@ -389,35 +383,10 @@ export const TransportDock: React.FC<TransportDockProps> = ({
         </div>
       </div>
 
-      {/* Right: Timbre, Metronome, Key Hints & Stage Layout */}
+      {/* Right: Timbre Studio, Metronome, Key Hints & Stage Layout */}
       <div className="flex items-center gap-1.5">
-        {/* Timbre Selector */}
-        <div
-          className="hidden sm:flex items-center gap-1 rounded-full px-2 py-1"
-          style={{
-            backgroundColor: preset.surfaceElevated,
-            border: `1px solid ${preset.surfaceBorder}`,
-          }}
-          title="切换钢琴音色"
-        >
-          <Volume2 className="h-3.5 w-3.5 ml-1" style={{ color: preset.accent }} />
-          <select
-            value={timbre}
-            onChange={(e) => onChangeTimbre(e.target.value as PianoTimbre)}
-            className="bg-transparent text-xs font-medium outline-none cursor-pointer pr-1"
-            style={{ color: preset.textPrimary }}
-          >
-            {TIMBRE_OPTIONS.map((t) => (
-              <option
-                key={t.value}
-                value={t.value}
-                style={{ backgroundColor: preset.paperBg, color: preset.textPrimary }}
-              >
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        {/* Rich 6-Timbre Studio Selector */}
+        <TimbreSelector preset={preset} timbre={timbre} onChangeTimbre={onChangeTimbre} />
 
         {/* Metronome Quick Toggle */}
         <button

@@ -50,6 +50,8 @@ export interface Score {
   tags: string[];
   notes: ScoreNote[];
   totalBeats: number;
+  noteCount?: number;
+  durationSec?: number;
   isCustom?: boolean;
   createdAt?: number;
 }
@@ -73,7 +75,13 @@ export interface BeautifierSettings {
   showPaperTexture: boolean;
 }
 
-export type PianoTimbre = 'concert-grand' | 'felt-upright' | 'celesta-rhodes';
+export type PianoTimbre =
+  | 'concert-grand'
+  | 'bright-grand'
+  | 'felt-upright'
+  | 'warm-salon'
+  | 'electric-rhodes'
+  | 'music-box';
 
 export type KeyboardRange = '37' | '61' | '88';
 
