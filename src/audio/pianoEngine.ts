@@ -1,5 +1,6 @@
-import { PianoTimbre } from '../types/music';
+import { HandMode, PianoTimbre, ScoreNote } from '../types/music';
 import { midiToFrequency } from '../utils/musicTheory';
+import { PIANO_WORKLET_SOURCE } from './pianoWorkletSource';
 
 export interface TimbreMetadata {
   id: PianoTimbre;
@@ -329,7 +330,41 @@ const TIMBRE_PROFILES: Record<PianoTimbre, TimbreAcousticProfile> = {
   },
 };
 
-const MAX_POLYPHONY = 64;
+const MAX_POLYPHONY = 44;
+const MAX_VOICES_PER_PITCH = 2;
+
+const HAND_MODE_TO_INT: Record<HandMode, number> = {
+  both: 0,
+  right: 1,
+  left: 2,
+  'accompany-lh': 3,
+  'accompany-rh': 4,
+};
+
+export interface WorkletSequenceStartOptions {
+  startBeat: number;
+  effBpm: number;
+  handMode: HandMode;
+  loopEnabled: boolean;
+  loopStart: number;
+  loopEnd: number;
+  tempoPyramid: boolean;
+}
+
+export interface WorkletSequenceUpdateOptions {
+  effBpm?: number;
+  handMode?: HandMode;
+  loopEnabled?: boolean;
+  loopStart?: number;
+  loopEnd?: number;
+  tempoPyramid?: boolean;
+  seekBeat?: number;
+}
+
+export interface WorkletCallbacks {
+  onLoopWrapped?: (info: { beat: number; tempoPyramid: boolean }) => void;
+  onSeqEnded?: (beat: number) => void;
+}
 
 /**
  * Studio-Grade Real-Sample Acoustic Piano Engine (Standard A4 = 440Hz):
@@ -369,12 +404,30 @@ class PianoAudioEngine {
   private reverbMix = 0.24;
   private voiceSeq = 0;
 
+  // Dedicated real-time AudioWorklet state (runs off main thread on OS AudioRenderThread!)
+  private workletNode: AudioWorkletNode | null = null;
+  private workletReady = false;
+  private workletInitPromise: Promise<boolean> | null = null;
+  private uploadedWorkletSamples = new Set<string>();
+  private workletSeqPlaying = false;
+  private workletClockBeat = 0;
+  private workletClockAudioTime = 0;
+  private workletClockBpm = 100;
+  private workletLoopEnabled = false;
+  private workletLoopStart = 0;
+  private workletLoopEnd = 16;
+  private workletTotalBeats = 16;
+  private pendingSeqPayload: { notes: ScoreNote[]; totalBeats: number } | null = null;
+  private workletCallbacks: WorkletCallbacks = {};
+
   public ensureContext(): AudioContext {
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      this.ctx = new AudioCtx({ latencyHint: 'interactive' });
+      // 25ms audio render quantum headroom prevents Windows WASAPI dropouts under UI/GPU spikes
+      // while remaining imperceptible to live fingers (authentic grand hammer flight is ~20–35ms).
+      this.ctx = new AudioCtx({ latencyHint: 0.025 });
 
       // 3-band concert acoustic soundboard mastering EQ
       this.eqLow = this.ctx.createBiquadFilter();
@@ -442,6 +495,7 @@ class PianoAudioEngine {
       this.fallbackWave = this.ctx.createPeriodicWave(real, imag, { disableNormalization: false });
 
       this.applyTimbreEQ();
+      void this.initAudioWorklet();
       void this.preloadBank('piano');
     }
 
@@ -449,6 +503,221 @@ class PianoAudioEngine {
       void this.ctx.resume();
     }
     return this.ctx;
+  }
+
+  public isWorkletActive(): boolean {
+    return this.workletReady && this.workletNode !== null;
+  }
+
+  public getAudioEngineMode(): 'worklet' | 'webaudio' {
+    return this.isWorkletActive() ? 'worklet' : 'webaudio';
+  }
+
+  public setWorkletCallbacks(cbs: WorkletCallbacks) {
+    this.workletCallbacks = cbs;
+  }
+
+  private initAudioWorklet(): Promise<boolean> {
+    if (this.workletReady && this.workletNode) return Promise.resolve(true);
+    if (this.workletInitPromise) return this.workletInitPromise;
+    const ctx = this.ctx;
+    if (!ctx || !ctx.audioWorklet) return Promise.resolve(false);
+
+    this.workletInitPromise = (async () => {
+      let blobUrl = '';
+      try {
+        const blob = new Blob([PIANO_WORKLET_SOURCE], { type: 'application/javascript' });
+        blobUrl = URL.createObjectURL(blob);
+        await ctx.audioWorklet.addModule(blobUrl);
+        URL.revokeObjectURL(blobUrl);
+        blobUrl = '';
+
+        const node = new AudioWorkletNode(ctx, 'cadenza-piano-worklet', {
+          numberOfInputs: 0,
+          numberOfOutputs: 1,
+          outputChannelCount: [2],
+        });
+
+        // Route worklet directly into the concert mastering chain (3-band EQ -> hall reverb -> compressor -> master -> analyser)
+        if (this.eqLow) {
+          node.connect(this.eqLow);
+        } else if (this.masterGain) {
+          node.connect(this.masterGain);
+        } else {
+          node.connect(ctx.destination);
+        }
+
+        node.port.onmessage = (e: MessageEvent) => {
+          const msg = e.data;
+          if (!msg || !msg.type) return;
+          if (msg.type === 'clock') {
+            this.workletClockBeat = msg.beat;
+            this.workletClockAudioTime = msg.audioTime;
+            if (msg.bpm) this.workletClockBpm = msg.bpm;
+            if (msg.playing !== undefined) this.workletSeqPlaying = Boolean(msg.playing);
+          } else if (msg.type === 'loopWrapped') {
+            this.workletClockBeat = msg.beat;
+            this.workletClockAudioTime = msg.audioTime;
+            if (msg.bpm) this.workletClockBpm = msg.bpm;
+            this.workletCallbacks.onLoopWrapped?.({
+              beat: msg.beat,
+              tempoPyramid: Boolean(msg.tempoPyramid),
+            });
+          } else if (msg.type === 'seqEnded') {
+            this.workletClockBeat = msg.beat;
+            this.workletClockAudioTime = msg.audioTime;
+            this.workletSeqPlaying = false;
+            this.workletCallbacks.onSeqEnded?.(msg.beat);
+          }
+        };
+
+        this.workletNode = node;
+        this.workletReady = true;
+
+        // Sync initial timbre, sustain, all already-decoded samples, and pending score sequence
+        node.port.postMessage({ type: 'setTimbre', timbre: this.timbre });
+        node.port.postMessage({ type: 'setSustain', active: this.sustainActive });
+        (['piano', 'rhodes', 'celesta'] as SampleBankId[]).forEach((bank) => {
+          this.decodedBanks[bank].forEach((sample) => {
+            this.uploadSampleToWorklet(bank, sample);
+          });
+        });
+        if (this.pendingSeqPayload) {
+          this.loadWorkletSequence(this.pendingSeqPayload.notes, this.pendingSeqPayload.totalBeats);
+        }
+        return true;
+      } catch (err) {
+        if (blobUrl) URL.revokeObjectURL(blobUrl);
+        console.warn('AudioWorklet unavailable, using Web Audio fallback:', err);
+        this.workletReady = false;
+        return false;
+      }
+    })();
+
+    return this.workletInitPromise;
+  }
+
+  private uploadSampleToWorklet(bank: SampleBankId, sample: DecodedSample) {
+    if (!this.workletReady || !this.workletNode) return;
+    const key = `${bank}:${sample.midi}`;
+    if (this.uploadedWorkletSamples.has(key)) return;
+    this.uploadedWorkletSamples.add(key);
+
+    const chL = sample.buffer.getChannelData(0).slice();
+    const chR =
+      sample.buffer.numberOfChannels > 1
+        ? sample.buffer.getChannelData(1).slice()
+        : chL.slice();
+    this.workletNode.port.postMessage(
+      {
+        type: 'addSample',
+        bank,
+        midi: sample.midi,
+        chL,
+        chR,
+        onsetOffsetSec: sample.onsetOffsetSec,
+        sampleRate: sample.buffer.sampleRate,
+      },
+      [chL.buffer, chR.buffer]
+    );
+  }
+
+  public loadWorkletSequence(notes: ScoreNote[], totalBeats: number) {
+    this.pendingSeqPayload = { notes, totalBeats };
+    this.workletTotalBeats = totalBeats;
+    if (!this.workletReady || !this.workletNode) return;
+
+    const count = notes.length;
+    const startBeats = new Float32Array(count);
+    const midis = new Uint8Array(count);
+    const vels = new Float32Array(count);
+    const acousticBeats = new Float32Array(count);
+    const hands = new Uint8Array(count);
+
+    for (let i = 0; i < count; i++) {
+      const n = notes[i];
+      startBeats[i] = n.startBeat;
+      midis[i] = n.midi;
+      vels[i] = n.velocity ?? 0.74;
+      acousticBeats[i] = n.soundDurationBeats ?? n.durationBeats;
+      hands[i] = n.hand === 'left' ? 1 : 0;
+    }
+
+    this.workletNode.port.postMessage(
+      {
+        type: 'loadSequence',
+        startBeats,
+        midis,
+        vels,
+        acousticBeats,
+        hands,
+        totalBeats,
+      },
+      [startBeats.buffer, midis.buffer, vels.buffer, acousticBeats.buffer, hands.buffer]
+    );
+  }
+
+  public startWorkletSequence(opts: WorkletSequenceStartOptions) {
+    const ctx = this.ensureContext();
+    this.workletClockBeat = opts.startBeat;
+    this.workletClockAudioTime = ctx.currentTime;
+    this.workletClockBpm = opts.effBpm;
+    this.workletLoopEnabled = opts.loopEnabled;
+    this.workletLoopStart = opts.loopStart;
+    this.workletLoopEnd = opts.loopEnd;
+    this.workletSeqPlaying = true;
+
+    this.workletNode?.port.postMessage({
+      type: 'startSequence',
+      startBeat: opts.startBeat,
+      effBpm: opts.effBpm,
+      handMode: HAND_MODE_TO_INT[opts.handMode] ?? 0,
+      loopEnabled: opts.loopEnabled,
+      loopStart: opts.loopStart,
+      loopEnd: opts.loopEnd,
+      tempoPyramid: opts.tempoPyramid,
+    });
+  }
+
+  public updateWorkletSequenceParams(opts: WorkletSequenceUpdateOptions) {
+    if (!this.workletReady || !this.workletNode) return;
+    if (opts.effBpm !== undefined) this.workletClockBpm = opts.effBpm;
+    if (opts.loopEnabled !== undefined) this.workletLoopEnabled = opts.loopEnabled;
+    if (opts.loopStart !== undefined) this.workletLoopStart = opts.loopStart;
+    if (opts.loopEnd !== undefined) this.workletLoopEnd = opts.loopEnd;
+    if (opts.seekBeat !== undefined && this.ctx) {
+      this.workletClockBeat = opts.seekBeat;
+      this.workletClockAudioTime = this.ctx.currentTime;
+    }
+
+    this.workletNode.port.postMessage({
+      type: 'updateSequenceParams',
+      effBpm: opts.effBpm,
+      handMode: opts.handMode !== undefined ? HAND_MODE_TO_INT[opts.handMode] : undefined,
+      loopEnabled: opts.loopEnabled,
+      loopStart: opts.loopStart,
+      loopEnd: opts.loopEnd,
+      tempoPyramid: opts.tempoPyramid,
+      seekBeat: opts.seekBeat,
+    });
+  }
+
+  public stopWorkletSequence(stopVoices = true) {
+    this.workletSeqPlaying = false;
+    this.workletNode?.port.postMessage({ type: 'stopSequence', stopVoices });
+  }
+
+  public getWorkletPlaybackBeat(): number {
+    if (!this.ctx || !this.workletSeqPlaying) return this.workletClockBeat;
+    const elapsedSec = Math.max(0, Math.min(0.25, this.ctx.currentTime - this.workletClockAudioTime));
+    let beat = this.workletClockBeat + elapsedSec * (this.workletClockBpm / 60);
+    if (this.workletLoopEnabled && this.workletLoopEnd > this.workletLoopStart && beat >= this.workletLoopEnd) {
+      const span = this.workletLoopEnd - this.workletLoopStart;
+      beat = this.workletLoopStart + ((beat - this.workletLoopStart) % span);
+    } else if (beat > this.workletTotalBeats) {
+      beat = this.workletTotalBeats;
+    }
+    return beat;
   }
 
   // Call early on app mount so all 30 Yamaha C5 Grand samples decode silently before the user even presses Play!
@@ -544,7 +813,9 @@ class PianoAudioEngine {
             try {
               const decoded = await ctx.decodeAudioData(ab);
               const onsetOffsetSec = this.detectOnsetOffsetSec(decoded);
-              targetMap.set(spec.midi, { midi: spec.midi, buffer: decoded, onsetOffsetSec });
+              const entry: DecodedSample = { midi: spec.midi, buffer: decoded, onsetOffsetSec };
+              targetMap.set(spec.midi, entry);
+              this.uploadSampleToWorklet(bank, entry);
             } catch (err) {
               console.warn('decodeAudioData failed for', spec.file, err);
             }
@@ -640,6 +911,9 @@ class PianoAudioEngine {
   public setTimbre(timbre: PianoTimbre) {
     this.timbre = timbre;
     this.applyTimbreEQ();
+    if (this.workletReady && this.workletNode) {
+      this.workletNode.port.postMessage({ type: 'setTimbre', timbre });
+    }
     const bank = TIMBRE_PROFILES[timbre].bank;
     if (this.ctx) {
       void this.preloadBank(bank);
@@ -676,6 +950,9 @@ class PianoAudioEngine {
 
   public setSustain(active: boolean) {
     this.sustainActive = active;
+    if (this.workletReady && this.workletNode) {
+      this.workletNode.port.postMessage({ type: 'setSustain', active });
+    }
     // Authentic piano sympathetic open-string resonance bloom when damper pedal lifts all dampers!
     if (this.ctx && this.wetGain) {
       const targetWet = Math.min(0.75, this.reverbMix + (active ? 0.07 : 0));
@@ -763,11 +1040,45 @@ class PianoAudioEngine {
     const vel = Math.max(0.08, Math.min(1, velocity));
     const key = voiceKey ?? `v-${++this.voiceSeq}-${midi}`;
 
+    // Fast path: dispatch directly to real-time AudioWorklet thread (ZERO AudioNode creation / GC!)
+    if (this.workletReady && this.workletNode) {
+      const profile = TIMBRE_PROFILES[this.timbre];
+      if (this.decodedBanks[profile.bank].size === 0) {
+        void this.preloadBank(profile.bank);
+      }
+      this.workletNode.port.postMessage({
+        type: 'noteOn',
+        midi,
+        velocity: vel,
+        audioStartTime: audioStartTime !== undefined ? start : undefined,
+        durationSec,
+        voiceKey: key,
+      });
+      return key;
+    }
+
     // Re-triggering the same explicit voiceKey (same live key or rapid note repeat)
     const existing = this.activeVoices.get(key);
     if (existing) {
       existing.stopAt(0.04, start);
       this.activeVoices.delete(key);
+    }
+
+    // Authentic piano damper rule: rapid re-strikes on the SAME MIDI pitch damp earlier duplicate voices
+    // (prevents 6–10 overlapping copies of repeated notes in trills / La Campanella from exploding DSP load!)
+    let samePitchCount = 0;
+    let oldestSamePitch: ActiveVoice | null = null;
+    for (const v of this.activeVoices.values()) {
+      if (v.midi === midi && v.scheduledEndTime > now) {
+        samePitchCount++;
+        if (!oldestSamePitch || v.startTime < oldestSamePitch.startTime) {
+          oldestSamePitch = v;
+        }
+      }
+    }
+    if (samePitchCount >= MAX_VOICES_PER_PITCH && oldestSamePitch) {
+      oldestSamePitch.stopAt(0.035, start);
+      this.activeVoices.delete(oldestSamePitch.key);
     }
 
     this.evictOldestIfNeeded(now);
@@ -880,9 +1191,25 @@ class PianoAudioEngine {
     const stopAt = (releaseTime = naturalReleaseSec, fromAudioTime?: number) => {
       if (stopped) return;
       stopped = true;
-      const t = Math.max(ctx.currentTime, fromAudioTime ?? ctx.currentTime);
-      const rel = Math.max(0.03, releaseTime);
+      const nowTime = ctx.currentTime;
+      const t = Math.max(nowTime, fromAudioTime ?? nowTime);
       try {
+        // If this voice was scheduled in the lookahead future and hasn't sounded yet, cancel it immediately!
+        if (start > t + 0.002) {
+          voiceGain.gain.cancelScheduledValues(nowTime);
+          voiceGain.gain.setValueAtTime(0.0001, nowTime);
+          try {
+            source.stop(start);
+          } catch {}
+          if (lfo) {
+            try {
+              lfo.stop(start);
+            } catch {}
+          }
+          cleanupNodes();
+          return;
+        }
+        const rel = Math.max(0.03, releaseTime);
         voiceGain.gain.cancelScheduledValues(t);
         voiceGain.gain.setTargetAtTime(0.0001, t, rel * 0.28);
         const stopT = t + rel + 0.06;
@@ -975,8 +1302,15 @@ class PianoAudioEngine {
       scheduledEndTime: end + 0.03,
       sustained: false,
       stopAt: (rel = 0.2, fromTime?: number) => {
-        const t = Math.max(ctx.currentTime, fromTime ?? ctx.currentTime);
+        const nowTime = ctx.currentTime;
+        const t = Math.max(nowTime, fromTime ?? nowTime);
         try {
+          if (start > t + 0.002) {
+            gain.gain.cancelScheduledValues(nowTime);
+            gain.gain.setValueAtTime(0.0001, nowTime);
+            osc.stop(start);
+            return;
+          }
           gain.gain.cancelScheduledValues(t);
           gain.gain.setTargetAtTime(0.0001, t, rel * 0.28);
           osc.stop(t + rel + 0.04);
@@ -1005,6 +1339,9 @@ class PianoAudioEngine {
   }
 
   public releaseNote(voiceKey: string) {
+    if (this.workletReady && this.workletNode) {
+      this.workletNode.port.postMessage({ type: 'noteOff', voiceKey });
+    }
     const voice = this.activeVoices.get(voiceKey);
     if (!voice) return;
     if (this.sustainActive) {
@@ -1022,6 +1359,11 @@ class PianoAudioEngine {
   }
 
   public stopAll() {
+    if (this.workletReady && this.workletNode) {
+      this.workletSeqPlaying = false;
+      this.workletNode.port.postMessage({ type: 'stopSequence', stopVoices: true });
+      this.workletNode.port.postMessage({ type: 'stopAll' });
+    }
     const now = this.ctx?.currentTime ?? 0;
     for (const voice of this.activeVoices.values()) {
       voice.stopAt(0.055, now);
@@ -1035,6 +1377,15 @@ class PianoAudioEngine {
     audioTime?: number
   ) {
     const ctx = this.ensureContext();
+    if (this.workletReady && this.workletNode) {
+      this.workletNode.port.postMessage({
+        type: 'metronomeClick',
+        accent,
+        volume,
+        audioTime,
+      });
+      return;
+    }
     const start =
       audioTime !== undefined ? Math.max(ctx.currentTime + 0.001, audioTime) : ctx.currentTime + 0.001;
     const osc = ctx.createOscillator();

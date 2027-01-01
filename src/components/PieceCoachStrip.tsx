@@ -12,7 +12,7 @@ interface PieceCoachStripProps {
   onOpenTechniques: () => void;
 }
 
-export const PieceCoachStrip: React.FC<PieceCoachStripProps> = ({
+export const PieceCoachStrip: React.FC<PieceCoachStripProps> = React.memo(({
   score,
   preset,
   waitMode,
@@ -136,4 +136,4 @@ export const PieceCoachStrip: React.FC<PieceCoachStripProps> = ({
       </div>
     </div>
   );
-};
+});

@@ -542,6 +542,8 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                             boxShadow: isActive
                               ? `0 0 0 3px ${preset.accentSoft}`
                               : '0 6px 20px -10px rgba(0,0,0,0.12)',
+                            contentVisibility: 'auto',
+                            containIntrinsicSize: '0 228px',
                           }}
                         >
                           {/* Dedicated Non-Shrinking Artwork Header Strip */}
@@ -549,6 +551,8 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                             <img
                               src={score.coverArt || './art/hero-atelier.jpg'}
                               alt={score.title}
+                              loading="lazy"
+                              decoding="async"
                               className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                             />
                             <div
@@ -562,12 +566,12 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                             {/* Clean Top-Left Category + Grade Badges */}
                             <div className="absolute top-2.5 left-3 flex items-center gap-1.5">
                               <span
-                                className="rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-white shadow-sm backdrop-blur-md"
-                                style={{ backgroundColor: `${catBadge.color}E0` }}
+                                className="rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-white shadow-sm"
+                                style={{ backgroundColor: `${catBadge.color}EE` }}
                               >
                                 {catBadge.label}
                               </span>
-                              <span className="rounded-full bg-black/50 px-2 py-0.5 text-[10.5px] font-medium text-white/95 backdrop-blur-md">
+                              <span className="rounded-full bg-black/62 px-2 py-0.5 text-[10.5px] font-medium text-white/95">
                                 {score.grade}
                               </span>
                             </div>
@@ -577,7 +581,7 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                               <button
                                 type="button"
                                 onClick={(e) => void handleExportJson(score, e)}
-                                className="flex h-7 w-7 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur-md transition hover:bg-black/70 cursor-pointer"
+                                className="flex h-7 w-7 items-center justify-center rounded-full bg-black/58 text-white/90 transition hover:bg-black/80 cursor-pointer"
                                 title="导出乐谱 JSON"
                               >
                                 <Download className="h-3.5 w-3.5" />
@@ -588,7 +592,7 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                                   e.stopPropagation();
                                   onToggleFavorite(score.id);
                                 }}
-                                className="flex h-7 w-7 items-center justify-center rounded-full bg-black/45 backdrop-blur-md transition hover:bg-black/70 cursor-pointer"
+                                className="flex h-7 w-7 items-center justify-center rounded-full bg-black/58 transition hover:bg-black/80 cursor-pointer"
                                 style={{ color: isFav ? '#FF6B8B' : '#FFFFFF' }}
                                 title={isFav ? '取消收藏' : '收藏'}
                               >
@@ -601,7 +605,7 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                                     e.stopPropagation();
                                     onDeleteCustomScore(score.id);
                                   }}
-                                  className="flex h-7 w-7 items-center justify-center rounded-full bg-black/45 text-rose-300 backdrop-blur-md transition hover:bg-rose-600 hover:text-white cursor-pointer"
+                                  className="flex h-7 w-7 items-center justify-center rounded-full bg-black/58 text-rose-300 transition hover:bg-rose-600 hover:text-white cursor-pointer"
                                   title="删除自定义乐谱"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />

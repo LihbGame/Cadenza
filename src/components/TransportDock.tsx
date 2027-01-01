@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   HandMode,
   LoopRange,
@@ -31,6 +31,7 @@ interface TransportDockProps {
   isPlaying: boolean;
   waitMode: boolean;
   currentBeat: number;
+  beatRef?: React.MutableRefObject<number>;
   tempoPct: number;
   handMode: HandMode;
   timbre: PianoTimbre;
@@ -59,12 +60,13 @@ const HAND_MODE_OPTIONS: Array<{ value: HandMode; label: string; desc: string }>
   { value: 'accompany-rh', label: '伴奏练左', desc: '软件自动弹右手，你弹左手！' },
 ];
 
-export const TransportDock: React.FC<TransportDockProps> = ({
+export const TransportDock: React.FC<TransportDockProps> = React.memo(({
   score,
   preset,
   isPlaying,
   waitMode,
   currentBeat,
+  beatRef,
   tempoPct,
   handMode,
   timbre,
@@ -85,17 +87,41 @@ export const TransportDock: React.FC<TransportDockProps> = ({
   onUpdateLoopRange,
 }) => {
   const [showLoopPopover, setShowLoopPopover] = useState(false);
+  const measureTextRef = useRef<HTMLSpanElement>(null);
+  const scrubberRef = useRef<HTMLInputElement>(null);
 
   const beatsPerMeasure = getBeatsPerMeasure(score.timeSignature);
   const totalMeasures = Math.max(1, Math.ceil(score.totalBeats / beatsPerMeasure));
   const currentMeasure = Math.min(totalMeasures, Math.floor(currentBeat / beatsPerMeasure) + 1);
   const effectiveBpm = Math.round((score.bpm * tempoPct) / 100);
 
+  // Sync scrubber & measure counter directly via DOM refs during playback (ZERO React re-renders!)
+  useEffect(() => {
+    const syncDom = (beat: number) => {
+      const clamped = Math.max(0, Math.min(score.totalBeats, beat));
+      if (scrubberRef.current) {
+        scrubberRef.current.value = String(clamped);
+      }
+      if (measureTextRef.current) {
+        const m = Math.min(totalMeasures, Math.floor(clamped / beatsPerMeasure) + 1);
+        measureTextRef.current.textContent = `M${m}/${totalMeasures}`;
+      }
+    };
+
+    syncDom(isPlaying && beatRef ? beatRef.current : currentBeat);
+    if (!isPlaying || !beatRef) return;
+
+    const id = window.setInterval(() => {
+      syncDom(beatRef.current);
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [isPlaying, beatRef, currentBeat, score.totalBeats, totalMeasures, beatsPerMeasure]);
+
   return (
     <div
-      className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-4 py-2 backdrop-blur-xl transition-colors"
+      className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-4 py-2 transition-colors"
       style={{
-        backgroundColor: preset.surface,
+        backgroundColor: preset.surfaceElevated,
         borderTop: `1px solid ${preset.surfaceBorder}`,
         borderBottom: `1px solid ${preset.surfaceBorder}`,
       }}
@@ -149,15 +175,20 @@ export const TransportDock: React.FC<TransportDockProps> = ({
 
         {/* Measure Progress Scrubber */}
         <div className="hidden md:flex items-center gap-2 pl-1">
-          <span className="font-mono text-[11px] font-medium tabular-nums" style={{ color: preset.textSecondary }}>
+          <span
+            ref={measureTextRef}
+            className="font-mono text-[11px] font-medium tabular-nums"
+            style={{ color: preset.textSecondary }}
+          >
             M{currentMeasure}/{totalMeasures}
           </span>
           <input
+            ref={scrubberRef}
             type="range"
             min={0}
             max={score.totalBeats}
             step={0.25}
-            value={Math.min(score.totalBeats, currentBeat)}
+            defaultValue={Math.min(score.totalBeats, currentBeat)}
             onChange={(e) => onSeekBeat(parseFloat(e.target.value))}
             className="cadenza-slider w-24 lg:w-36"
             style={{ color: preset.accent }}
@@ -455,4 +486,4 @@ export const TransportDock: React.FC<TransportDockProps> = ({
       </div>
     </div>
   );
-};
+});

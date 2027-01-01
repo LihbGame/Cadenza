@@ -32,60 +32,65 @@ interface HeaderBarProps {
   onOpenTechniques: () => void;
 }
 
-// Live delicate acoustic harmonic wave visualizer
-function AcousticWavePill({ preset }: { preset: VisualPreset }) {
+// Live delicate acoustic harmonic wave visualizer (throttled to ~20fps active / ~6fps idle to save CPU!)
+const AcousticWavePill = React.memo(function AcousticWavePill({ preset }: { preset: VisualPreset }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     let raf = 0;
+    let lastDraw = 0;
     const data = new Uint8Array(64);
 
-    const draw = () => {
+    const draw = (now: number) => {
+      raf = requestAnimationFrame(draw);
+      const analyser = pianoEngine.getAnalyser();
+      const minInterval = analyser ? 50 : 160; // 20fps max when audio exists, 6fps idle
+      if (now - lastDraw < minInterval) return;
+
       const canvas = canvasRef.current;
-      if (canvas) {
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          const w = canvas.width;
-          const h = canvas.height;
-          ctx.clearRect(0, 0, w, h);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
 
-          const analyser = pianoEngine.getAnalyser();
-          let energy = 0;
-          if (analyser) {
-            analyser.getByteTimeDomainData(data);
-            for (let i = 0; i < data.length; i++) {
-              energy += Math.abs(data[i] - 128);
-            }
-          }
-
-          ctx.strokeStyle = energy > 18 ? preset.accent : preset.textMuted;
-          ctx.globalAlpha = energy > 18 ? 0.95 : 0.45;
-          ctx.lineWidth = 1.6;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-
-          if (analyser && energy > 14) {
-            const slice = w / (data.length - 1);
-            for (let i = 0; i < data.length; i++) {
-              const v = (data[i] - 128) / 128;
-              const y = h / 2 + v * (h * 0.46);
-              if (i === 0) ctx.moveTo(0, y);
-              else ctx.lineTo(i * slice, y);
-            }
-          } else {
-            // Gentle idle breath line
-            const t = performance.now() / 1100;
-            for (let x = 0; x <= w; x += 2) {
-              const env = Math.sin((x / w) * Math.PI);
-              const y = h / 2 + Math.sin(x * 0.18 + t) * 2.1 * env;
-              if (x === 0) ctx.moveTo(x, y);
-              else ctx.lineTo(x, y);
-            }
-          }
-          ctx.stroke();
+      let energy = 0;
+      if (analyser) {
+        analyser.getByteTimeDomainData(data);
+        for (let i = 0; i < data.length; i++) {
+          energy += Math.abs(data[i] - 128);
         }
       }
-      raf = requestAnimationFrame(draw);
+      // When silent, breathe gently at ~8fps instead of 20fps
+      if (energy <= 14 && now - lastDraw < 125) return;
+      lastDraw = now;
+
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = energy > 18 ? preset.accent : preset.textMuted;
+      ctx.globalAlpha = energy > 18 ? 0.95 : 0.45;
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+
+      if (analyser && energy > 14) {
+        const slice = w / (data.length - 1);
+        for (let i = 0; i < data.length; i++) {
+          const v = (data[i] - 128) / 128;
+          const y = h / 2 + v * (h * 0.46);
+          if (i === 0) ctx.moveTo(0, y);
+          else ctx.lineTo(i * slice, y);
+        }
+      } else {
+        const t = now / 1100;
+        for (let x = 0; x <= w; x += 4) {
+          const env = Math.sin((x / w) * Math.PI);
+          const y = h / 2 + Math.sin(x * 0.18 + t) * 2.1 * env;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
     };
 
     raf = requestAnimationFrame(draw);
@@ -101,9 +106,9 @@ function AcousticWavePill({ preset }: { preset: VisualPreset }) {
       title="实时钢琴声波共鸣"
     />
   );
-}
+});
 
-export const HeaderBar: React.FC<HeaderBarProps> = ({
+export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
   score,
   preset,
   isFavorite,
@@ -351,4 +356,4 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
       </div>
     </header>
   );
-};
+});

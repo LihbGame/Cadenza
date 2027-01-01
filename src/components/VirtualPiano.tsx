@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import { ActiveNoteVisual, KeyboardRange } from '../types/music';
 import { VisualPreset } from '../themes/presets';
 import {
@@ -24,13 +24,204 @@ interface VirtualPianoProps {
   onChangeRange: (range: KeyboardRange) => void;
 }
 
-interface RippleBurst {
-  id: number;
+interface MemoKeyProps {
   midi: number;
-  color: string;
+  xFrac: number;
+  wFrac: number;
+  isActive: boolean;
+  activeColor: string | null;
+  activeGlow: string | null;
+  isGuide: boolean;
+  guideColor: string;
+  scaleHintColor: string | null;
+  scaleHintFinger: number | undefined;
+  fingerNum: number | undefined;
+  shortcut: string | null;
+  isC: boolean;
+  isMiddleC: boolean;
+  accentColor: string;
+  noteLabel: string;
+  showFingerings: boolean;
+  is88: boolean;
+  onKeyDown: (midi: number, e: React.PointerEvent) => void;
+  onKeyEnter: (midi: number) => void;
 }
 
-export const VirtualPiano: React.FC<VirtualPianoProps> = ({
+/**
+ * Per-key React.memo white piano key:
+ * When 2 keys strike during fast runs, the other 86 keys skip React reconciliation completely!
+ */
+const MemoWhiteKey = React.memo<MemoKeyProps>(({
+  midi,
+  xFrac,
+  wFrac,
+  isActive,
+  activeColor,
+  activeGlow,
+  isGuide,
+  guideColor,
+  scaleHintColor,
+  scaleHintFinger,
+  fingerNum,
+  shortcut,
+  isC,
+  isMiddleC,
+  accentColor,
+  noteLabel,
+  showFingerings,
+  is88,
+  onKeyDown,
+  onKeyEnter,
+}) => (
+  <div
+    onPointerDown={(e) => onKeyDown(midi, e)}
+    onPointerEnter={() => onKeyEnter(midi)}
+    className="piano-white-key absolute top-0 bottom-0 flex flex-col items-center justify-end pb-2 cursor-pointer"
+    style={{
+      left: `${xFrac * 100}%`,
+      width: `${wFrac * 100}%`,
+      borderRight: '1px solid rgba(25, 22, 20, 0.22)',
+      borderBottomLeftRadius: '5px',
+      borderBottomRightRadius: '5px',
+      transform: isActive ? 'translate3d(0, 3px, 0) scaleY(0.992)' : 'translate3d(0, 0, 0)',
+      background: activeColor
+        ? `linear-gradient(180deg, #FFFFFF 0%, ${activeColor}42 46%, ${activeColor}C8 100%)`
+        : isGuide
+          ? `linear-gradient(180deg, #FFFDFC 0%, ${guideColor}26 65%, ${guideColor}55 100%)`
+          : 'linear-gradient(180deg, #F4F1EA 0%, #FFFFFF 12%, #FAF8F3 88%, #E9E4DA 100%)',
+      boxShadow: activeColor && activeGlow
+        ? `inset 0 3px 8px rgba(0,0,0,0.16), 0 0 16px ${activeGlow}`
+        : 'inset 0 -5px 6px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.9)',
+      zIndex: isActive ? 4 : 1,
+    }}
+  >
+    {activeColor && (
+      <div
+        className="pointer-events-none absolute top-0 left-0 right-0 h-1.5"
+        style={{ backgroundColor: activeColor }}
+      />
+    )}
+
+    {isGuide && !isActive && (
+      <div
+        className="animate-guide-ring pointer-events-none absolute bottom-9 h-5 w-5 rounded-full border-2"
+        style={{
+          borderColor: guideColor,
+          backgroundColor: `${guideColor}25`,
+        }}
+      />
+    )}
+
+    {scaleHintColor && !isActive && !isGuide && (
+      <div
+        className="pointer-events-none absolute bottom-9 flex h-4.5 w-4.5 items-center justify-center rounded-full text-[9px] font-bold text-white shadow-sm"
+        style={{ backgroundColor: scaleHintColor }}
+      >
+        {scaleHintFinger ?? '•'}
+      </div>
+    )}
+
+    {showFingerings && fingerNum && (isActive || isGuide) && (
+      <div
+        className="pointer-events-none mb-1 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white shadow-sm"
+        style={{ backgroundColor: activeColor ?? guideColor }}
+      >
+        {fingerNum}
+      </div>
+    )}
+
+    {shortcut && !is88 && (
+      <span
+        className="pointer-events-none mb-0.5 rounded px-1 py-0 text-[9px] font-mono font-semibold leading-tight"
+        style={{
+          backgroundColor: isActive ? 'rgba(255,255,255,0.88)' : 'rgba(30,25,20,0.08)',
+          color: isActive ? '#111' : 'rgba(40,35,30,0.58)',
+        }}
+      >
+        {shortcut}
+      </span>
+    )}
+
+    {isC && (
+      <span
+        className="pointer-events-none font-mono text-[9px] font-semibold tracking-tight"
+        style={{
+          color: isActive ? '#FFFFFF' : isMiddleC ? accentColor : 'rgba(60, 52, 44, 0.5)',
+        }}
+      >
+        {noteLabel}
+      </span>
+    )}
+  </div>
+));
+
+const MemoBlackKey = React.memo<MemoKeyProps>(({
+  midi,
+  xFrac,
+  wFrac,
+  isActive,
+  activeColor,
+  activeGlow,
+  isGuide,
+  guideColor,
+  scaleHintColor,
+  scaleHintFinger,
+  fingerNum,
+  shortcut,
+  showFingerings,
+  is88,
+  onKeyDown,
+  onKeyEnter,
+}) => (
+  <div
+    onPointerDown={(e) => onKeyDown(midi, e)}
+    onPointerEnter={() => onKeyEnter(midi)}
+    className="piano-black-key absolute top-0 flex flex-col items-center justify-end pb-2 cursor-pointer"
+    style={{
+      left: `${xFrac * 100}%`,
+      width: `${wFrac * 100}%`,
+      height: '62%',
+      borderBottomLeftRadius: '4px',
+      borderBottomRightRadius: '4px',
+      transform: isActive ? 'translate3d(0, 3px, 0) scaleY(0.985)' : 'translate3d(0, 0, 0)',
+      background: activeColor
+        ? `linear-gradient(180deg, #1E1C1A 0%, ${activeColor} 78%, #FFFFFF 100%)`
+        : isGuide
+          ? `linear-gradient(180deg, #252020 0%, ${guideColor}B8 90%, ${guideColor} 100%)`
+          : 'linear-gradient(180deg, #2B2826 0%, #161413 78%, #2E2A27 94%, #0E0D0C 100%)',
+      boxShadow: activeColor && activeGlow
+        ? `0 2px 12px ${activeGlow}, inset 0 0 0 1px rgba(255,255,255,0.45)`
+        : '0 4px 7px rgba(0,0,0,0.55), inset 0 -4px 4px rgba(255,255,255,0.08), inset 1px 0 0 rgba(255,255,255,0.1)',
+      zIndex: isActive ? 15 : 10,
+    }}
+  >
+    {scaleHintColor && !isActive && !isGuide && (
+      <div
+        className="pointer-events-none mb-1 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold text-white"
+        style={{ backgroundColor: scaleHintColor }}
+      >
+        {scaleHintFinger ?? ''}
+      </div>
+    )}
+
+    {showFingerings && fingerNum && (isActive || isGuide) && (
+      <span
+        className="pointer-events-none mb-0.5 flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold text-white"
+        style={{ backgroundColor: activeColor ?? guideColor }}
+      >
+        {fingerNum}
+      </span>
+    )}
+
+    {shortcut && !is88 && (
+      <span className="pointer-events-none font-mono text-[8px] text-white/45">
+        {shortcut}
+      </span>
+    )}
+  </div>
+));
+
+export const VirtualPiano: React.FC<VirtualPianoProps> = React.memo(({
   preset,
   keyboardRange,
   activeNotes,
@@ -49,13 +240,9 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
   const whiteKeys = useMemo(() => layout.keys.filter((k) => !k.isBlack), [layout]);
   const blackKeys = useMemo(() => layout.keys.filter((k) => k.isBlack), [layout]);
 
-  const [ripples, setRipples] = useState<RippleBurst[]>([]);
   const pointerDownRef = useRef<boolean>(false);
   const pointerMidiRef = useRef<number | null>(null);
-  const prevActiveSetRef = useRef<Set<number>>(new Set());
-  const rippleIdRef = useRef(0);
 
-  // Spawn localized key ripple whenever a note becomes newly active
   const getSourceVisual = (source: ActiveNoteVisual['source']) => {
     if (source === 'auto-rh') return { color: preset.rhColor, glow: preset.rhGlow };
     if (source === 'auto-lh') return { color: preset.lhColor, glow: preset.lhGlow };
@@ -64,59 +251,44 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
     return { color: preset.accent, glow: preset.rhGlow };
   };
 
-  // Trigger visual ripple on newly pressed notes
-  React.useEffect(() => {
-    const newRipples: RippleBurst[] = [];
-    const currentSet = new Set<number>();
-    activeNotes.forEach((vis, midi) => {
-      currentSet.add(midi);
-      if (!prevActiveSetRef.current.has(midi)) {
-        const { color } = getSourceVisual(vis.source);
-        newRipples.push({ id: ++rippleIdRef.current, midi, color });
-      }
-    });
-    prevActiveSetRef.current = currentSet;
-
-    if (newRipples.length > 0) {
-      setRipples((prev) => [...prev.slice(-14), ...newRipples]);
-      const ids = new Set(newRipples.map((r) => r.id));
-      window.setTimeout(() => {
-        setRipples((prev) => prev.filter((r) => !ids.has(r.id)));
-      }, 620);
-    }
-  }, [activeNotes]);
-
   const activeMidiList = useMemo(() => Array.from(activeNotes.keys()), [activeNotes]);
   const chordInfo = useMemo(() => detectChordOrInterval(activeMidiList), [activeMidiList]);
 
-  const handleKeyPointerDown = (midi: number, e: React.PointerEvent) => {
-    e.preventDefault();
-    pointerDownRef.current = true;
-    pointerMidiRef.current = midi;
-    // Slight velocity nuance based on where vertically on the key the user clicks (lower = fuller)
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const relY = Math.max(0.25, Math.min(1, (e.clientY - rect.top) / rect.height));
-    const velocity = 0.55 + relY * 0.35;
-    onUserNoteOn(midi, velocity);
-  };
-
-  const handleKeyPointerEnter = (midi: number) => {
-    if (!pointerDownRef.current) return;
-    if (pointerMidiRef.current !== null && pointerMidiRef.current !== midi) {
-      onUserNoteOff(pointerMidiRef.current);
+  const handleKeyPointerDown = useCallback(
+    (midi: number, e: React.PointerEvent) => {
+      e.preventDefault();
+      pointerDownRef.current = true;
       pointerMidiRef.current = midi;
-      onUserNoteOn(midi, 0.72);
-    }
-  };
+      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      const relY = Math.max(0.25, Math.min(1, (e.clientY - rect.top) / rect.height));
+      const velocity = 0.55 + relY * 0.35;
+      onUserNoteOn(midi, velocity);
+    },
+    [onUserNoteOn]
+  );
 
-  const handlePointerRelease = () => {
+  const handleKeyPointerEnter = useCallback(
+    (midi: number) => {
+      if (!pointerDownRef.current) return;
+      if (pointerMidiRef.current !== null && pointerMidiRef.current !== midi) {
+        onUserNoteOff(pointerMidiRef.current);
+        pointerMidiRef.current = midi;
+        onUserNoteOn(midi, 0.72);
+      }
+    },
+    [onUserNoteOff, onUserNoteOn]
+  );
+
+  const handlePointerRelease = useCallback(() => {
     if (!pointerDownRef.current) return;
     pointerDownRef.current = false;
     if (pointerMidiRef.current !== null) {
       onUserNoteOff(pointerMidiRef.current);
       pointerMidiRef.current = null;
     }
-  };
+  }, [onUserNoteOff]);
+
+  const is88 = keyboardRange === '88';
 
   return (
     <div
@@ -132,11 +304,11 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
           borderTop: '1px solid rgba(255,255,255,0.08)',
         }}
       >
-        {/* Left: Live Chord / Interval Detection (fixed max width so it never pushes center title) */}
+        {/* Left: Live Chord / Interval Detection */}
         <div className="flex items-center gap-2.5 min-w-0 max-w-[36%]">
           <div className="flex items-center gap-1.5 shrink-0">
             <span
-              className="h-2 w-2 rounded-full transition-all"
+              className="h-2 w-2 rounded-full"
               style={{
                 backgroundColor: chordInfo ? preset.accent : 'rgba(255,255,255,0.2)',
                 boxShadow: chordInfo ? `0 0 10px ${preset.accent}` : 'none',
@@ -215,212 +387,73 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
       {/* Interactive Piano Keybed */}
       <div
         className="relative w-full overflow-hidden bg-neutral-950"
-        style={{ height: keyboardRange === '88' ? '122px' : '136px' }}
+        style={{ height: is88 ? '122px' : '136px' }}
       >
-        {/* White Keys Layer */}
         {whiteKeys.map((key) => {
           const active = activeNotes.get(key.midi);
           const guide = guideNotes.get(key.midi);
           const scaleHint = scaleHintNotes.get(key.midi);
-          const isMiddleC = key.midi === 60;
+          const activeVisual = active ? getSourceVisual(active.source) : null;
           const isC = key.midi % 12 === 0;
-          const shortcut = showKeyHints ? getComputerKeyLabelForMidi(key.midi, baseOctaveMidi) : null;
-          const keyRipples = ripples.filter((r) => r.midi === key.midi);
-
-          const activeColors = active ? getSourceVisual(active.source) : null;
-          const fingerNum = active?.finger ?? guide?.finger ?? scaleHint?.finger;
-
           return (
-            <div
+            <MemoWhiteKey
               key={key.midi}
-              onPointerDown={(e) => handleKeyPointerDown(key.midi, e)}
-              onPointerEnter={() => handleKeyPointerEnter(key.midi)}
-              className="piano-white-key absolute top-0 bottom-0 flex flex-col items-center justify-end pb-2 cursor-pointer"
-              style={{
-                left: `${key.xFrac * 100}%`,
-                width: `${key.wFrac * 100}%`,
-                borderRight: '1px solid rgba(25, 22, 20, 0.22)',
-                borderBottomLeftRadius: '5px',
-                borderBottomRightRadius: '5px',
-                transform: active ? 'translateY(3px) scaleY(0.992)' : 'translateY(0)',
-                background: activeColors
-                  ? `linear-gradient(180deg, #FFFFFF 0%, ${activeColors.color}42 46%, ${activeColors.color}C8 100%)`
-                  : guide
-                    ? `linear-gradient(180deg, #FFFDFC 0%, ${preset.guideColor}26 65%, ${preset.guideColor}55 100%)`
-                    : 'linear-gradient(180deg, #F4F1EA 0%, #FFFFFF 12%, #FAF8F3 88%, #E9E4DA 100%)',
-                boxShadow: activeColors
-                  ? `inset 0 3px 10px rgba(0,0,0,0.16), 0 0 22px ${activeColors.glow}`
-                  : 'inset 0 -5px 6px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.9)',
-                zIndex: active ? 4 : 1,
-              }}
-            >
-              {/* Luminous top reflection bar when active */}
-              {activeColors && (
-                <div
-                  className="pointer-events-none absolute top-0 left-0 right-0 h-1.5"
-                  style={{
-                    backgroundColor: activeColors.color,
-                    boxShadow: `0 0 14px ${activeColors.glow}`,
-                  }}
-                />
-              )}
-
-              {/* Wait-mode pulsing guide beacon */}
-              {guide && !active && (
-                <div
-                  className="animate-guide-ring pointer-events-none absolute bottom-9 h-5 w-5 rounded-full border-2"
-                  style={{
-                    borderColor: preset.guideColor,
-                    backgroundColor: `${preset.guideColor}25`,
-                  }}
-                />
-              )}
-
-              {/* Scale / Chord Atlas Hint Dot */}
-              {scaleHint && !active && !guide && (
-                <div
-                  className="pointer-events-none absolute bottom-9 flex h-4.5 w-4.5 items-center justify-center rounded-full text-[9px] font-bold text-white shadow-sm"
-                  style={{
-                    backgroundColor: scaleHint.isRoot ? preset.accent : preset.lhColor,
-                  }}
-                >
-                  {scaleHint.finger ?? '•'}
-                </div>
-              )}
-
-              {/* Ripple bursts */}
-              {keyRipples.map((rp) => (
-                <span
-                  key={rp.id}
-                  className="animate-key-ripple pointer-events-none absolute bottom-6 left-1/2 h-8 w-8 rounded-full border-2"
-                  style={{
-                    borderColor: rp.color,
-                    backgroundColor: `${rp.color}30`,
-                  }}
-                />
-              ))}
-
-              {/* Active or Guide Fingering Bubble */}
-              {showFingerings && fingerNum && (active || guide) && (
-                <div
-                  className="animate-float-pulse pointer-events-none mb-1 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white shadow-md"
-                  style={{
-                    backgroundColor: activeColors ? activeColors.color : preset.guideColor,
-                  }}
-                >
-                  {fingerNum}
-                </div>
-              )}
-
-              {/* Computer keyboard keycap badge */}
-              {shortcut && keyboardRange !== '88' && (
-                <span
-                  className="pointer-events-none mb-0.5 rounded px-1 py-0 text-[9px] font-mono font-semibold leading-tight"
-                  style={{
-                    backgroundColor: active ? 'rgba(255,255,255,0.88)' : 'rgba(30,25,20,0.08)',
-                    color: active ? '#111' : 'rgba(40,35,30,0.58)',
-                  }}
-                >
-                  {shortcut}
-                </span>
-              )}
-
-              {/* Octave C label & Middle C indicator */}
-              {isC && (
-                <span
-                  className="pointer-events-none font-mono text-[9px] font-semibold tracking-tight"
-                  style={{
-                    color: active
-                      ? '#FFFFFF'
-                      : isMiddleC
-                        ? preset.accent
-                        : 'rgba(60, 52, 44, 0.5)',
-                  }}
-                >
-                  {midiToNoteName(key.midi)}
-                </span>
-              )}
-            </div>
+              midi={key.midi}
+              xFrac={key.xFrac}
+              wFrac={key.wFrac}
+              isActive={Boolean(active)}
+              activeColor={activeVisual ? activeVisual.color : null}
+              activeGlow={activeVisual ? activeVisual.glow : null}
+              isGuide={Boolean(guide)}
+              guideColor={preset.guideColor}
+              scaleHintColor={scaleHint ? (scaleHint.isRoot ? preset.accent : preset.lhColor) : null}
+              scaleHintFinger={scaleHint?.finger}
+              fingerNum={active?.finger ?? guide?.finger ?? scaleHint?.finger}
+              shortcut={showKeyHints ? getComputerKeyLabelForMidi(key.midi, baseOctaveMidi) : null}
+              isC={isC}
+              isMiddleC={key.midi === 60}
+              accentColor={preset.accent}
+              noteLabel={isC ? midiToNoteName(key.midi) : ''}
+              showFingerings={showFingerings}
+              is88={is88}
+              onKeyDown={handleKeyPointerDown}
+              onKeyEnter={handleKeyPointerEnter}
+            />
           );
         })}
 
-        {/* Black Keys Layer */}
         {blackKeys.map((key) => {
           const active = activeNotes.get(key.midi);
           const guide = guideNotes.get(key.midi);
           const scaleHint = scaleHintNotes.get(key.midi);
-          const shortcut = showKeyHints ? getComputerKeyLabelForMidi(key.midi, baseOctaveMidi) : null;
-          const activeColors = active ? getSourceVisual(active.source) : null;
-          const fingerNum = active?.finger ?? guide?.finger ?? scaleHint?.finger;
-          const keyRipples = ripples.filter((r) => r.midi === key.midi);
-
+          const activeVisual = active ? getSourceVisual(active.source) : null;
           return (
-            <div
+            <MemoBlackKey
               key={key.midi}
-              onPointerDown={(e) => handleKeyPointerDown(key.midi, e)}
-              onPointerEnter={() => handleKeyPointerEnter(key.midi)}
-              className="piano-black-key absolute top-0 flex flex-col items-center justify-end pb-2 cursor-pointer"
-              style={{
-                left: `${key.xFrac * 100}%`,
-                width: `${key.wFrac * 100}%`,
-                height: '62%',
-                borderBottomLeftRadius: '4px',
-                borderBottomRightRadius: '4px',
-                transform: active ? 'translateY(3px) scaleY(0.985)' : 'translateY(0)',
-                background: activeColors
-                  ? `linear-gradient(180deg, #1E1C1A 0%, ${activeColors.color} 78%, #FFFFFF 100%)`
-                  : guide
-                    ? `linear-gradient(180deg, #252020 0%, ${preset.guideColor}B8 90%, ${preset.guideColor} 100%)`
-                    : 'linear-gradient(180deg, #2B2826 0%, #161413 78%, #2E2A27 94%, #0E0D0C 100%)',
-                boxShadow: activeColors
-                  ? `0 2px 16px ${activeColors.glow}, inset 0 0 0 1px rgba(255,255,255,0.45)`
-                  : '0 4px 7px rgba(0,0,0,0.55), inset 0 -4px 4px rgba(255,255,255,0.08), inset 1px 0 0 rgba(255,255,255,0.1)',
-                zIndex: active ? 15 : 10,
-              }}
-            >
-              {/* Scale Hint Dot on black key */}
-              {scaleHint && !active && !guide && (
-                <div
-                  className="pointer-events-none mb-1 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold text-white"
-                  style={{
-                    backgroundColor: scaleHint.isRoot ? preset.accent : preset.lhColor,
-                  }}
-                >
-                  {scaleHint.finger ?? ''}
-                </div>
-              )}
-
-              {/* Ripples */}
-              {keyRipples.map((rp) => (
-                <span
-                  key={rp.id}
-                  className="animate-key-ripple pointer-events-none absolute bottom-3 left-1/2 h-6 w-6 rounded-full border-2"
-                  style={{ borderColor: rp.color }}
-                />
-              ))}
-
-              {/* Active/Guide Fingering */}
-              {showFingerings && fingerNum && (active || guide) && (
-                <span
-                  className="pointer-events-none mb-0.5 flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold text-white"
-                  style={{
-                    backgroundColor: activeColors ? activeColors.color : preset.guideColor,
-                  }}
-                >
-                  {fingerNum}
-                </span>
-              )}
-
-              {/* Shortcut badge */}
-              {shortcut && keyboardRange !== '88' && (
-                <span className="pointer-events-none font-mono text-[8px] text-white/45">
-                  {shortcut}
-                </span>
-              )}
-            </div>
+              midi={key.midi}
+              xFrac={key.xFrac}
+              wFrac={key.wFrac}
+              isActive={Boolean(active)}
+              activeColor={activeVisual ? activeVisual.color : null}
+              activeGlow={activeVisual ? activeVisual.glow : null}
+              isGuide={Boolean(guide)}
+              guideColor={preset.guideColor}
+              scaleHintColor={scaleHint ? (scaleHint.isRoot ? preset.accent : preset.lhColor) : null}
+              scaleHintFinger={scaleHint?.finger}
+              fingerNum={active?.finger ?? guide?.finger ?? scaleHint?.finger}
+              shortcut={showKeyHints ? getComputerKeyLabelForMidi(key.midi, baseOctaveMidi) : null}
+              isC={false}
+              isMiddleC={false}
+              accentColor={preset.accent}
+              noteLabel=""
+              showFingerings={showFingerings}
+              is88={is88}
+              onKeyDown={handleKeyPointerDown}
+              onKeyEnter={handleKeyPointerEnter}
+            />
           );
         })}
       </div>
     </div>
   );
-};
+});

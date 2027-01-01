@@ -16,6 +16,7 @@ import { VISUAL_PRESETS } from './themes/presets';
 import { BUILTIN_SCORES, isCompiledScore, loadCompiledScoreNotes } from './data/scoreLibrary';
 import { parseDesktopFilePayload } from './data/scoreParsers';
 import { pianoEngine } from './audio/pianoEngine';
+import { startAudioTimer } from './audio/workerTimer';
 import { connectWebMidi, MidiConnectionState } from './midi/webMidi';
 import {
   COMPUTER_KEY_TO_SEMITONE_OFFSET,
@@ -228,7 +229,8 @@ export default function App() {
     [storage]
   );
 
-  // Seek to a specific beat
+  // Seek to a specific beat (seamlessly repositions AudioWorklet if currently playing!)
+  const [seekNonce, setSeekNonce] = useState(0);
   const handleSeekBeat = useCallback((beat: number) => {
     const clamped = Math.max(0, Math.min(score.totalBeats, beat));
     pianoEngine.stopAll();
@@ -244,6 +246,7 @@ export default function App() {
     waitTargetClusterBeatRef.current = null;
     setAutoActiveNotes(new Map());
     setActiveNoteIds(new Set());
+    setSeekNonce((n) => n + 1);
   }, [score.totalBeats, sortedNotes]);
 
   const handleRestart = useCallback(() => {
@@ -405,119 +408,82 @@ export default function App() {
     setGuideNotes(gMap);
   }, [waitMode, currentBeat, findWaitCluster]);
 
-  // Core Sample-Accurate Web Audio Lookahead Sequencer + Decoupled Low-Overhead Visual Sync
+  // Upload active score notes into the off-thread AudioWorklet sequencer whenever score loads
   useEffect(() => {
-    if (!isPlaying || waitMode || sortedNotes.length === 0) return;
+    pianoEngine.loadWorkletSequence(sortedNotes, score.totalBeats);
+  }, [sortedNotes, score.totalBeats]);
 
-    const ctx = pianoEngine.ensureContext();
-    const effBpm = (score.bpm * tempoPct) / 100;
-    const secPerBeat = 60 / effBpm;
-    const beatsPerSec = effBpm / 60;
+  // Keep fresh playback params in refs so tempo/hand/loop changes update live on the AudioWorklet with ZERO cut!
+  const playbackParamsRef = useRef({
+    effBpm: (score.bpm * tempoPct) / 100,
+    handMode,
+    loopRange,
+    beatsPerMeasure,
+    totalBeats: score.totalBeats,
+  });
+  playbackParamsRef.current = {
+    effBpm: (score.bpm * tempoPct) / 100,
+    handMode,
+    loopRange,
+    beatsPerMeasure,
+    totalBeats: score.totalBeats,
+  };
 
+  // Push live tempo / handMode / loop changes straight into AudioWorklet mid-bar (zero audio glitch!)
+  useEffect(() => {
+    if (!isPlaying || waitMode || !pianoEngine.isWorkletActive()) return;
     const loopStartBeat = loopRange.enabled ? (loopRange.startMeasure - 1) * beatsPerMeasure : 0;
     const loopEndBeat = loopRange.enabled
       ? Math.min(score.totalBeats, loopRange.endMeasure * beatsPerMeasure)
       : score.totalBeats;
+    pianoEngine.updateWorkletSequenceParams({
+      effBpm: (score.bpm * tempoPct) / 100,
+      handMode,
+      loopEnabled: loopRange.enabled,
+      loopStart: loopStartBeat,
+      loopEnd: loopEndBeat,
+      tempoPyramid: loopRange.tempoPyramid,
+    });
+  }, [isPlaying, waitMode, score.bpm, tempoPct, handMode, loopRange, beatsPerMeasure, score.totalBeats]);
 
-    // Anchor timeline to Web Audio hardware clock (zero rAF jitter!)
+  // Core Sample-Accurate AudioWorklet Sequencer (primary, 100% off-main-thread!) + Web Worker Fallback
+  useEffect(() => {
+    if (!isPlaying || waitMode || sortedNotes.length === 0) return;
+
+    const ctx = pianoEngine.ensureContext();
+    const useWorklet = pianoEngine.isWorkletActive();
+    const p = playbackParamsRef.current;
+    const effBpm = p.effBpm;
+    const secPerBeat = 60 / effBpm;
+    const beatsPerSec = effBpm / 60;
+
+    const loopStartBeat = p.loopRange.enabled ? (p.loopRange.startMeasure - 1) * p.beatsPerMeasure : 0;
+    const loopEndBeat = p.loopRange.enabled
+      ? Math.min(p.totalBeats, p.loopRange.endMeasure * p.beatsPerMeasure)
+      : p.totalBeats;
+
     let beatOrigin = beatRef.current;
-    if (loopRange.enabled && (beatOrigin < loopStartBeat - 0.01 || beatOrigin >= loopEndBeat - 0.01)) {
+    if (p.loopRange.enabled && (beatOrigin < loopStartBeat - 0.01 || beatOrigin >= loopEndBeat - 0.01)) {
       beatOrigin = loopStartBeat;
       beatRef.current = loopStartBeat;
     }
-    let audioOrigin = ctx.currentTime + 0.025;
-    let schedIdx = findFirstNoteIndex(Math.max(0, beatOrigin - 0.005));
 
-    // Skip notes already marked triggered before beatOrigin
-    while (schedIdx < sortedNotes.length && triggeredNoteIdsRef.current.has(sortedNotes[schedIdx].id)) {
-      schedIdx++;
-    }
-
-    const LOOKAHEAD_SEC = 0.14; // Schedule 140ms ahead onto hardware audio thread
-    const SCHEDULER_INTERVAL_MS = 25;
     let stopped = false;
-
-    const scheduleAhead = () => {
-      if (stopped) return;
-      const nowAudio = ctx.currentTime;
-      const horizonAudio = nowAudio + LOOKAHEAD_SEC;
-      const horizonBeat = beatOrigin + (horizonAudio - audioOrigin) * beatsPerSec;
-      const maxSchedBeat = Math.min(horizonBeat, loopEndBeat - 0.0005);
-
-      while (schedIdx < sortedNotes.length && sortedNotes[schedIdx].startBeat <= maxSchedBeat) {
-        const note = sortedNotes[schedIdx];
-        schedIdx++;
-        if (note.startBeat < loopStartBeat - 0.01) continue;
-        if (triggeredNoteIdsRef.current.has(note.id)) continue;
-        triggeredNoteIdsRef.current.add(note.id);
-
-        if (shouldAutoPlayNote(note)) {
-          const noteAudioTime = audioOrigin + (note.startBeat - beatOrigin) * secPerBeat;
-          triggerScoreNote(note, effBpm, false, noteAudioTime);
-        }
-      }
-    };
-
-    // Prime initial audio buffer immediately so Beat 0 attacks cleanly
-    scheduleAhead();
-    const schedTimerId = window.setInterval(scheduleAhead, SCHEDULER_INTERVAL_MS);
-
-    // Visual synchronization loop (locked to hardware audio clock, throttled React updates!)
     let rafId = 0;
-    let lastUiBeatPush = 0;
     let lastActiveSig = '';
     let visCursor = findFirstNoteIndex(Math.max(0, beatOrigin - 8));
 
-    const visualTick = (nowPerf: number) => {
-      if (stopped) return;
-      const nowAudio = ctx.currentTime;
-      const liveBeat = Math.max(0, beatOrigin + (nowAudio - audioOrigin) * beatsPerSec);
+    const scanVisualActiveNotes = (scanBeat: number, nowPerf: number) => {
+      const liveHandMode = playbackParamsRef.current.handMode;
+      const autoCheck = (note: ScoreNote) => {
+        if (liveHandMode === 'both') return true;
+        if (liveHandMode === 'right') return note.hand === 'right';
+        if (liveHandMode === 'left') return note.hand === 'left';
+        if (liveHandMode === 'accompany-lh') return note.hand === 'left';
+        if (liveHandMode === 'accompany-rh') return note.hand === 'right';
+        return true;
+      };
 
-      // Handle Loop Boundary or Piece Completion right on audio-clock time
-      if (liveBeat >= loopEndBeat) {
-        if (loopRange.enabled) {
-          // Exact sample-accurate loop wraparound
-          const boundaryAudioTime = audioOrigin + (loopEndBeat - beatOrigin) * secPerBeat;
-          beatOrigin = loopStartBeat;
-          audioOrigin = Math.max(nowAudio + 0.01, boundaryAudioTime);
-          beatRef.current = loopStartBeat;
-          setCurrentBeat(loopStartBeat);
-
-          const triggered = new Set<string>();
-          for (const n of sortedNotes) {
-            if (n.startBeat < loopStartBeat - 0.01) triggered.add(n.id);
-          }
-          triggeredNoteIdsRef.current = triggered;
-          schedIdx = findFirstNoteIndex(Math.max(0, loopStartBeat - 0.005));
-          visCursor = findFirstNoteIndex(Math.max(0, loopStartBeat - 8));
-
-          if (loopRange.tempoPyramid) {
-            setLoopRange((prev) => ({ ...prev, completedLoops: prev.completedLoops + 1 }));
-            setTempoPct((prev) =>
-              Math.min(loopRange.pyramidTargetPct, prev + loopRange.pyramidStepPct)
-            );
-            return; // Effect cleanly re-anchors with new tempoPct
-          }
-        } else {
-          stopped = true;
-          beatRef.current = score.totalBeats;
-          setCurrentBeat(score.totalBeats);
-          setIsPlaying(false);
-          setAutoActiveNotes(new Map());
-          setActiveNoteIds(new Set());
-          return;
-        }
-      } else {
-        beatRef.current = liveBeat;
-        // Throttle SheetMusicView React beat state to ~30fps (FallingNotesCanvas reads beatRef at full 60fps!)
-        if (nowPerf - lastUiBeatPush >= 32) {
-          lastUiBeatPush = nowPerf;
-          setCurrentBeat(liveBeat);
-        }
-      }
-
-      // Fast sliding-window scan for active visual notes (O(active) instead of O(N)!)
-      const scanBeat = beatRef.current;
       while (visCursor > 0 && sortedNotes[visCursor - 1].startBeat > scanBeat - 8) {
         visCursor--;
       }
@@ -537,7 +503,7 @@ export default function App() {
         if (note.startBeat > scanBeat + 0.02) break;
         const endBeat = note.startBeat + Math.max(0.14, note.durationBeats * 0.92);
         if (scanBeat >= note.startBeat - 0.02 && scanBeat <= endBeat) {
-          if (shouldAutoPlayNote(note)) {
+          if (autoCheck(note)) {
             activeIds.add(note.id);
             sig += note.id + ',';
             activeMap.set(note.midi, {
@@ -547,7 +513,7 @@ export default function App() {
               finger: note.finger,
               startedAt: nowPerf,
             });
-          } else if (handMode === 'accompany-lh' || handMode === 'accompany-rh') {
+          } else if (liveHandMode === 'accompany-lh' || liveHandMode === 'accompany-rh') {
             activeIds.add(note.id);
             sig += 'g' + note.id + ',';
             activeMap.set(note.midi, {
@@ -561,35 +527,188 @@ export default function App() {
         }
       }
 
-      // Only trigger React piano/sheet re-render when the active note set actually changes!
       if (sig !== lastActiveSig) {
         lastActiveSig = sig;
         setActiveNoteIds(activeIds);
         setAutoActiveNotes(activeMap);
       }
+    };
 
+    // === PRIMARY MODE: 100% Real-Time AudioWorklet Thread Sequencer (ZERO main-thread audio scheduling!) ===
+    if (useWorklet) {
+      pianoEngine.setWorkletCallbacks({
+        onLoopWrapped: ({ beat, tempoPyramid }) => {
+          if (stopped) return;
+          beatRef.current = beat;
+          visCursor = findFirstNoteIndex(Math.max(0, beat - 8));
+          if (tempoPyramid) {
+            const lr = playbackParamsRef.current.loopRange;
+            setLoopRange((prev) => ({ ...prev, completedLoops: prev.completedLoops + 1 }));
+            setTempoPct((prev) => Math.min(lr.pyramidTargetPct, prev + lr.pyramidStepPct));
+          }
+        },
+        onSeqEnded: (endBeat) => {
+          if (stopped) return;
+          stopped = true;
+          beatRef.current = endBeat;
+          setCurrentBeat(endBeat);
+          setIsPlaying(false);
+          setAutoActiveNotes(new Map());
+          setActiveNoteIds(new Set());
+        },
+      });
+
+      pianoEngine.startWorkletSequence({
+        startBeat: beatOrigin,
+        effBpm,
+        handMode: p.handMode,
+        loopEnabled: p.loopRange.enabled,
+        loopStart: loopStartBeat,
+        loopEnd: loopEndBeat,
+        tempoPyramid: p.loopRange.tempoPyramid,
+      });
+
+      const workletVisualTick = (nowPerf: number) => {
+        if (stopped) return;
+        const liveBeat = pianoEngine.getWorkletPlaybackBeat();
+        beatRef.current = liveBeat;
+        scanVisualActiveNotes(liveBeat, nowPerf);
+        rafId = requestAnimationFrame(workletVisualTick);
+      };
+
+      rafId = requestAnimationFrame(workletVisualTick);
+      return () => {
+        stopped = true;
+        cancelAnimationFrame(rafId);
+        pianoEngine.stopWorkletSequence(true);
+        pianoEngine.setWorkletCallbacks({});
+      };
+    }
+
+    // === FALLBACK MODE (only if AudioWorklet is unavailable): Web Worker 360ms lookahead ===
+    let audioOrigin = ctx.currentTime + 0.025;
+    let schedIdx = findFirstNoteIndex(Math.max(0, beatOrigin - 0.005));
+    while (schedIdx < sortedNotes.length && triggeredNoteIdsRef.current.has(sortedNotes[schedIdx].id)) {
+      schedIdx++;
+    }
+
+    const LOOKAHEAD_SEC = 0.36;
+    const SCHEDULER_INTERVAL_MS = 25;
+    let nextLoopTriggered = new Set<string>();
+    let nextLoopSchedIdx = findFirstNoteIndex(Math.max(0, loopStartBeat - 0.005));
+
+    const advanceLoopOrigin = (boundaryAudioTime: number) => {
+      beatOrigin = loopStartBeat;
+      audioOrigin = Math.max(ctx.currentTime + 0.005, boundaryAudioTime);
+      beatRef.current = loopStartBeat;
+      const triggered = new Set<string>(nextLoopTriggered);
+      for (const n of sortedNotes) {
+        if (n.startBeat < loopStartBeat - 0.01) triggered.add(n.id);
+      }
+      triggeredNoteIdsRef.current = triggered;
+      schedIdx = nextLoopSchedIdx;
+      nextLoopTriggered = new Set<string>();
+      nextLoopSchedIdx = findFirstNoteIndex(Math.max(0, loopStartBeat - 0.005));
+    };
+
+    const scheduleAhead = () => {
+      if (stopped) return;
+      const nowAudio = ctx.currentTime;
+      const boundaryAudioTime = audioOrigin + (loopEndBeat - beatOrigin) * secPerBeat;
+      if (p.loopRange.enabled && !p.loopRange.tempoPyramid && nowAudio >= boundaryAudioTime) {
+        advanceLoopOrigin(boundaryAudioTime);
+      }
+      const horizonAudio = nowAudio + LOOKAHEAD_SEC;
+      const horizonBeat = beatOrigin + (horizonAudio - audioOrigin) * beatsPerSec;
+      const maxSchedBeat = Math.min(horizonBeat, loopEndBeat - 0.0005);
+
+      while (schedIdx < sortedNotes.length && sortedNotes[schedIdx].startBeat <= maxSchedBeat) {
+        const note = sortedNotes[schedIdx];
+        schedIdx++;
+        if (note.startBeat < loopStartBeat - 0.01) continue;
+        if (triggeredNoteIdsRef.current.has(note.id)) continue;
+        triggeredNoteIdsRef.current.add(note.id);
+        if (shouldAutoPlayNote(note)) {
+          const noteAudioTime = audioOrigin + (note.startBeat - beatOrigin) * secPerBeat;
+          triggerScoreNote(note, effBpm, false, noteAudioTime);
+        }
+      }
+
+      if (p.loopRange.enabled && !p.loopRange.tempoPyramid && horizonBeat >= loopEndBeat) {
+        const overflowBeats = horizonBeat - loopEndBeat;
+        const nextMaxBeat = Math.min(loopStartBeat + overflowBeats, loopEndBeat - 0.0005);
+        while (nextLoopSchedIdx < sortedNotes.length && sortedNotes[nextLoopSchedIdx].startBeat <= nextMaxBeat) {
+          const note = sortedNotes[nextLoopSchedIdx];
+          nextLoopSchedIdx++;
+          if (note.startBeat < loopStartBeat - 0.01) continue;
+          if (nextLoopTriggered.has(note.id)) continue;
+          nextLoopTriggered.add(note.id);
+          if (shouldAutoPlayNote(note)) {
+            const noteAudioTime = boundaryAudioTime + (note.startBeat - loopStartBeat) * secPerBeat;
+            triggerScoreNote(note, effBpm, false, noteAudioTime);
+          }
+        }
+      }
+    };
+
+    scheduleAhead();
+    const stopSchedTimer = startAudioTimer(scheduleAhead, SCHEDULER_INTERVAL_MS);
+
+    const visualTick = (nowPerf: number) => {
+      if (stopped) return;
+      const nowAudio = ctx.currentTime;
+      const liveBeat = Math.max(0, beatOrigin + (nowAudio - audioOrigin) * beatsPerSec);
+
+      if (liveBeat >= loopEndBeat) {
+        if (p.loopRange.enabled) {
+          const boundaryAudioTime = audioOrigin + (loopEndBeat - beatOrigin) * secPerBeat;
+          if (p.loopRange.tempoPyramid) {
+            beatOrigin = loopStartBeat;
+            audioOrigin = Math.max(nowAudio + 0.01, boundaryAudioTime);
+            beatRef.current = loopStartBeat;
+            setCurrentBeat(loopStartBeat);
+            const triggered = new Set<string>();
+            for (const n of sortedNotes) {
+              if (n.startBeat < loopStartBeat - 0.01) triggered.add(n.id);
+            }
+            triggeredNoteIdsRef.current = triggered;
+            setLoopRange((prev) => ({ ...prev, completedLoops: prev.completedLoops + 1 }));
+            setTempoPct((prev) => Math.min(p.loopRange.pyramidTargetPct, prev + p.loopRange.pyramidStepPct));
+            return;
+          }
+          advanceLoopOrigin(boundaryAudioTime);
+          visCursor = findFirstNoteIndex(Math.max(0, loopStartBeat - 8));
+        } else {
+          stopped = true;
+          beatRef.current = p.totalBeats;
+          setCurrentBeat(p.totalBeats);
+          setIsPlaying(false);
+          setAutoActiveNotes(new Map());
+          setActiveNoteIds(new Set());
+          return;
+        }
+      } else {
+        beatRef.current = liveBeat;
+      }
+
+      scanVisualActiveNotes(beatRef.current, nowPerf);
       rafId = requestAnimationFrame(visualTick);
     };
 
     rafId = requestAnimationFrame(visualTick);
     return () => {
       stopped = true;
-      window.clearInterval(schedTimerId);
+      stopSchedTimer();
       cancelAnimationFrame(rafId);
     };
   }, [
     isPlaying,
     waitMode,
-    score.bpm,
-    score.totalBeats,
-    tempoPct,
     sortedNotes,
     findFirstNoteIndex,
-    loopRange,
-    beatsPerMeasure,
     shouldAutoPlayNote,
     triggerScoreNote,
-    handMode,
+    seekNonce,
   ]);
 
   // Independent Hardware-Clock Lookahead Subdivision Metronome
@@ -602,7 +721,7 @@ export default function App() {
     let nextClickAudioTime = ctx.currentTime + 0.03;
 
     const tickScheduler = () => {
-      const horizon = ctx.currentTime + 0.12;
+      const horizon = ctx.currentTime + 0.24;
       while (nextClickAudioTime < horizon) {
         const posInBar = step % totalStepsPerBar;
         const isDownbeat = posInBar === 0;
@@ -621,8 +740,7 @@ export default function App() {
     };
 
     tickScheduler();
-    const id = window.setInterval(tickScheduler, 25);
-    return () => window.clearInterval(id);
+    return startAudioTimer(tickScheduler, 25);
   }, [metronome.enabled, metronome.bpm, metronome.beatsPerBar, metronome.subdivision, metronome.volume]);
 
   // Computer Keyboard Piano Controller (Z-M / Q-P + Spacebar Sustain + Octave Shift)
@@ -885,7 +1003,7 @@ export default function App() {
     [allScores, handleSelectScore]
   );
 
-  const handleTogglePlay = () => {
+  const handleTogglePlay = useCallback(() => {
     pianoEngine.ensureContext();
     if (waitMode) setWaitMode(false);
     if (!isPlaying && beatRef.current >= score.totalBeats - 0.1) {
@@ -893,13 +1011,17 @@ export default function App() {
     }
     if (isPlaying) {
       pianoEngine.stopAll();
+      setCurrentBeat(beatRef.current);
+      setAutoActiveNotes(new Map());
+      setActiveNoteIds(new Set());
     }
     setIsPlaying((p) => !p);
-  };
+  }, [waitMode, isPlaying, score.totalBeats, handleRestart]);
 
-  const handleToggleWaitMode = () => {
+  const handleToggleWaitMode = useCallback(() => {
     pianoEngine.ensureContext();
     setIsPlaying(false);
+    setCurrentBeat(beatRef.current);
     setWaitMode((prev) => {
       const next = !prev;
       if (next) {
@@ -908,16 +1030,53 @@ export default function App() {
       }
       return next;
     });
-  };
+  }, [loopRange.enabled, loopRange.startMeasure, beatsPerMeasure, score.totalBeats, handleSeekBeat]);
 
-  const handleSelectPreset = (id: PresetId) => {
-    storage.setBeautifier((prev) => ({ ...prev, presetId: id }));
-  };
+  const handleSelectPreset = useCallback(
+    (id: PresetId) => {
+      storage.setBeautifier((prev) => ({ ...prev, presetId: id }));
+    },
+    [storage]
+  );
 
-  const handleChangeTimbre = (next: PianoTimbre) => {
+  const handleChangeTimbre = useCallback((next: PianoTimbre) => {
     setTimbre(next);
     pianoEngine.setTimbre(next);
-  };
+  }, []);
+
+  const handleToggleFavorite = useCallback(() => {
+    storage.toggleFavorite(score.id);
+  }, [storage, score.id]);
+
+  const handleOpenLibrary = useCallback(() => setShowLibrary(true), []);
+  const handleToggleBeautifier = useCallback(
+    () => setActivePanel((p) => (p === 'beautifier' ? 'none' : 'beautifier')),
+    []
+  );
+  const handleOpenBeautifier = useCallback(() => setActivePanel('beautifier'), []);
+  const handleToggleLab = useCallback(
+    () => setActivePanel((p) => (p === 'lab' ? 'none' : 'lab')),
+    []
+  );
+  const handleOpenTechniques = useCallback(() => setShowTechniques(true), []);
+  const handleStartSlowPractice = useCallback(() => {
+    setTempoPct(70);
+    setWaitMode(false);
+    setIsPlaying(true);
+  }, []);
+  const handleToggleMetronome = useCallback(() => {
+    setMetronome((m) => ({ ...m, enabled: !m.enabled }));
+  }, []);
+  const handleToggleKeyHints = useCallback(() => {
+    setShowKeyHints((v) => !v);
+  }, []);
+  const handleToggleSustain = useCallback(() => {
+    setSustainActive((prev) => {
+      const next = !prev;
+      pianoEngine.setSustain(next);
+      return next;
+    });
+  }, []);
 
   return (
     <div
@@ -935,13 +1094,11 @@ export default function App() {
         midiState={midiState}
         activePanel={activePanel}
         onSelectPreset={handleSelectPreset}
-        onToggleFavorite={() => storage.toggleFavorite(score.id)}
-        onOpenLibrary={() => setShowLibrary(true)}
-        onToggleBeautifier={() =>
-          setActivePanel((p) => (p === 'beautifier' ? 'none' : 'beautifier'))
-        }
-        onToggleLab={() => setActivePanel((p) => (p === 'lab' ? 'none' : 'lab'))}
-        onOpenTechniques={() => setShowTechniques(true)}
+        onToggleFavorite={handleToggleFavorite}
+        onOpenLibrary={handleOpenLibrary}
+        onToggleBeautifier={handleToggleBeautifier}
+        onToggleLab={handleToggleLab}
+        onOpenTechniques={handleOpenTechniques}
       />
 
       {/* Main Studio Body (Sheet + Optional Right Drawer) */}
@@ -954,13 +1111,9 @@ export default function App() {
               score={score}
               preset={preset}
               waitMode={waitMode}
-              onStartSlowPractice={() => {
-                setTempoPct(70);
-                setWaitMode(false);
-                setIsPlaying(true);
-              }}
+              onStartSlowPractice={handleStartSlowPractice}
               onToggleWaitMode={handleToggleWaitMode}
-              onOpenTechniques={() => setShowTechniques(true)}
+              onOpenTechniques={handleOpenTechniques}
             />
           )}
 
@@ -972,13 +1125,14 @@ export default function App() {
                 preset={preset}
                 settings={storage.beautifier}
                 currentBeat={currentBeat}
+                beatRef={beatRef}
                 isPlaying={isPlaying}
                 activeNoteIds={activeNoteIds}
                 waitingNoteIds={waitingNoteIds}
                 loopRange={loopRange}
                 onSeekBeat={handleSeekBeat}
                 onSelectLoopMeasure={handleSelectLoopMeasure}
-                onOpenBeautifier={() => setActivePanel('beautifier')}
+                onOpenBeautifier={handleOpenBeautifier}
               />
             </div>
           )}
@@ -990,6 +1144,7 @@ export default function App() {
             isPlaying={isPlaying}
             waitMode={waitMode}
             currentBeat={currentBeat}
+            beatRef={beatRef}
             tempoPct={tempoPct}
             handMode={handMode}
             timbre={timbre}
@@ -1005,10 +1160,8 @@ export default function App() {
             onChangeHandMode={setHandMode}
             onChangeTimbre={handleChangeTimbre}
             onChangeStageLayout={setStageLayout}
-            onToggleMetronome={() =>
-              setMetronome((m) => ({ ...m, enabled: !m.enabled }))
-            }
-            onToggleKeyHints={() => setShowKeyHints((v) => !v)}
+            onToggleMetronome={handleToggleMetronome}
+            onToggleKeyHints={handleToggleKeyHints}
             onUpdateLoopRange={setLoopRange}
           />
 
@@ -1017,10 +1170,12 @@ export default function App() {
             <div className={stageLayout === 'waterfall-stage' ? 'flex-1 min-h-[220px]' : 'shrink-0'}>
               <FallingNotesCanvas
                 score={score}
+                sortedNotes={sortedNotes}
                 preset={preset}
                 keyboardRange={keyboardRange}
                 currentBeat={currentBeat}
                 beatRef={beatRef}
+                isPlaying={isPlaying}
                 beatsPerMeasure={beatsPerMeasure}
                 activeMidis={fallingActiveColors}
                 showFingerings={storage.beautifier.showFingerings}
@@ -1043,11 +1198,7 @@ export default function App() {
               baseOctaveMidi={baseOctaveMidi}
               onUserNoteOn={handleUserNoteOn}
               onUserNoteOff={handleUserNoteOff}
-              onToggleSustain={() => {
-                const next = !sustainActive;
-                pianoEngine.setSustain(next);
-                setSustainActive(next);
-              }}
+              onToggleSustain={handleToggleSustain}
               onChangeRange={setKeyboardRange}
             />
           </div>

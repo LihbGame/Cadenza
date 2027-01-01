@@ -5,6 +5,11 @@ const fs = require('fs');
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
 let mainWindow = null;
 
+// Prevent Chromium/Electron from throttling Web Audio lookahead timers when unfocused or busy
+app.commandLine.appendSwitch('disable-background-timer-throttling');
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
 // Single-instance lock so double-clicking the app focuses the existing window
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -84,6 +89,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      backgroundThrottling: false,
     },
   });
 

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BeautifierSettings,
   LoopRange,
@@ -22,6 +22,7 @@ interface SheetMusicViewProps {
   preset: VisualPreset;
   settings: BeautifierSettings;
   currentBeat: number;
+  beatRef?: React.MutableRefObject<number>;
   isPlaying: boolean;
   activeNoteIds: Set<string>;
   waitingNoteIds: Set<string>;
@@ -55,6 +56,8 @@ const SVG_WIDTH = 980;
 const LEFT_MARGIN = 34;
 const RIGHT_MARGIN = 26;
 const TIME_SIG_WIDTH = 30;
+const INNER_PAD_LEFT = 22;
+const INNER_PAD_RIGHT = 16;
 
 const TREBLE_SHARP_DIATONIC = [38, 35, 39, 36, 33, 37, 34];
 const BASS_SHARP_DIATONIC = [24, 21, 25, 22, 19, 23, 20];
@@ -68,6 +71,17 @@ function diatonicToY(diatonicIndex: number, hand: 'right' | 'left'): number {
     return TREBLE_BOTTOM_Y - (diatonicIndex - 30) * HALF_STEP;
   }
   return BASS_BOTTOM_Y - (diatonicIndex - 18) * HALF_STEP;
+}
+
+function getSystemGeometry(sysIdx: number, keyCount: number, measuresPerLine: number) {
+  const clefAreaWidth = 52 + keyCount * 10.5;
+  const headerW = clefAreaWidth + (sysIdx === 0 ? TIME_SIG_WIDTH : 8);
+  const contentStartX = LEFT_MARGIN + headerW;
+  const availableWidth = SVG_WIDTH - RIGHT_MARGIN - contentStartX;
+  const measureWidth = availableWidth / measuresPerLine;
+  const usableW = Math.max(40, measureWidth - INNER_PAD_LEFT - INNER_PAD_RIGHT);
+  const sysTop = sysIdx * SYSTEM_HEIGHT + 6;
+  return { clefAreaWidth, contentStartX, measureWidth, usableW, sysTop };
 }
 
 function TrebleClefGlyph({ x, y, color }: { x: number; y: number; color: string }) {
@@ -163,6 +177,51 @@ interface PositionedNote {
   isWhole: boolean;
   isDotted: boolean;
   flags: number;
+  ledgers: number[];
+  labelText: string;
+}
+
+interface ChordColumn {
+  startBeat: number;
+  x: number;
+  items: PositionedNote[];
+  stemUp: boolean;
+  stemX: number;
+  stemTipY: number;
+  minY: number;
+  maxY: number;
+  flags: number;
+  isWhole: boolean;
+  isBeamed: boolean;
+  trebleFingerY: number;
+  trebleLabelY: number;
+  bassFingerY: number;
+  bassLabelY: number;
+}
+
+interface BeamSegment {
+  x1: number;
+  x2: number;
+  stemUp: boolean;
+  y1: number;
+  y2: number;
+  doubleBeam: boolean;
+}
+
+interface PrecomputedHand {
+  hand: 'right' | 'left';
+  columns: ChordColumn[];
+  beamSegments: BeamSegment[];
+  labelFontSize: number;
+}
+
+interface PrecomputedBar {
+  mIdx: number;
+  measureNumber: number;
+  mx: number;
+  measureStartBeat: number;
+  isLastMeasure: boolean;
+  hands: [PrecomputedHand, PrecomputedHand];
 }
 
 interface SystemRowProps {
@@ -177,7 +236,7 @@ interface SystemRowProps {
   systemMeasuresNotes: ScoreNote[][];
   preset: VisualPreset;
   settings: BeautifierSettings;
-  activeBeat: number; // -1 when playhead is NOT in this system (enables React.memo 60fps skip!)
+  activeMeasureIdx: number; // -1 when not in this system (only changes ~0.5Hz instead of 30Hz!)
   activeNoteIds: Set<string>;
   waitingNoteIds: Set<string>;
   loopRange: LoopRange;
@@ -185,10 +244,184 @@ interface SystemRowProps {
   onSelectLoopMeasure: (measureNum: number, shiftKey: boolean) => void;
 }
 
+function buildHandLayout(
+  positioned: PositionedNote[],
+  hand: 'right' | 'left',
+  measureStartBeat: number,
+  beatsPerMeasure: number,
+  showFingerings: boolean,
+  noteLabelMode: BeautifierSettings['noteLabelMode'],
+  preferFlats: boolean
+): PrecomputedHand {
+  const handNotes = positioned
+    .filter((p) => p.note.hand === hand)
+    .sort((a, b) => a.note.startBeat - b.note.startBeat || a.note.midi - b.note.midi);
+
+  const columns: ChordColumn[] = [];
+  for (const p of handNotes) {
+    const prev = columns[columns.length - 1];
+    if (prev && Math.abs(prev.startBeat - p.note.startBeat) < 0.03) {
+      prev.items.push(p);
+    } else {
+      columns.push({
+        startBeat: p.note.startBeat,
+        x: p.x,
+        items: [p],
+        stemUp: true,
+        stemX: p.x,
+        stemTipY: p.y,
+        minY: p.y,
+        maxY: p.y,
+        flags: p.flags,
+        isWhole: p.isWhole,
+        isBeamed: false,
+        trebleFingerY: 0,
+        trebleLabelY: 0,
+        bassFingerY: 0,
+        bassLabelY: 0,
+      });
+    }
+  }
+
+  const midLineY =
+    hand === 'right' ? TREBLE_TOP_Y + LINE_SPACING * 2 : BASS_TOP_Y + LINE_SPACING * 2;
+  const STEM_LEN = 25;
+
+  columns.forEach((col) => {
+    for (let i = 1; i < col.items.length; i++) {
+      if (
+        col.items[i].diatonicIndex - col.items[i - 1].diatonicIndex === 1 &&
+        col.items[i - 1].headOffsetX === 0
+      ) {
+        col.items[i].headOffsetX = 8.8;
+      }
+    }
+    col.minY = Math.min(...col.items.map((it) => it.y));
+    col.maxY = Math.max(...col.items.map((it) => it.y));
+    const avgY = (col.minY + col.maxY) / 2;
+    col.stemUp = avgY >= midLineY;
+    col.stemX = col.stemUp ? col.x + 5.0 : col.x - 5.0;
+    col.stemTipY = col.stemUp ? col.minY - STEM_LEN : col.maxY + STEM_LEN;
+    col.flags = Math.max(...col.items.map((it) => it.flags));
+    col.isWhole = col.items.every((it) => it.isWhole);
+  });
+
+  const beamSegments: BeamSegment[] = [];
+  let idx = 0;
+  while (idx < columns.length) {
+    if (columns[idx].flags > 0 && !columns[idx].isWhole) {
+      const group: ChordColumn[] = [columns[idx]];
+      const startBucket = Math.floor(
+        (columns[idx].startBeat - measureStartBeat + 0.001) / (beatsPerMeasure === 3 ? 1 : 2)
+      );
+      let j = idx + 1;
+      while (j < columns.length) {
+        const cand = columns[j];
+        const candBucket = Math.floor(
+          (cand.startBeat - measureStartBeat + 0.001) / (beatsPerMeasure === 3 ? 1 : 2)
+        );
+        const gap = cand.startBeat - group[group.length - 1].startBeat;
+        if (cand.flags > 0 && !cand.isWhole && candBucket === startBucket && gap <= 0.6) {
+          group.push(cand);
+          j++;
+        } else {
+          break;
+        }
+      }
+      if (group.length >= 2) {
+        const upVotes = group.filter((g) => g.stemUp).length;
+        const stemUp = upVotes >= group.length / 2;
+        group.forEach((g) => {
+          g.stemUp = stemUp;
+          g.stemX = stemUp ? g.x + 5.0 : g.x - 5.0;
+        });
+        const extremeY = stemUp
+          ? Math.min(...group.map((g) => g.minY)) - 24
+          : Math.max(...group.map((g) => g.maxY)) + 24;
+        const firstY = stemUp ? group[0].minY - 24 : group[0].maxY + 24;
+        const lastY = stemUp
+          ? group[group.length - 1].minY - 24
+          : group[group.length - 1].maxY + 24;
+        const rawSlope = Math.max(-6, Math.min(6, (lastY - firstY) * 0.32));
+        const y1 = extremeY - (rawSlope > 0 ? rawSlope * 0.5 : 0);
+        const y2 = y1 + rawSlope;
+
+        const xStart = group[0].stemX;
+        const xEnd = group[group.length - 1].stemX;
+        group.forEach((g) => {
+          const t = xEnd === xStart ? 0 : (g.stemX - xStart) / (xEnd - xStart);
+          g.stemTipY = y1 + (y2 - y1) * t;
+          g.isBeamed = true;
+        });
+
+        beamSegments.push({
+          x1: xStart,
+          x2: xEnd,
+          stemUp,
+          y1,
+          y2,
+          doubleBeam: group.every((g) => g.flags >= 2),
+        });
+      }
+      idx = j;
+    } else {
+      idx++;
+    }
+  }
+
+  let minColGap = 40;
+  for (let ci = 1; ci < columns.length; ci++) {
+    const gap = columns[ci].x - columns[ci - 1].x;
+    if (gap < minColGap) minColGap = gap;
+  }
+  const labelFontSize = minColGap < 18 ? 6.6 : minColGap < 24 ? 7.3 : 8.0;
+
+  const staffBottomDia = hand === 'right' ? 30 : 18;
+  const staffTopDia = hand === 'right' ? 38 : 26;
+
+  columns.forEach((col, cIdx) => {
+    const highestPointY = col.stemUp && !col.isWhole ? Math.min(col.minY, col.stemTipY) : col.minY;
+    const lowestPointY = !col.stemUp && !col.isWhole ? Math.max(col.maxY, col.stemTipY) : col.maxY;
+    col.trebleFingerY = Math.max(22, Math.min(TREBLE_TOP_Y - 12, highestPointY - 11));
+    col.trebleLabelY = Math.min(130, Math.max(TREBLE_BOTTOM_Y + 18, lowestPointY + 12));
+    col.bassFingerY = Math.max(BASS_BOTTOM_Y + 14, lowestPointY + 11);
+    col.bassLabelY = showFingerings ? col.bassFingerY + 14 : BASS_BOTTOM_Y + 17;
+
+    const prevColX = cIdx > 0 ? columns[cIdx - 1].x : -999;
+    const allowLabelHere = col.x - prevColX >= 14 && noteLabelMode !== 'none';
+
+    for (const p of col.items) {
+      const ledgers: number[] = [];
+      if (p.diatonicIndex < staffBottomDia) {
+        for (let d = staffBottomDia - 2; d >= Math.max(staffBottomDia - 12, p.diatonicIndex); d -= 2) {
+          ledgers.push(diatonicToY(d, hand));
+        }
+      } else if (p.diatonicIndex > staffTopDia) {
+        for (let d = staffTopDia + 2; d <= Math.min(staffTopDia + 12, p.diatonicIndex); d += 2) {
+          ledgers.push(diatonicToY(d, hand));
+        }
+      }
+      p.ledgers = ledgers;
+      p.labelText = allowLabelHere
+        ? noteLabelMode === 'pitch'
+          ? midiToNoteName(p.note.midi, preferFlats)
+          : noteLabelMode === 'solfege'
+            ? midiToSolfege(p.note.midi, preferFlats)
+            : noteLabelMode === 'jianpu'
+              ? midiToJianpu(p.note.midi, preferFlats)
+              : ''
+        : '';
+    }
+  });
+
+  return { hand, columns, beamSegments, labelFontSize };
+}
+
 /**
- * Memoized single Grand Staff system row.
- * During 60fps playback of a 150-bar full masterpiece, ONLY the 1 active row re-renders;
- * all other 50+ rows stay 100% frozen with zero CPU overhead!
+ * Memoized single Grand Staff system row with precomputed static engraving geometry.
+ * - Mounted ONLY for systems inside the scroll viewport (±4 overscan).
+ * - Never receives 30fps beat props; playhead glides independently at 60fps via SVG transform!
+ * - When activeNoteIds updates, 100% of engraving geometry is reused from useMemo!
  */
 const SystemRow = React.memo<SystemRowProps>(
   ({
@@ -203,7 +436,7 @@ const SystemRow = React.memo<SystemRowProps>(
     systemMeasuresNotes,
     preset,
     settings,
-    activeBeat,
+    activeMeasureIdx,
     activeNoteIds,
     waitingNoteIds,
     loopRange,
@@ -213,13 +446,106 @@ const SystemRow = React.memo<SystemRowProps>(
     const keyInfo = getKeySignatureInfo(keySignature);
     const keyCount = Math.abs(keyInfo.fifths);
     const isSharpKey = keyInfo.fifths > 0;
-    const CLEF_AREA_WIDTH = 52 + keyCount * 10.5;
-    const sysTop = sysIdx * SYSTEM_HEIGHT + 6;
-    const headerW = CLEF_AREA_WIDTH + (sysIdx === 0 ? TIME_SIG_WIDTH : 8);
-    const contentStartX = LEFT_MARGIN + headerW;
-    const availableWidth = SVG_WIDTH - RIGHT_MARGIN - contentStartX;
-    const measureWidth = availableWidth / measuresPerLine;
+    const { clefAreaWidth, contentStartX, measureWidth, usableW, sysTop } = getSystemGeometry(
+      sysIdx,
+      keyCount,
+      measuresPerLine
+    );
     const systemEndX = contentStartX + measureWidth * barsInThisSystem;
+
+    // Precompute ALL music engraving geometry once per static score/settings change!
+    const precomputedBars = useMemo<PrecomputedBar[]>(() => {
+      const bars: PrecomputedBar[] = [];
+      for (let localBarIdx = 0; localBarIdx < barsInThisSystem; localBarIdx++) {
+        const mIdx = startMeasureIdx + localBarIdx;
+        const measureNumber = mIdx + 1;
+        const mx = contentStartX + localBarIdx * measureWidth;
+        const measureStartBeat = mIdx * beatsPerMeasure;
+        const isLastMeasure = mIdx === totalMeasures - 1;
+        const barNotes = systemMeasuresNotes[localBarIdx] || [];
+
+        const seenAcc = new Map<string, string>();
+        const positioned: PositionedNote[] = barNotes.map((note) => {
+          const localBeat = Math.max(0, note.startBeat - measureStartBeat);
+          const frac = localBeat / beatsPerMeasure;
+          const nx = mx + INNER_PAD_LEFT + frac * usableW;
+          const sp = midiToStaffPitch(note.midi, keySignature);
+          const ny = diatonicToY(sp.diatonicIndex, note.hand);
+
+          const accKey = `${note.hand}-${sp.diatonicIndex}`;
+          let displayAcc = sp.accidental;
+          if (seenAcc.get(accKey) === sp.accidental) {
+            displayAcc = '';
+          } else if (sp.accidental) {
+            seenAcc.set(accKey, sp.accidental);
+          }
+
+          const d = note.durationBeats;
+          const isWhole = d >= 3.5;
+          const isHollow = d >= 1.75;
+          const isDotted =
+            Math.abs(d - 3) < 0.08 || Math.abs(d - 1.5) < 0.08 || Math.abs(d - 0.75) < 0.08;
+          const flags = d < 0.31 ? 2 : d < 0.72 ? 1 : 0;
+
+          return {
+            note,
+            x: nx,
+            y: ny,
+            headOffsetX: 0,
+            diatonicIndex: sp.diatonicIndex,
+            accidental: displayAcc,
+            isHollow,
+            isWhole,
+            isDotted,
+            flags,
+            ledgers: [],
+            labelText: '',
+          };
+        });
+
+        bars.push({
+          mIdx,
+          measureNumber,
+          mx,
+          measureStartBeat,
+          isLastMeasure,
+          hands: [
+            buildHandLayout(
+              positioned,
+              'right',
+              measureStartBeat,
+              beatsPerMeasure,
+              settings.showFingerings,
+              settings.noteLabelMode,
+              keyInfo.preferFlats
+            ),
+            buildHandLayout(
+              positioned,
+              'left',
+              measureStartBeat,
+              beatsPerMeasure,
+              settings.showFingerings,
+              settings.noteLabelMode,
+              keyInfo.preferFlats
+            ),
+          ],
+        });
+      }
+      return bars;
+    }, [
+      barsInThisSystem,
+      startMeasureIdx,
+      contentStartX,
+      measureWidth,
+      usableW,
+      beatsPerMeasure,
+      totalMeasures,
+      systemMeasuresNotes,
+      keySignature,
+      keyInfo.preferFlats,
+      settings.showFingerings,
+      settings.noteLabelMode,
+    ]);
 
     const getNoteColor = (note: ScoreNote, isActive: boolean, isWaiting: boolean) => {
       if (isWaiting) return preset.guideColor;
@@ -256,30 +582,26 @@ const SystemRow = React.memo<SystemRowProps>(
           strokeWidth="1.5"
         />
 
-        {/* 5 Treble Staff Lines */}
+        {/* 5 Treble & 5 Bass Staff Lines */}
         {[0, 1, 2, 3, 4].map((lineIdx) => (
-          <line
-            key={`t-line-${lineIdx}`}
-            x1={LEFT_MARGIN}
-            y1={TREBLE_TOP_Y + lineIdx * LINE_SPACING}
-            x2={systemEndX}
-            y2={TREBLE_TOP_Y + lineIdx * LINE_SPACING}
-            stroke={preset.staffLine}
-            strokeWidth="1"
-          />
-        ))}
-
-        {/* 5 Bass Staff Lines */}
-        {[0, 1, 2, 3, 4].map((lineIdx) => (
-          <line
-            key={`b-line-${lineIdx}`}
-            x1={LEFT_MARGIN}
-            y1={BASS_TOP_Y + lineIdx * LINE_SPACING}
-            x2={systemEndX}
-            y2={BASS_TOP_Y + lineIdx * LINE_SPACING}
-            stroke={preset.staffLine}
-            strokeWidth="1"
-          />
+          <React.Fragment key={`lines-${lineIdx}`}>
+            <line
+              x1={LEFT_MARGIN}
+              y1={TREBLE_TOP_Y + lineIdx * LINE_SPACING}
+              x2={systemEndX}
+              y2={TREBLE_TOP_Y + lineIdx * LINE_SPACING}
+              stroke={preset.staffLine}
+              strokeWidth="1"
+            />
+            <line
+              x1={LEFT_MARGIN}
+              y1={BASS_TOP_Y + lineIdx * LINE_SPACING}
+              x2={systemEndX}
+              y2={BASS_TOP_Y + lineIdx * LINE_SPACING}
+              stroke={preset.staffLine}
+              strokeWidth="1"
+            />
+          </React.Fragment>
         ))}
 
         {/* Clefs */}
@@ -311,526 +633,29 @@ const SystemRow = React.memo<SystemRowProps>(
         {/* Time Signature (first system only) */}
         {sysIdx === 0 && (
           <g fill={preset.inkPrimary} fontFamily={preset.titleFont} fontWeight="700" fontSize="18" textAnchor="middle">
-            <text x={LEFT_MARGIN + CLEF_AREA_WIDTH + 10} y={TREBLE_TOP_Y + 15}>
+            <text x={LEFT_MARGIN + clefAreaWidth + 10} y={TREBLE_TOP_Y + 15}>
               {timeSignature[0]}
             </text>
-            <text x={LEFT_MARGIN + CLEF_AREA_WIDTH + 10} y={TREBLE_TOP_Y + 32}>
+            <text x={LEFT_MARGIN + clefAreaWidth + 10} y={TREBLE_TOP_Y + 32}>
               {timeSignature[1]}
             </text>
-            <text x={LEFT_MARGIN + CLEF_AREA_WIDTH + 10} y={BASS_TOP_Y + 15}>
+            <text x={LEFT_MARGIN + clefAreaWidth + 10} y={BASS_TOP_Y + 15}>
               {timeSignature[0]}
             </text>
-            <text x={LEFT_MARGIN + CLEF_AREA_WIDTH + 10} y={BASS_TOP_Y + 32}>
+            <text x={LEFT_MARGIN + clefAreaWidth + 10} y={BASS_TOP_Y + 32}>
               {timeSignature[1]}
             </text>
           </g>
         )}
 
-        {/* Measures */}
-        {Array.from({ length: barsInThisSystem }).map((__, localBarIdx) => {
-          const mIdx = startMeasureIdx + localBarIdx;
-          const measureNumber = mIdx + 1;
-          const mx = contentStartX + localBarIdx * measureWidth;
-          const measureStartBeat = mIdx * beatsPerMeasure;
-          const isLastMeasure = mIdx === totalMeasures - 1;
+        {/* Precomputed Measures */}
+        {precomputedBars.map((bar) => {
+          const { mIdx, measureNumber, mx, measureStartBeat, isLastMeasure, hands } = bar;
           const isInLoop =
             loopRange.enabled &&
             measureNumber >= loopRange.startMeasure &&
             measureNumber <= loopRange.endMeasure;
-          const isActiveMeasure =
-            activeBeat >= 0 &&
-            activeBeat >= measureStartBeat - 0.001 &&
-            activeBeat < measureStartBeat + beatsPerMeasure - 0.001;
-
-          const barNotes = systemMeasuresNotes[localBarIdx] || [];
-          const innerPadLeft = 22;
-          const innerPadRight = 16;
-          const usableW = Math.max(40, measureWidth - innerPadLeft - innerPadRight);
-
-          const seenAcc = new Map<string, string>();
-          const positioned: PositionedNote[] = barNotes.map((note) => {
-            const localBeat = Math.max(0, note.startBeat - measureStartBeat);
-            const frac = localBeat / beatsPerMeasure;
-            const nx = mx + innerPadLeft + frac * usableW;
-            const sp = midiToStaffPitch(note.midi, keySignature);
-            const ny = diatonicToY(sp.diatonicIndex, note.hand);
-
-            const accKey = `${note.hand}-${sp.diatonicIndex}`;
-            let displayAcc = sp.accidental;
-            if (seenAcc.get(accKey) === sp.accidental) {
-              displayAcc = '';
-            } else if (sp.accidental) {
-              seenAcc.set(accKey, sp.accidental);
-            }
-
-            const d = note.durationBeats;
-            const isWhole = d >= 3.5;
-            const isHollow = d >= 1.75;
-            const isDotted =
-              Math.abs(d - 3) < 0.08 || Math.abs(d - 1.5) < 0.08 || Math.abs(d - 0.75) < 0.08;
-            const flags = d < 0.31 ? 2 : d < 0.72 ? 1 : 0;
-
-            return {
-              note,
-              x: nx,
-              y: ny,
-              headOffsetX: 0,
-              diatonicIndex: sp.diatonicIndex,
-              accidental: displayAcc,
-              isHollow,
-              isWhole,
-              isDotted,
-              flags,
-            };
-          });
-
-          const activeNoteYsInMeasure: Array<{ y: number; color: string }> = [];
-          if (isActiveMeasure && activeNoteIds.size > 0) {
-            for (const p of positioned) {
-              if (activeNoteIds.has(p.note.id)) {
-                activeNoteYsInMeasure.push({
-                  y: p.y,
-                  color: p.note.hand === 'right' ? preset.rhColor : preset.lhColor,
-                });
-              }
-            }
-          }
-
-          const renderHandGroup = (hand: 'right' | 'left') => {
-            const handNotes = positioned
-              .filter((p) => p.note.hand === hand)
-              .sort((a, b) => a.note.startBeat - b.note.startBeat || a.note.midi - b.note.midi);
-
-            interface ChordColumn {
-              startBeat: number;
-              x: number;
-              items: PositionedNote[];
-              stemUp: boolean;
-              stemX: number;
-              stemTipY: number;
-              minY: number;
-              maxY: number;
-              flags: number;
-              isWhole: boolean;
-            }
-
-            const columns: ChordColumn[] = [];
-            for (const p of handNotes) {
-              const prev = columns[columns.length - 1];
-              if (prev && Math.abs(prev.startBeat - p.note.startBeat) < 0.03) {
-                prev.items.push(p);
-              } else {
-                columns.push({
-                  startBeat: p.note.startBeat,
-                  x: p.x,
-                  items: [p],
-                  stemUp: true,
-                  stemX: p.x,
-                  stemTipY: p.y,
-                  minY: p.y,
-                  maxY: p.y,
-                  flags: p.flags,
-                  isWhole: p.isWhole,
-                });
-              }
-            }
-
-            const midLineY =
-              hand === 'right' ? TREBLE_TOP_Y + LINE_SPACING * 2 : BASS_TOP_Y + LINE_SPACING * 2;
-            const STEM_LEN = 25;
-
-            columns.forEach((col) => {
-              for (let i = 1; i < col.items.length; i++) {
-                if (
-                  col.items[i].diatonicIndex - col.items[i - 1].diatonicIndex === 1 &&
-                  col.items[i - 1].headOffsetX === 0
-                ) {
-                  col.items[i].headOffsetX = 8.8;
-                }
-              }
-              col.minY = Math.min(...col.items.map((it) => it.y));
-              col.maxY = Math.max(...col.items.map((it) => it.y));
-              const avgY = (col.minY + col.maxY) / 2;
-              col.stemUp = avgY >= midLineY;
-              col.stemX = col.stemUp ? col.x + 5.0 : col.x - 5.0;
-              col.stemTipY = col.stemUp ? col.minY - STEM_LEN : col.maxY + STEM_LEN;
-              col.flags = Math.max(...col.items.map((it) => it.flags));
-              col.isWhole = col.items.every((it) => it.isWhole);
-            });
-
-            const beamedColIndices = new Set<number>();
-            const beamSegments: Array<{
-              cols: ChordColumn[];
-              stemUp: boolean;
-              y1: number;
-              y2: number;
-              doubleBeam: boolean;
-            }> = [];
-
-            let idx = 0;
-            while (idx < columns.length) {
-              if (columns[idx].flags > 0 && !columns[idx].isWhole) {
-                const group: ChordColumn[] = [columns[idx]];
-                const startBucket = Math.floor(
-                  (columns[idx].startBeat - measureStartBeat + 0.001) / (beatsPerMeasure === 3 ? 1 : 2)
-                );
-                let j = idx + 1;
-                while (j < columns.length) {
-                  const cand = columns[j];
-                  const candBucket = Math.floor(
-                    (cand.startBeat - measureStartBeat + 0.001) / (beatsPerMeasure === 3 ? 1 : 2)
-                  );
-                  const gap = cand.startBeat - group[group.length - 1].startBeat;
-                  if (cand.flags > 0 && !cand.isWhole && candBucket === startBucket && gap <= 0.6) {
-                    group.push(cand);
-                    j++;
-                  } else {
-                    break;
-                  }
-                }
-                if (group.length >= 2) {
-                  const upVotes = group.filter((g) => g.stemUp).length;
-                  const stemUp = upVotes >= group.length / 2;
-                  group.forEach((g) => {
-                    g.stemUp = stemUp;
-                    g.stemX = stemUp ? g.x + 5.0 : g.x - 5.0;
-                  });
-                  const extremeY = stemUp
-                    ? Math.min(...group.map((g) => g.minY)) - 24
-                    : Math.max(...group.map((g) => g.maxY)) + 24;
-                  const firstY = stemUp ? group[0].minY - 24 : group[0].maxY + 24;
-                  const lastY = stemUp
-                    ? group[group.length - 1].minY - 24
-                    : group[group.length - 1].maxY + 24;
-                  const rawSlope = Math.max(-6, Math.min(6, (lastY - firstY) * 0.32));
-                  const y1 = extremeY - (rawSlope > 0 ? rawSlope * 0.5 : 0);
-                  const y2 = y1 + rawSlope;
-
-                  const xStart = group[0].stemX;
-                  const xEnd = group[group.length - 1].stemX;
-                  group.forEach((g, gIdx) => {
-                    const t = xEnd === xStart ? 0 : (g.stemX - xStart) / (xEnd - xStart);
-                    g.stemTipY = y1 + (y2 - y1) * t;
-                    beamedColIndices.add(idx + gIdx);
-                  });
-
-                  beamSegments.push({
-                    cols: group,
-                    stemUp,
-                    y1,
-                    y2,
-                    doubleBeam: group.every((g) => g.flags >= 2),
-                  });
-                }
-                idx = j;
-              } else {
-                idx++;
-              }
-            }
-
-            const minColGap =
-              columns.length >= 2
-                ? Math.min(...columns.slice(1).map((c, ci) => c.x - columns[ci].x))
-                : 40;
-            const labelFontSize = minColGap < 18 ? 6.6 : minColGap < 24 ? 7.3 : 8.0;
-
-            return (
-              <g key={`hand-${mIdx}-${hand}`}>
-                {beamSegments.map((seg, bIdx) => {
-                  const x1 = seg.cols[0].stemX;
-                  const x2 = seg.cols[seg.cols.length - 1].stemX;
-                  const beamColor =
-                    settings.noteheadStyle === 'hand-coded'
-                      ? hand === 'right'
-                        ? preset.rhColor
-                        : preset.lhColor
-                      : preset.inkPrimary;
-                  const secondOffset = seg.stemUp ? 4.8 : -4.8;
-                  return (
-                    <g key={`beam-${bIdx}`}>
-                      <polygon
-                        points={`${x1},${seg.y1} ${x2},${seg.y2} ${x2},${seg.y2 + (seg.stemUp ? 3.2 : -3.2)} ${x1},${seg.y1 + (seg.stemUp ? 3.2 : -3.2)}`}
-                        fill={beamColor}
-                        opacity={0.92}
-                      />
-                      {seg.doubleBeam && (
-                        <polygon
-                          points={`${x1},${seg.y1 + secondOffset} ${x2},${seg.y2 + secondOffset} ${x2},${seg.y2 + secondOffset + (seg.stemUp ? 3.0 : -3.0)} ${x1},${seg.y1 + secondOffset + (seg.stemUp ? 3.0 : -3.0)}`}
-                          fill={beamColor}
-                          opacity={0.86}
-                        />
-                      )}
-                    </g>
-                  );
-                })}
-
-                {columns.map((col, cIdx) => {
-                  const colActive = col.items.some((it) => activeNoteIds.has(it.note.id));
-                  const colWaiting = col.items.some((it) => waitingNoteIds.has(it.note.id));
-                  const stemColor = getNoteColor(col.items[0].note, colActive, colWaiting);
-
-                  const highestPointY =
-                    col.stemUp && !col.isWhole ? Math.min(col.minY, col.stemTipY) : col.minY;
-                  const lowestPointY =
-                    !col.stemUp && !col.isWhole ? Math.max(col.maxY, col.stemTipY) : col.maxY;
-
-                  const trebleFingerY = Math.max(22, Math.min(TREBLE_TOP_Y - 12, highestPointY - 11));
-                  const trebleLabelY = Math.min(130, Math.max(TREBLE_BOTTOM_Y + 18, lowestPointY + 12));
-                  const bassFingerY = Math.max(BASS_BOTTOM_Y + 14, lowestPointY + 11);
-                  const bassLabelY = settings.showFingerings ? bassFingerY + 14 : BASS_BOTTOM_Y + 17;
-
-                  // Skip dense overlapping labels when notes are < 12px apart horizontally (keeps fast virtuoso runs crisp!)
-                  const prevColX = cIdx > 0 ? columns[cIdx - 1].x : -999;
-                  const allowLabelHere = col.x - prevColX >= 14;
-
-                  return (
-                    <g key={`col-${cIdx}`}>
-                      {!col.isWhole && (
-                        <>
-                          <line
-                            x1={col.stemX}
-                            y1={col.stemUp ? col.maxY - 1 : col.minY + 1}
-                            x2={col.stemX}
-                            y2={col.stemTipY}
-                            stroke={stemColor}
-                            strokeWidth={colActive ? 1.65 : 1.2}
-                          />
-                          {!beamedColIndices.has(cIdx) && col.flags > 0 && (
-                            <g fill="none" stroke={stemColor} strokeWidth="1.7" strokeLinecap="round">
-                              {col.stemUp ? (
-                                <>
-                                  <path
-                                    d={`M ${col.stemX} ${col.stemTipY} C ${col.stemX + 6} ${col.stemTipY + 4}, ${col.stemX + 8.5} ${col.stemTipY + 11}, ${col.stemX + 4} ${col.stemTipY + 16}`}
-                                  />
-                                  {col.flags >= 2 && (
-                                    <path
-                                      d={`M ${col.stemX} ${col.stemTipY + 5.5} C ${col.stemX + 6} ${col.stemTipY + 9.5}, ${col.stemX + 8} ${col.stemTipY + 15.5}, ${col.stemX + 3.8} ${col.stemTipY + 20}`}
-                                    />
-                                  )}
-                                </>
-                              ) : (
-                                <>
-                                  <path
-                                    d={`M ${col.stemX} ${col.stemTipY} C ${col.stemX + 6} ${col.stemTipY - 4}, ${col.stemX + 8.5} ${col.stemTipY - 11}, ${col.stemX + 4} ${col.stemTipY - 16}`}
-                                  />
-                                  {col.flags >= 2 && (
-                                    <path
-                                      d={`M ${col.stemX} ${col.stemTipY - 5.5} C ${col.stemX + 6} ${col.stemTipY - 9.5}, ${col.stemX + 8} ${col.stemTipY - 15.5}, ${col.stemX + 3.8} ${col.stemTipY - 20}`}
-                                    />
-                                  )}
-                                </>
-                              )}
-                            </g>
-                          )}
-                        </>
-                      )}
-
-                      {col.items.map((p, nIdx) => {
-                        const nx = p.x + p.headOffsetX;
-                        const isActive = activeNoteIds.has(p.note.id);
-                        const isWaiting = waitingNoteIds.has(p.note.id);
-                        const color = getNoteColor(p.note, isActive, isWaiting);
-                        const glowFilter = isActive
-                          ? hand === 'right'
-                            ? 'url(#cadenza-glow-rh)'
-                            : 'url(#cadenza-glow-lh)'
-                          : undefined;
-
-                        const ledgers: number[] = [];
-                        const staffBottomDia = hand === 'right' ? 30 : 18;
-                        const staffTopDia = hand === 'right' ? 38 : 26;
-                        if (p.diatonicIndex < staffBottomDia) {
-                          for (let d = staffBottomDia - 2; d >= Math.max(staffBottomDia - 12, p.diatonicIndex); d -= 2) {
-                            ledgers.push(diatonicToY(d, hand));
-                          }
-                        } else if (p.diatonicIndex > staffTopDia) {
-                          for (let d = staffTopDia + 2; d <= Math.min(staffTopDia + 12, p.diatonicIndex); d += 2) {
-                            ledgers.push(diatonicToY(d, hand));
-                          }
-                        }
-
-                        const labelText =
-                          allowLabelHere
-                            ? settings.noteLabelMode === 'pitch'
-                              ? midiToNoteName(p.note.midi, keyInfo.preferFlats)
-                              : settings.noteLabelMode === 'solfege'
-                                ? midiToSolfege(p.note.midi, keyInfo.preferFlats)
-                                : settings.noteLabelMode === 'jianpu'
-                                  ? midiToJianpu(p.note.midi, keyInfo.preferFlats)
-                                  : ''
-                            : '';
-
-                        return (
-                          <g key={p.note.id}>
-                            {ledgers.map((ly, lIdx) => (
-                              <line
-                                key={`led-${lIdx}`}
-                                x1={nx - 9.2}
-                                y1={ly}
-                                x2={nx + 9.2}
-                                y2={ly}
-                                stroke={preset.barLine}
-                                strokeWidth="1.0"
-                              />
-                            ))}
-
-                            {isWaiting && (
-                              <g className="pointer-events-none">
-                                <circle cx={nx} cy={p.y} r="12" fill={preset.guideColor} opacity="0.16" />
-                                <circle
-                                  cx={nx}
-                                  cy={p.y}
-                                  r="9.2"
-                                  fill="none"
-                                  stroke={preset.guideColor}
-                                  strokeWidth="1.6"
-                                  strokeDasharray="3 2"
-                                />
-                              </g>
-                            )}
-                            {isActive && (
-                              <g className="pointer-events-none">
-                                <circle
-                                  cx={nx}
-                                  cy={p.y}
-                                  r="14"
-                                  fill={
-                                    hand === 'right'
-                                      ? 'url(#cadenza-note-aura-rh)'
-                                      : 'url(#cadenza-note-aura-lh)'
-                                  }
-                                />
-                                <circle
-                                  cx={nx}
-                                  cy={p.y}
-                                  r="8.8"
-                                  fill="none"
-                                  stroke={color}
-                                  strokeWidth="1.35"
-                                  opacity="0.72"
-                                />
-                              </g>
-                            )}
-
-                            {p.accidental && (
-                              <AccidentalVector acc={p.accidental} x={p.x - 11.2} y={p.y} color={color} scale={0.78} />
-                            )}
-
-                            {settings.noteheadStyle === 'petal' ? (
-                              <path
-                                d={`M ${nx - 6.0} ${p.y} Q ${nx} ${p.y - 5.0} ${nx + 6.0} ${p.y} Q ${nx} ${p.y + 5.0} ${nx - 6.0} ${p.y} Z`}
-                                transform={`rotate(-18 ${nx} ${p.y})`}
-                                fill={p.isHollow ? preset.paperBg : color}
-                                stroke={color}
-                                strokeWidth={p.isHollow ? 1.8 : 1}
-                                filter={glowFilter}
-                              />
-                            ) : (
-                              <ellipse
-                                cx={nx}
-                                cy={p.y}
-                                rx={p.isWhole ? 6.2 : 5.2}
-                                ry={3.8}
-                                transform={p.isWhole ? undefined : `rotate(-20 ${nx} ${p.y})`}
-                                fill={p.isHollow ? preset.paperBg : color}
-                                stroke={color}
-                                strokeWidth={p.isHollow ? 1.8 : 0.7}
-                                filter={glowFilter}
-                              />
-                            )}
-
-                            {p.isDotted && <circle cx={nx + 9.0} cy={p.y - 1.5} r="1.7" fill={color} />}
-
-                            {settings.showFingerings &&
-                              p.note.finger &&
-                              ((hand === 'right' && nIdx === col.items.length - 1) ||
-                                (hand === 'left' && nIdx === 0)) && (
-                                <g transform={`translate(${p.x}, ${hand === 'right' ? trebleFingerY : bassFingerY})`}>
-                                  <circle
-                                    r="5.8"
-                                    fill={isActive || isWaiting ? color : preset.paperBg}
-                                    stroke={color}
-                                    strokeWidth={isActive || isWaiting ? '1.1' : '0.85'}
-                                  />
-                                  <text
-                                    y="2.9"
-                                    textAnchor="middle"
-                                    fontSize="8"
-                                    fontWeight="700"
-                                    fontFamily="var(--font-mono)"
-                                    fill={isActive || isWaiting ? '#FFFFFF' : color}
-                                  >
-                                    {p.note.finger}
-                                  </text>
-                                </g>
-                              )}
-
-                            {labelText &&
-                              ((hand === 'right' && nIdx === col.items.length - 1) ||
-                                (hand === 'left' && nIdx === 0)) && (
-                                <text
-                                  x={p.x}
-                                  y={hand === 'right' ? trebleLabelY : bassLabelY}
-                                  textAnchor="middle"
-                                  fontSize={labelFontSize}
-                                  fontWeight={isActive ? '700' : '500'}
-                                  fontFamily="var(--font-mono)"
-                                  fill={isActive ? color : preset.inkSecondary}
-                                  stroke={preset.paperBg}
-                                  strokeWidth="2.5"
-                                  paintOrder="stroke"
-                                  opacity={isActive ? 1 : 0.85}
-                                >
-                                  {labelText}
-                                </text>
-                              )}
-
-                            {settings.showDynamics && p.note.dynamic && (
-                              <text
-                                x={p.x}
-                                y={142}
-                                textAnchor="middle"
-                                fontSize="13"
-                                fontWeight="700"
-                                fontStyle="italic"
-                                fontFamily={preset.titleFont}
-                                fill={preset.accent}
-                                stroke={preset.paperBg}
-                                strokeWidth="3.5"
-                                paintOrder="stroke"
-                              >
-                                {p.note.dynamic}
-                              </text>
-                            )}
-
-                            {settings.showDynamics && p.note.pedal === 'down' && (
-                              <text
-                                x={p.x}
-                                y={Math.max(242, bassLabelY + 13)}
-                                textAnchor="middle"
-                                fontSize="9.2"
-                                fontStyle="italic"
-                                fontFamily={preset.titleFont}
-                                fill={preset.inkSecondary}
-                                opacity="0.78"
-                              >
-                                Ped.
-                              </text>
-                            )}
-                          </g>
-                        );
-                      })}
-                    </g>
-                  );
-                })}
-              </g>
-            );
-          };
-
-          const localPlayFrac = isActiveMeasure
-            ? Math.max(0, Math.min(1, (activeBeat - measureStartBeat) / beatsPerMeasure))
-            : -1;
-          const playheadX = mx + innerPadLeft + localPlayFrac * usableW;
+          const isActiveMeasure = mIdx === activeMeasureIdx;
 
           return (
             <g key={`bar-${mIdx}`}>
@@ -843,7 +668,7 @@ const SystemRow = React.memo<SystemRowProps>(
                 fill={isInLoop ? preset.loopFill : 'transparent'}
                 stroke={isInLoop ? preset.loopBorder : 'transparent'}
                 strokeDasharray={isInLoop ? '4 3' : undefined}
-                className="cursor-pointer transition-colors hover:fill-current/5"
+                className="cursor-pointer hover:fill-current/5"
                 onClick={(e) => {
                   if (e.shiftKey) {
                     onSelectLoopMeasure(measureNumber, true);
@@ -900,55 +725,258 @@ const SystemRow = React.memo<SystemRowProps>(
                 </g>
               )}
 
-              {renderHandGroup('right')}
-              {renderHandGroup('left')}
+              {/* Treble & Bass Engraved Notes (ZERO SVG Gaussian Blur filters!) */}
+              {hands.map((handData) => {
+                const { hand, columns, beamSegments, labelFontSize } = handData;
+                const beamColor =
+                  settings.noteheadStyle === 'hand-coded'
+                    ? hand === 'right'
+                      ? preset.rhColor
+                      : preset.lhColor
+                    : preset.inkPrimary;
 
-              {/* Graceful Luminous Silk-Needle & Starlight Diamond Playhead */}
-              {isActiveMeasure && (
-                <g className="pointer-events-none">
-                  <rect
-                    x={playheadX - 2.5}
-                    y={TREBLE_TOP_Y - 12}
-                    width="5"
-                    height={BASS_BOTTOM_Y - TREBLE_TOP_Y + 24}
-                    rx="2.5"
-                    fill="url(#cadenza-silk-needle)"
-                    opacity="0.22"
-                  />
-                  <rect
-                    x={playheadX - 0.85}
-                    y={TREBLE_TOP_Y - 12}
-                    width="1.7"
-                    height={BASS_BOTTOM_Y - TREBLE_TOP_Y + 24}
-                    rx="0.85"
-                    fill="url(#cadenza-silk-needle)"
-                    filter="url(#cadenza-needle-glow)"
-                  />
-                  <path
-                    d={`M ${playheadX} ${TREBLE_TOP_Y - 18} L ${playheadX + 3.6} ${TREBLE_TOP_Y - 13} L ${playheadX} ${TREBLE_TOP_Y - 8} L ${playheadX - 3.6} ${TREBLE_TOP_Y - 13} Z`}
-                    fill={preset.playheadColor}
-                    filter="url(#cadenza-needle-glow)"
-                  />
-                  <circle cx={playheadX} cy={TREBLE_TOP_Y - 13} r="1.2" fill="#FFFFFF" />
-                  <path
-                    d={`M ${playheadX} ${BASS_BOTTOM_Y + 9} L ${playheadX + 2.4} ${BASS_BOTTOM_Y + 12.5} L ${playheadX} ${BASS_BOTTOM_Y + 16} L ${playheadX - 2.4} ${BASS_BOTTOM_Y + 12.5} Z`}
-                    fill={preset.playheadColor}
-                    opacity="0.85"
-                  />
-                  {activeNoteYsInMeasure.map((node, idxNode) => (
-                    <circle
-                      key={`pearl-${idxNode}`}
-                      cx={playheadX}
-                      cy={node.y}
-                      r="2.8"
-                      fill="#FFFFFF"
-                      stroke={node.color}
-                      strokeWidth="1.5"
-                      filter="url(#cadenza-needle-glow)"
-                    />
-                  ))}
-                </g>
-              )}
+                return (
+                  <g key={`hand-${mIdx}-${hand}`}>
+                    {beamSegments.map((seg, bIdx) => {
+                      const secondOffset = seg.stemUp ? 4.8 : -4.8;
+                      return (
+                        <g key={`beam-${bIdx}`}>
+                          <polygon
+                            points={`${seg.x1},${seg.y1} ${seg.x2},${seg.y2} ${seg.x2},${seg.y2 + (seg.stemUp ? 3.2 : -3.2)} ${seg.x1},${seg.y1 + (seg.stemUp ? 3.2 : -3.2)}`}
+                            fill={beamColor}
+                            opacity={0.92}
+                          />
+                          {seg.doubleBeam && (
+                            <polygon
+                              points={`${seg.x1},${seg.y1 + secondOffset} ${seg.x2},${seg.y2 + secondOffset} ${seg.x2},${seg.y2 + secondOffset + (seg.stemUp ? 3.0 : -3.0)} ${seg.x1},${seg.y1 + secondOffset + (seg.stemUp ? 3.0 : -3.0)}`}
+                              fill={beamColor}
+                              opacity={0.86}
+                            />
+                          )}
+                        </g>
+                      );
+                    })}
+
+                    {columns.map((col, cIdx) => {
+                      const colActive =
+                        activeNoteIds.size > 0 && col.items.some((it) => activeNoteIds.has(it.note.id));
+                      const colWaiting =
+                        waitingNoteIds.size > 0 && col.items.some((it) => waitingNoteIds.has(it.note.id));
+                      const stemColor = getNoteColor(col.items[0].note, colActive, colWaiting);
+
+                      return (
+                        <g key={`col-${cIdx}`}>
+                          {!col.isWhole && (
+                            <>
+                              <line
+                                x1={col.stemX}
+                                y1={col.stemUp ? col.maxY - 1 : col.minY + 1}
+                                x2={col.stemX}
+                                y2={col.stemTipY}
+                                stroke={stemColor}
+                                strokeWidth={colActive ? 1.65 : 1.2}
+                              />
+                              {!col.isBeamed && col.flags > 0 && (
+                                <g fill="none" stroke={stemColor} strokeWidth="1.7" strokeLinecap="round">
+                                  {col.stemUp ? (
+                                    <>
+                                      <path
+                                        d={`M ${col.stemX} ${col.stemTipY} C ${col.stemX + 6} ${col.stemTipY + 4}, ${col.stemX + 8.5} ${col.stemTipY + 11}, ${col.stemX + 4} ${col.stemTipY + 16}`}
+                                      />
+                                      {col.flags >= 2 && (
+                                        <path
+                                          d={`M ${col.stemX} ${col.stemTipY + 5.5} C ${col.stemX + 6} ${col.stemTipY + 9.5}, ${col.stemX + 8} ${col.stemTipY + 15.5}, ${col.stemX + 3.8} ${col.stemTipY + 20}`}
+                                        />
+                                      )}
+                                    </>
+                                  ) : (
+                                    <>
+                                      <path
+                                        d={`M ${col.stemX} ${col.stemTipY} C ${col.stemX + 6} ${col.stemTipY - 4}, ${col.stemX + 8.5} ${col.stemTipY - 11}, ${col.stemX + 4} ${col.stemTipY - 16}`}
+                                      />
+                                      {col.flags >= 2 && (
+                                        <path
+                                          d={`M ${col.stemX} ${col.stemTipY - 5.5} C ${col.stemX + 6} ${col.stemTipY - 9.5}, ${col.stemX + 8} ${col.stemTipY - 15.5}, ${col.stemX + 3.8} ${col.stemTipY - 20}`}
+                                        />
+                                      )}
+                                    </>
+                                  )}
+                                </g>
+                              )}
+                            </>
+                          )}
+
+                          {col.items.map((p, nIdx) => {
+                            const nx = p.x + p.headOffsetX;
+                            const isActive = activeNoteIds.size > 0 && activeNoteIds.has(p.note.id);
+                            const isWaiting = waitingNoteIds.size > 0 && waitingNoteIds.has(p.note.id);
+                            const color = getNoteColor(p.note, isActive, isWaiting);
+
+                            return (
+                              <g key={p.note.id}>
+                                {p.ledgers.map((ly, lIdx) => (
+                                  <line
+                                    key={`led-${lIdx}`}
+                                    x1={nx - 9.2}
+                                    y1={ly}
+                                    x2={nx + 9.2}
+                                    y2={ly}
+                                    stroke={preset.barLine}
+                                    strokeWidth="1.0"
+                                  />
+                                ))}
+
+                                {isWaiting && (
+                                  <g className="pointer-events-none">
+                                    <circle cx={nx} cy={p.y} r="12" fill={preset.guideColor} opacity="0.16" />
+                                    <circle
+                                      cx={nx}
+                                      cy={p.y}
+                                      r="9.2"
+                                      fill="none"
+                                      stroke={preset.guideColor}
+                                      strokeWidth="1.6"
+                                      strokeDasharray="3 2"
+                                    />
+                                  </g>
+                                )}
+
+                                {isActive && (
+                                  <g className="pointer-events-none">
+                                    <circle
+                                      cx={nx}
+                                      cy={p.y}
+                                      r="13.5"
+                                      fill={
+                                        hand === 'right'
+                                          ? 'url(#cadenza-note-aura-rh)'
+                                          : 'url(#cadenza-note-aura-lh)'
+                                      }
+                                    />
+                                    <circle
+                                      cx={nx}
+                                      cy={p.y}
+                                      r="8.4"
+                                      fill="none"
+                                      stroke={color}
+                                      strokeWidth="1.45"
+                                      opacity="0.78"
+                                    />
+                                  </g>
+                                )}
+
+                                {p.accidental && (
+                                  <AccidentalVector acc={p.accidental} x={p.x - 11.2} y={p.y} color={color} scale={0.78} />
+                                )}
+
+                                {settings.noteheadStyle === 'petal' ? (
+                                  <path
+                                    d={`M ${nx - 6.0} ${p.y} Q ${nx} ${p.y - 5.0} ${nx + 6.0} ${p.y} Q ${nx} ${p.y + 5.0} ${nx - 6.0} ${p.y} Z`}
+                                    transform={`rotate(-18 ${nx} ${p.y})`}
+                                    fill={p.isHollow ? preset.paperBg : color}
+                                    stroke={color}
+                                    strokeWidth={p.isHollow ? 1.8 : 1}
+                                  />
+                                ) : (
+                                  <ellipse
+                                    cx={nx}
+                                    cy={p.y}
+                                    rx={p.isWhole ? 6.2 : 5.2}
+                                    ry={3.8}
+                                    transform={p.isWhole ? undefined : `rotate(-20 ${nx} ${p.y})`}
+                                    fill={p.isHollow ? preset.paperBg : color}
+                                    stroke={color}
+                                    strokeWidth={p.isHollow ? 1.8 : 0.7}
+                                  />
+                                )}
+
+                                {p.isDotted && <circle cx={nx + 9.0} cy={p.y - 1.5} r="1.7" fill={color} />}
+
+                                {settings.showFingerings &&
+                                  p.note.finger &&
+                                  ((hand === 'right' && nIdx === col.items.length - 1) ||
+                                    (hand === 'left' && nIdx === 0)) && (
+                                    <g transform={`translate(${p.x}, ${hand === 'right' ? col.trebleFingerY : col.bassFingerY})`}>
+                                      <circle
+                                        r="5.8"
+                                        fill={isActive || isWaiting ? color : preset.paperBg}
+                                        stroke={color}
+                                        strokeWidth={isActive || isWaiting ? '1.1' : '0.85'}
+                                      />
+                                      <text
+                                        y="2.9"
+                                        textAnchor="middle"
+                                        fontSize="8"
+                                        fontWeight="700"
+                                        fontFamily="var(--font-mono)"
+                                        fill={isActive || isWaiting ? '#FFFFFF' : color}
+                                      >
+                                        {p.note.finger}
+                                      </text>
+                                    </g>
+                                  )}
+
+                                {p.labelText &&
+                                  ((hand === 'right' && nIdx === col.items.length - 1) ||
+                                    (hand === 'left' && nIdx === 0)) && (
+                                    <text
+                                      x={p.x}
+                                      y={hand === 'right' ? col.trebleLabelY : col.bassLabelY}
+                                      textAnchor="middle"
+                                      fontSize={labelFontSize}
+                                      fontWeight={isActive ? '700' : '500'}
+                                      fontFamily="var(--font-mono)"
+                                      fill={isActive ? color : preset.inkSecondary}
+                                      stroke={preset.paperBg}
+                                      strokeWidth="2.5"
+                                      paintOrder="stroke"
+                                      opacity={isActive ? 1 : 0.85}
+                                    >
+                                      {p.labelText}
+                                    </text>
+                                  )}
+
+                                {settings.showDynamics && p.note.dynamic && (
+                                  <text
+                                    x={p.x}
+                                    y={142}
+                                    textAnchor="middle"
+                                    fontSize="13"
+                                    fontWeight="700"
+                                    fontStyle="italic"
+                                    fontFamily={preset.titleFont}
+                                    fill={preset.accent}
+                                    stroke={preset.paperBg}
+                                    strokeWidth="3.5"
+                                    paintOrder="stroke"
+                                  >
+                                    {p.note.dynamic}
+                                  </text>
+                                )}
+
+                                {settings.showDynamics && p.note.pedal === 'down' && (
+                                  <text
+                                    x={p.x}
+                                    y={Math.max(242, col.bassLabelY + 13)}
+                                    textAnchor="middle"
+                                    fontSize="9.2"
+                                    fontStyle="italic"
+                                    fontFamily={preset.titleFont}
+                                    fill={preset.inkSecondary}
+                                    opacity="0.78"
+                                  >
+                                    Ped.
+                                  </text>
+                                )}
+                              </g>
+                            );
+                          })}
+                        </g>
+                      );
+                    })}
+                  </g>
+                );
+              })}
 
               {isLastMeasure ? (
                 <g>
@@ -987,11 +1015,12 @@ const SystemRow = React.memo<SystemRowProps>(
   }
 );
 
-export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
+export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
   score,
   preset,
   settings,
   currentBeat,
+  beatRef,
   isPlaying,
   activeNoteIds,
   waitingNoteIds,
@@ -1001,12 +1030,14 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
   onOpenBeautifier,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const svgWrapperRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const lastScrolledSystemRef = useRef<number>(-1);
+  const playheadGroupRef = useRef<SVGGElement>(null);
 
   const beatsPerMeasure = getBeatsPerMeasure(score.timeSignature);
   const totalMeasures = Math.max(1, Math.ceil(score.totalBeats / beatsPerMeasure));
   const keyInfo = getKeySignatureInfo(score.keySignature);
+  const keyCount = Math.abs(keyInfo.fifths);
 
   const measuresPerLine = useMemo(() => {
     if (settings.measuresPerLine !== 'auto') return settings.measuresPerLine;
@@ -1018,6 +1049,7 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
   }, [settings.measuresPerLine, score.notes.length, score.noteCount, totalMeasures]);
 
   const numSystems = Math.ceil(totalMeasures / measuresPerLine);
+  const totalSvgHeight = numSystems * SYSTEM_HEIGHT + 24;
 
   const systemNotesList = useMemo(() => {
     const byMeasure: ScoreNote[][] = Array.from({ length: totalMeasures }, () => []);
@@ -1037,69 +1069,207 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
     return systems;
   }, [score.notes, totalMeasures, beatsPerMeasure, numSystems, measuresPerLine]);
 
-  const activeMeasureIdx = Math.min(
+  // Active measure & system indices (change only ~0.5Hz and ~0.15Hz, NEVER 30Hz!)
+  const initialMeasureIdx = Math.min(
     totalMeasures - 1,
     Math.max(0, Math.floor((currentBeat + 0.001) / beatsPerMeasure))
   );
+  const [activeMeasureIdx, setActiveMeasureIdx] = useState(initialMeasureIdx);
   const activeSystemIdx = Math.floor(activeMeasureIdx / measuresPerLine);
+  const activeMeasureIdxRef = useRef(initialMeasureIdx);
+  const lastScrolledSystemRef = useRef(-1);
 
+  // Sync activeMeasureIdx when paused/seeking/switching score
   useEffect(() => {
+    const mIdx = Math.min(
+      totalMeasures - 1,
+      Math.max(0, Math.floor(((isPlaying && beatRef ? beatRef.current : currentBeat) + 0.001) / beatsPerMeasure))
+    );
+    activeMeasureIdxRef.current = mIdx;
+    setActiveMeasureIdx(mIdx);
     if (!isPlaying && currentBeat === 0) {
       lastScrolledSystemRef.current = -1;
-      return;
+      scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'auto' });
     }
+  }, [currentBeat, isPlaying, beatRef, beatsPerMeasure, totalMeasures, score.id]);
+
+  // Viewport virtualization state: only mount visible systems ±4 overscan (~10 systems max instead of 180!)
+  const [visibleRange, setVisibleRange] = useState<{ start: number; end: number }>({
+    start: 0,
+    end: Math.min(numSystems - 1, 10),
+  });
+  const [isExportingSvg, setIsExportingSvg] = useState(false);
+  const layoutMetricsRef = useRef({ svgOffsetTop: 180, pxPerSystem: SYSTEM_HEIGHT });
+
+  const recomputeVisibleRange = useCallback(() => {
+    const scroller = scrollContainerRef.current;
+    const svgEl = svgRef.current;
+    const wrapperEl = svgWrapperRef.current;
+    if (!scroller) return;
+
+    const svgWidth = svgEl ? svgEl.clientWidth : scroller.clientWidth - 48;
+    const scale = svgWidth > 100 ? svgWidth / SVG_WIDTH : 1;
+    const pxPerSystem = Math.max(80, SYSTEM_HEIGHT * scale);
+    const svgOffsetTop = wrapperEl ? wrapperEl.offsetTop : 180;
+    layoutMetricsRef.current = { svgOffsetTop, pxPerSystem };
+
+    const scrollTop = scroller.scrollTop;
+    const viewH = scroller.clientHeight || 600;
+    const relTop = Math.max(0, scrollTop - svgOffsetTop);
+    const start = Math.max(0, Math.floor(relTop / pxPerSystem) - 3);
+    const end = Math.min(numSystems - 1, Math.ceil((relTop + viewH) / pxPerSystem) + 4);
+
+    setVisibleRange((prev) =>
+      prev.start === start && prev.end === end ? prev : { start, end }
+    );
+  }, [numSystems]);
+
+  useEffect(() => {
+    recomputeVisibleRange();
+    const scroller = scrollContainerRef.current;
+    if (!scroller) return;
+
+    let scrollRaf = 0;
+    const onScroll = () => {
+      if (scrollRaf) return;
+      scrollRaf = requestAnimationFrame(() => {
+        scrollRaf = 0;
+        recomputeVisibleRange();
+      });
+    };
+
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    const ro = new ResizeObserver(() => recomputeVisibleRange());
+    ro.observe(scroller);
+    if (svgWrapperRef.current) ro.observe(svgWrapperRef.current);
+
+    return () => {
+      scroller.removeEventListener('scroll', onScroll);
+      ro.disconnect();
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
+    };
+  }, [recomputeVisibleRange, score.id, score.notes.length, settings.zoom, settings.showArtworkVignette]);
+
+  // Smooth auto-scroll strictly when entering a new system (computed arithmetically -> ZERO DOM querySelector!)
+  useEffect(() => {
+    if (!isPlaying && currentBeat === 0) return;
     if (activeSystemIdx !== lastScrolledSystemRef.current && scrollContainerRef.current) {
       lastScrolledSystemRef.current = activeSystemIdx;
-      const targetEl = scrollContainerRef.current.querySelector(
-        `[data-system-index="${activeSystemIdx}"]`
+      const scroller = scrollContainerRef.current;
+      const { svgOffsetTop, pxPerSystem } = layoutMetricsRef.current;
+      const targetTop = Math.max(
+        0,
+        svgOffsetTop + activeSystemIdx * pxPerSystem - scroller.clientHeight * 0.36
       );
-      if (targetEl) {
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+      scroller.scrollTo({ top: targetTop, behavior: 'smooth' });
     }
   }, [activeSystemIdx, isPlaying, currentBeat]);
 
+  // Imperative 60fps Silk-Needle Playhead Updater (ZERO React re-renders while gliding!)
+  const positionPlayhead = useCallback(
+    (beat: number) => {
+      const group = playheadGroupRef.current;
+      if (!group) return;
+      const clampedBeat = Math.max(0, Math.min(score.totalBeats, beat));
+      const mIdx = Math.min(
+        totalMeasures - 1,
+        Math.max(0, Math.floor((clampedBeat + 0.001) / beatsPerMeasure))
+      );
+      const sysIdx = Math.floor(mIdx / measuresPerLine);
+      const localBarIdx = mIdx - sysIdx * measuresPerLine;
+      const { contentStartX, measureWidth, usableW, sysTop } = getSystemGeometry(
+        sysIdx,
+        keyCount,
+        measuresPerLine
+      );
+      const measureStartBeat = mIdx * beatsPerMeasure;
+      const localFrac = Math.max(0, Math.min(1, (clampedBeat - measureStartBeat) / beatsPerMeasure));
+      const playheadX = contentStartX + localBarIdx * measureWidth + INNER_PAD_LEFT + localFrac * usableW;
+
+      group.setAttribute('transform', `translate(${playheadX.toFixed(2)}, ${sysTop})`);
+
+      if (mIdx !== activeMeasureIdxRef.current) {
+        activeMeasureIdxRef.current = mIdx;
+        setActiveMeasureIdx(mIdx);
+      }
+    },
+    [score.totalBeats, totalMeasures, beatsPerMeasure, measuresPerLine, keyCount]
+  );
+
+  useEffect(() => {
+    positionPlayhead(isPlaying && beatRef ? beatRef.current : currentBeat);
+    if (!isPlaying || !beatRef) return;
+
+    let rafId = 0;
+    const tick = () => {
+      positionPlayhead(beatRef.current);
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [isPlaying, beatRef, currentBeat, positionPlayhead, score.notes.length]);
+
+  // Full-score SVG export (temporarily mounts all systems for the 1-frame capture!)
   const handleExportSvg = async () => {
-    if (!svgRef.current) return;
-    const clone = svgRef.current.cloneNode(true) as SVGSVGElement;
-    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-    bgRect.setAttribute('width', '100%');
-    bgRect.setAttribute('height', '100%');
-    bgRect.setAttribute('fill', preset.paperBg);
-    clone.insertBefore(bgRect, clone.firstChild);
+    setIsExportingSvg(true);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    try {
+      if (!svgRef.current) return;
+      const clone = svgRef.current.cloneNode(true) as SVGSVGElement;
+      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      bgRect.setAttribute('width', '100%');
+      bgRect.setAttribute('height', '100%');
+      bgRect.setAttribute('fill', preset.paperBg);
+      clone.insertBefore(bgRect, clone.firstChild);
 
-    const svgString = new XMLSerializer().serializeToString(clone);
-    const fileName = `${score.title.replace(/\s+/g, '_')}_${preset.id}.svg`;
+      const svgString = new XMLSerializer().serializeToString(clone);
+      const fileName = `${score.title.replace(/\s+/g, '_')}_${preset.id}.svg`;
 
-    if (window.cadenzaDesktop) {
-      await window.cadenzaDesktop.saveFileDialog({
-        defaultName: fileName,
-        content: svgString,
-        filters: [{ name: 'SVG 矢量乐谱', extensions: ['svg'] }],
-      });
-      return;
+      if (window.cadenzaDesktop) {
+        await window.cadenzaDesktop.saveFileDialog({
+          defaultName: fileName,
+          content: svgString,
+          filters: [{ name: 'SVG 矢量乐谱', extensions: ['svg'] }],
+        });
+        return;
+      }
+
+      const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setIsExportingSvg(false);
     }
-
-    const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
-  const totalSvgHeight = numSystems * SYSTEM_HEIGHT + 24;
+  // Compute final list of system indices to render (virtualized window + active system safety!)
+  const renderedSystemIndices = useMemo(() => {
+    if (isExportingSvg || numSystems <= 12) {
+      return Array.from({ length: numSystems }, (_, i) => i);
+    }
+    const indices = new Set<number>();
+    for (let s = visibleRange.start; s <= Math.min(numSystems - 1, visibleRange.end); s++) {
+      indices.add(s);
+    }
+    // Keep active system & next system warm so auto-scroll never flashes blank!
+    if (activeSystemIdx >= 0 && activeSystemIdx < numSystems) indices.add(activeSystemIdx);
+    if (activeSystemIdx + 1 < numSystems) indices.add(activeSystemIdx + 1);
+    return Array.from(indices).sort((a, b) => a - b);
+  }, [isExportingSvg, numSystems, visibleRange.start, visibleRange.end, activeSystemIdx]);
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
       {/* Dedicated Non-Overlapping Top Sheet Utility Bar */}
       <div className="shrink-0 flex items-center justify-between gap-2 px-4 pt-2 pb-1 md:px-7">
         <div
-          className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] backdrop-blur-md"
+          className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px]"
           style={{
-            backgroundColor: preset.surface,
+            backgroundColor: preset.surfaceElevated,
             border: `1px solid ${preset.surfaceBorder}`,
             color: preset.textSecondary,
           }}
@@ -1138,7 +1308,7 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
             onClick={onOpenBeautifier}
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition hover:scale-[1.02] cursor-pointer"
             style={{
-              backgroundColor: preset.surface,
+              backgroundColor: preset.surfaceElevated,
               border: `1px solid ${preset.surfaceBorder}`,
               color: preset.textPrimary,
             }}
@@ -1152,7 +1322,7 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
             onClick={() => void handleExportSvg()}
             className="inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:scale-105 cursor-pointer"
             style={{
-              backgroundColor: preset.surface,
+              backgroundColor: preset.surfaceElevated,
               border: `1px solid ${preset.surfaceBorder}`,
               color: preset.textSecondary,
             }}
@@ -1165,7 +1335,7 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
             onClick={() => window.print()}
             className="inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:scale-105 cursor-pointer"
             style={{
-              backgroundColor: preset.surface,
+              backgroundColor: preset.surfaceElevated,
               border: `1px solid ${preset.surfaceBorder}`,
               color: preset.textSecondary,
             }}
@@ -1183,7 +1353,7 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
       >
         <div
           id="cadenza-sheet-printable"
-          className="relative mx-auto overflow-hidden rounded-2xl transition-all duration-500"
+          className="relative mx-auto overflow-hidden rounded-2xl"
           style={{
             maxWidth: `${Math.round(1040 * settings.zoom)}px`,
             backgroundColor: preset.paperBg,
@@ -1203,7 +1373,7 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
               <img
                 src={score.coverArt || preset.artwork}
                 alt={score.title}
-                className="h-full w-full object-cover object-center opacity-85 transition-opacity duration-500"
+                className="h-full w-full object-cover object-center opacity-85"
               />
               <div
                 className="absolute inset-0"
@@ -1212,9 +1382,9 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
                 }}
               />
               <div
-                className="absolute top-2.5 right-4 rounded-full px-2.5 py-0.5 text-[10px] tracking-[0.18em] uppercase backdrop-blur-md"
+                className="absolute top-2.5 right-4 rounded-full px-2.5 py-0.5 text-[10px] tracking-[0.18em] uppercase"
                 style={{
-                  backgroundColor: preset.isDark ? 'rgba(13,19,34,0.65)' : 'rgba(255,255,255,0.74)',
+                  backgroundColor: preset.isDark ? 'rgba(13,19,34,0.82)' : 'rgba(255,255,255,0.86)',
                   color: preset.textSecondary,
                   border: `1px solid ${preset.surfaceBorder}`,
                 }}
@@ -1277,8 +1447,8 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
             </div>
           </div>
 
-          {/* Engraved Grand Staff SVG */}
-          <div className="relative px-2 pb-5 pt-1 sm:px-4">
+          {/* Virtualized Engraved Grand Staff SVG (ZERO feGaussianBlur filters!) */}
+          <div ref={svgWrapperRef} className="relative px-2 pb-5 pt-1 sm:px-4">
             {score.notes.length === 0 ? (
               <div className="flex h-56 items-center justify-center text-xs" style={{ color: preset.textMuted }}>
                 正在雕版排版完整乐谱...
@@ -1288,52 +1458,30 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
                 ref={svgRef}
                 viewBox={`0 0 ${SVG_WIDTH} ${totalSvgHeight}`}
                 className="block w-full h-auto select-none"
-                style={{ overflow: 'visible' }}
               >
                 <defs>
-                  <filter id="cadenza-glow-rh" x="-90%" y="-90%" width="280%" height="280%">
-                    <feGaussianBlur stdDeviation="3.8" result="blur" />
-                    <feMerge>
-                      <feMergeNode in="blur" />
-                      <feMergeNode in="SourceGraphic" />
-                    </feMerge>
-                  </filter>
-                  <filter id="cadenza-glow-lh" x="-90%" y="-90%" width="280%" height="280%">
-                    <feGaussianBlur stdDeviation="3.8" result="blur" />
-                    <feMerge>
-                      <feMergeNode in="blur" />
-                      <feMergeNode in="SourceGraphic" />
-                    </feMerge>
-                  </filter>
-                  <filter id="cadenza-needle-glow" x="-400%" y="-20%" width="900%" height="140%">
-                    <feGaussianBlur stdDeviation="2.6" result="blur" />
-                    <feMerge>
-                      <feMergeNode in="blur" />
-                      <feMergeNode in="SourceGraphic" />
-                    </feMerge>
-                  </filter>
-
                   <linearGradient id="cadenza-silk-needle" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={preset.playheadColor} stopOpacity="0" />
-                    <stop offset="12%" stopColor={preset.playheadColor} stopOpacity="0.95" />
-                    <stop offset="50%" stopColor={preset.accent} stopOpacity="0.82" />
-                    <stop offset="88%" stopColor={preset.playheadColor} stopOpacity="0.95" />
+                    <stop offset="12%" stopColor={preset.playheadColor} stopOpacity="0.96" />
+                    <stop offset="50%" stopColor={preset.accent} stopOpacity="0.86" />
+                    <stop offset="88%" stopColor={preset.playheadColor} stopOpacity="0.96" />
                     <stop offset="100%" stopColor={preset.playheadColor} stopOpacity="0" />
                   </linearGradient>
 
                   <radialGradient id="cadenza-note-aura-rh" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor={preset.rhColor} stopOpacity="0.48" />
-                    <stop offset="62%" stopColor={preset.rhColor} stopOpacity="0.18" />
+                    <stop offset="0%" stopColor={preset.rhColor} stopOpacity="0.52" />
+                    <stop offset="58%" stopColor={preset.rhColor} stopOpacity="0.2" />
                     <stop offset="100%" stopColor={preset.rhColor} stopOpacity="0" />
                   </radialGradient>
                   <radialGradient id="cadenza-note-aura-lh" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor={preset.lhColor} stopOpacity="0.48" />
-                    <stop offset="62%" stopColor={preset.lhColor} stopOpacity="0.18" />
+                    <stop offset="0%" stopColor={preset.lhColor} stopOpacity="0.52" />
+                    <stop offset="58%" stopColor={preset.lhColor} stopOpacity="0.2" />
                     <stop offset="100%" stopColor={preset.lhColor} stopOpacity="0" />
                   </radialGradient>
                 </defs>
 
-                {systemNotesList.map((sysMeasures, sysIdx) => {
+                {renderedSystemIndices.map((sysIdx) => {
+                  const sysMeasures = systemNotesList[sysIdx];
                   const startMeasureIdx = sysIdx * measuresPerLine;
                   const isThisActiveSystem = sysIdx === activeSystemIdx;
                   return (
@@ -1350,7 +1498,7 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
                       systemMeasuresNotes={sysMeasures}
                       preset={preset}
                       settings={settings}
-                      activeBeat={isThisActiveSystem ? currentBeat : -1}
+                      activeMeasureIdx={isThisActiveSystem ? activeMeasureIdx : -1}
                       activeNoteIds={isThisActiveSystem ? activeNoteIds : EMPTY_STRING_SET}
                       waitingNoteIds={isThisActiveSystem ? waitingNoteIds : EMPTY_STRING_SET}
                       loopRange={loopRange}
@@ -1359,6 +1507,42 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
                     />
                   );
                 })}
+
+                {/* Dedicated Zero-Re-Render 60fps Imperative Silk-Needle & Starlight Diamond Playhead */}
+                <g ref={playheadGroupRef} className="pointer-events-none" transform="translate(110, 6)">
+                  <rect
+                    x="-3.2"
+                    y={TREBLE_TOP_Y - 12}
+                    width="6.4"
+                    height={BASS_BOTTOM_Y - TREBLE_TOP_Y + 24}
+                    rx="3.2"
+                    fill="url(#cadenza-silk-needle)"
+                    opacity="0.18"
+                  />
+                  <rect
+                    x="-0.9"
+                    y={TREBLE_TOP_Y - 12}
+                    width="1.8"
+                    height={BASS_BOTTOM_Y - TREBLE_TOP_Y + 24}
+                    rx="0.9"
+                    fill="url(#cadenza-silk-needle)"
+                  />
+                  <path
+                    d={`M 0 ${TREBLE_TOP_Y - 20} L 5.2 ${TREBLE_TOP_Y - 13} L 0 ${TREBLE_TOP_Y - 6} L -5.2 ${TREBLE_TOP_Y - 13} Z`}
+                    fill={preset.playheadColor}
+                    opacity="0.22"
+                  />
+                  <path
+                    d={`M 0 ${TREBLE_TOP_Y - 18} L 3.6 ${TREBLE_TOP_Y - 13} L 0 ${TREBLE_TOP_Y - 8} L -3.6 ${TREBLE_TOP_Y - 13} Z`}
+                    fill={preset.playheadColor}
+                  />
+                  <circle cx="0" cy={TREBLE_TOP_Y - 13} r="1.2" fill="#FFFFFF" />
+                  <path
+                    d={`M 0 ${BASS_BOTTOM_Y + 9} L 2.5 ${BASS_BOTTOM_Y + 12.5} L 0 ${BASS_BOTTOM_Y + 16} L -2.5 ${BASS_BOTTOM_Y + 12.5} Z`}
+                    fill={preset.playheadColor}
+                    opacity="0.85"
+                  />
+                </g>
               </svg>
             )}
           </div>
@@ -1366,4 +1550,4 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = ({
       </div>
     </div>
   );
-};
+});
