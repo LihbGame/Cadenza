@@ -118,7 +118,7 @@ test('Library metadata, pitch, onsets, unisons and releases agree with playback'
     const sorted = [...notes].sort((a, b) => a.startBeat - b.startBeat || a.midi - b.midi);
     const shifted = findShiftedRepeat(sorted, score.timeSignature);
     if (shifted) t.diagnostic(JSON.stringify({ id, shifted }));
-    if (id === lifeId) assert.equal(shifted, undefined);
+    if (id === lifeId || id === 'world-fr-thais-meditation') assert.equal(shifted, undefined);
     total += sorted.length;
     for (const mode of ['strict', 'expressive']) {
       const plan = buildPerformancePlan(score, sorted, mode, 'both');
@@ -236,4 +236,76 @@ test('Unisons retain both practice parts and trigger once in normal and loop pla
   processor.seqBeat = 0.999;
   processor.process([], output);
   assert.equal(strikes, 2);
+});
+
+test('IMSLP-audited scores preserve repaired structure, timing, hand-splits and metadata', async () => {
+  const byId = id => BUILTIN_SCORES.find(s => s.id === id);
+  const notesOf = async id => (isCompiledScore(id) ? loadCompiledScoreNotes(id) : byId(id).notes);
+
+  // Inline scores: Hanon No. 1 (2/4, 30 bars, Urtext C3/C2 register) & Bach Minuet in G
+  const hanon = byId('hanon-no-1');
+  assert.deepEqual([...hanon.timeSignature, hanon.totalBeats], [2, 4, 60]);
+  assert.equal(hanon.notes.filter(n => n.startBeat === 0).map(n => n.midi).sort((a, b) => a - b).join(','), '36,48');
+  const minuet = byId('bach-minuet-g');
+  assert.deepEqual(
+    minuet.notes.filter(n => n.startBeat === 93 && n.hand === 'right').map(n => n.midi).sort((a, b) => a - b),
+    [59, 62, 67],
+  );
+
+  // Completeness & structural repairs
+  assert.equal(byId('satie-gymnopedie-1').totalBeats, 234);
+  assert.equal(byId('bach-air-g-string').totalBeats, 192);
+  assert.equal(byId('pachelbel-canon-full').totalBeats, 404);
+  assert.equal(byId('jazz-maple-leaf-rag').totalBeats, 288);
+  assert.equal(byId('tchaikovsky-sugar-plum').totalBeats, 104);
+  assert.equal(byId('liszt-la-campanella').totalBeats, 447);
+  assert.equal(byId('world-fr-thais-meditation').totalBeats, 284);
+  assert.equal(byId('world-es-albeniz-tango').totalBeats, 124);
+  assert.equal(byId('chopin-ballade-1').totalBeats, 1452);
+
+  // Hand-split & pedal cleanup: Mozart K.545
+  const k545 = await notesOf('mozart-sonata-16-full');
+  const k545LhRatio = k545.filter(n => n.hand === 'left').length / k545.length;
+  assert.ok(k545LhRatio >= 0.45, `K.545 LH ratio ${k545LhRatio}`);
+  assert.equal(k545.filter(n => n.pedal).length, 0);
+
+  // Minute Waltz 4-bar solo Ab4-Bb4 trill across M085-M088 (beats 252..264)
+  const mw = await notesOf('chopin-minute-waltz');
+  assert.ok(mw.filter(n => n.startBeat >= 252 && n.startBeat < 264).length >= 44);
+
+  // Carmen M077-M160 RH synced back onto exact 1/16th / triplet grid
+  const carmen = await notesOf('bizet-carmen');
+  const carmenOffGrid = carmen.filter(n => {
+    const r16 = Math.round(n.startBeat * 8) / 8;
+    const r6 = Math.round(n.startBeat * 6) / 6;
+    return Math.abs(n.startBeat - r16) > 0.005 && Math.abs(n.startBeat - r6) > 0.005;
+  });
+  assert.equal(carmenOffGrid.length, 0);
+
+  // Sugar Plum Fairy: 8va cancelled in final bars (M049..M052 -> beats 96..103.4 loco)
+  const plum = await notesOf('tchaikovsky-sugar-plum');
+  assert.ok(Math.max(...plum.filter(n => n.hand === 'right' && n.startBeat >= 96).map(n => n.midi)) <= 95);
+
+  // Blue Danube: Waltz 2A Urtext melody restored in M051-M062 & M083-M094, cadence chords on beat 0
+  const danube = await notesOf('world-at-blue-danube');
+  assert.ok(danube.some(n => n.hand === 'right' && n.startBeat === 156 && n.midi === 91));
+  assert.ok(danube.some(n => n.hand === 'right' && n.startBeat === 252 && n.midi === 91));
+  for (const beat of [144, 291, 390, 513]) {
+    assert.ok(danube.filter(n => n.startBeat === beat).length >= 3, `danube cadence @${beat}`);
+  }
+
+  // Silent Night: playable LH span <= 12 semitones & full 3-beat tonic resolution
+  const silent = await notesOf('world-at-silent-night');
+  for (let b = 0; b <= 93; b += 3) {
+    const lh = silent.filter(n => n.hand === 'left' && Math.abs(n.startBeat - b) < 0.01).map(n => n.midi);
+    if (lh.length >= 2) assert.ok(Math.max(...lh) - Math.min(...lh) <= 12, `silent LH span @${b}`);
+  }
+  assert.ok(silent.some(n => n.hand === 'right' && n.startBeat === 93 && n.midi === 72 && n.durationBeats === 3));
+
+  // Metadata fixes
+  assert.deepEqual(byId('beethoven-moonlight-full').timeSignature, [2, 2]);
+  assert.deepEqual(byId('chopin-prelude-op28-4').timeSignature, [2, 2]);
+  assert.equal(byId('rachmaninoff-moment-4').bpm, 184);
+  assert.ok(!byId('schubert-serenade').composer.includes('Liszt'));
+  assert.ok(!byId('rimsky-bumblebee').subtitle.includes('拉赫玛尼诺夫'));
 });

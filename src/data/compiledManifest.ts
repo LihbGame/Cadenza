@@ -2892,7 +2892,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
   {
     "id": "cine-passacaglia",
     "title": "帕萨卡利亚 · Passacaglia",
-    "subtitle": "亨德尔/哈尔沃森经典 G 小调变奏（100% 精校双轨版）",
+    "subtitle": "亨德尔/哈尔沃森经典 A 小调现代钢琴变奏改编版",
     "composer": "G.F. Handel / J. Halvorsen",
     "era": "Neo-Baroque · 1897",
     "category": "Cinematic",
@@ -2917,7 +2917,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "完整乐谱"
     ],
     "totalBeats": 296,
-    "noteCount": 1029,
+    "noteCount": 1030,
     "durationSec": 164
   },
   {
@@ -3382,7 +3382,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "完整乐谱"
     ],
     "totalBeats": 288,
-    "noteCount": 2566,
+    "noteCount": 2569,
     "durationSec": 144
   },
   {
@@ -3413,7 +3413,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "完整乐谱"
     ],
     "totalBeats": 304,
-    "noteCount": 2597,
+    "noteCount": 2620,
     "durationSec": 217
   },
   {
@@ -3474,9 +3474,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "MusicXML原谱",
       "完整乐谱"
     ],
-    "totalBeats": 157.5,
-    "noteCount": 906,
-    "durationSec": 143
+    "totalBeats": 154.5,
+    "noteCount": 891,
+    "durationSec": 140
   },
   {
     "id": "beethoven-moonlight-full",
@@ -3489,8 +3489,8 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "grade": "完整版 · Grade 5",
     "bpm": 58,
     "timeSignature": [
-      4,
-      4
+      2,
+      2
     ],
     "keySignature": "C#m",
     "description": "贝多芬升 C 小调《月光奏鸣曲》第一乐章 69 小节完整原典，深邃绵延的三连音如月辉流淌，极富冥想诗意。",
@@ -3599,7 +3599,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "完整乐谱"
     ],
     "totalBeats": 228,
-    "noteCount": 1242,
+    "noteCount": 1243,
     "durationSec": 221
   },
   {
@@ -3613,8 +3613,8 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "grade": "完整版 · Grade 3",
     "bpm": 56,
     "timeSignature": [
-      4,
-      4
+      2,
+      2
     ],
     "keySignature": "Em",
     "description": "肖邦 24 首前奏曲中最深情动人的 E 小调前奏曲完整原谱，左手如叹息般半音下行、右手旋律深沉简练，是初探浪漫派音色控制的至臻佳作。",
@@ -3661,7 +3661,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "完整乐谱"
     ],
     "totalBeats": 324,
-    "noteCount": 1468,
+    "noteCount": 1471,
     "durationSec": 347
   },
   {
@@ -3691,14 +3691,14 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "极简入门",
       "完整乐谱"
     ],
-    "totalBeats": 141,
-    "noteCount": 282,
-    "durationSec": 114
+    "totalBeats": 234,
+    "noteCount": 447,
+    "durationSec": 190
   },
   {
     "id": "pachelbel-canon-full",
     "title": "D大调卡农 · Canon in D（完整独奏版）",
-    "subtitle": "Pachelbel's Canon · 帕赫贝尔经典钢琴完整原谱",
+    "subtitle": "Pachelbel's Canon · 帕赫贝尔经典钢琴独奏改编版",
     "composer": "Johann Pachelbel · 帕赫贝尔",
     "era": "Baroque · 1680",
     "category": "Baroque",
@@ -3722,9 +3722,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "MusicXML原谱",
       "完整乐谱"
     ],
-    "totalBeats": 408,
+    "totalBeats": 404,
     "noteCount": 1588,
-    "durationSec": 322
+    "durationSec": 319
   },
   {
     "id": "schubert-moment-musical-3",
@@ -3815,9 +3815,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "MusicXML原谱",
       "音乐会级"
     ],
-    "totalBeats": 1464,
-    "noteCount": 5007,
-    "durationSec": 549
+    "totalBeats": 1452,
+    "noteCount": 5009,
+    "durationSec": 545
   },
   {
     "id": "chopin-nocturne-20",
@@ -3847,7 +3847,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "夜曲经典"
     ],
     "totalBeats": 248,
-    "noteCount": 1002,
+    "noteCount": 1003,
     "durationSec": 240
   },
   {
@@ -3909,7 +3909,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "抒情必弹"
     ],
     "totalBeats": 356,
-    "noteCount": 1517,
+    "noteCount": 1526,
     "durationSec": 289
   },
   {
@@ -3940,7 +3940,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "双轨完整"
     ],
     "totalBeats": 420,
-    "noteCount": 1370,
+    "noteCount": 1413,
     "durationSec": 121
   },
   {
@@ -3971,7 +3971,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "经典考级"
     ],
     "totalBeats": 576,
-    "noteCount": 1866,
+    "noteCount": 1862,
     "durationSec": 274
   },
   {
@@ -4002,7 +4002,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "必弹经典"
     ],
     "totalBeats": 168,
-    "noteCount": 615,
+    "noteCount": 640,
     "durationSec": 85
   },
   {
@@ -4033,7 +4033,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "最美旋律"
     ],
     "totalBeats": 156,
-    "noteCount": 1876,
+    "noteCount": 1877,
     "durationSec": 213
   },
   {
@@ -4064,7 +4064,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "浪漫必听"
     ],
     "totalBeats": 594,
-    "noteCount": 1900,
+    "noteCount": 1888,
     "durationSec": 318
   },
   {
@@ -4094,9 +4094,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "大跳钟声",
       "双轨完整"
     ],
-    "totalBeats": 450,
-    "noteCount": 4150,
-    "durationSec": 270
+    "totalBeats": 447,
+    "noteCount": 4149,
+    "durationSec": 268
   },
   {
     "id": "liszt-consolation-3",
@@ -4126,7 +4126,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "双轨完整"
     ],
     "totalBeats": 244,
-    "noteCount": 1029,
+    "noteCount": 1034,
     "durationSec": 236
   },
   {
@@ -4157,7 +4157,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "经典必弹"
     ],
     "totalBeats": 100,
-    "noteCount": 339,
+    "noteCount": 343,
     "durationSec": 100
   },
   {
@@ -4169,13 +4169,13 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "category": "Romantic",
     "difficulty": "Advanced",
     "grade": "完整版 · 音乐会级",
-    "bpm": 98,
+    "bpm": 184,
     "timeSignature": [
       4,
       4
     ],
     "keySignature": "Em",
-    "description": "拉赫玛尼诺夫最具爆发力的名作《音乐瞬间第四号》99% 精准双轨全本（2,766 音符），左手排山倒海的六连音浪潮席卷整个 88 键键盘！",
+    "description": "拉赫玛尼诺夫最具爆发力的名作《音乐瞬间第四号》IMSLP 原典精校双轨全本，左手排山倒海的六连音浪潮席卷整个 88 键键盘！",
     "practiceTips": [
       "极富俄派史诗张力，推荐用「音乐会九尺三角」音色与 88 键瀑布流欣赏震撼音浪！"
     ],
@@ -4188,14 +4188,14 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "双轨完整"
     ],
     "totalBeats": 268,
-    "noteCount": 2765,
-    "durationSec": 164
+    "noteCount": 2768,
+    "durationSec": 87
   },
   {
     "id": "schubert-serenade",
-    "title": "小夜曲 · Ständchen（舒伯特 / 李斯特）",
+    "title": "小夜曲 · Ständchen（舒伯特钢琴独奏版）",
     "subtitle": "Schwanengesang D. 957 No. 4 · 传世古典浪漫小夜曲",
-    "composer": "F. Schubert / arr. F. Liszt · 舒伯特",
+    "composer": "F. Schubert · 舒伯特",
     "era": "Romantic · 1828",
     "category": "Romantic",
     "difficulty": "Intermediate",
@@ -4206,7 +4206,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       4
     ],
     "keySignature": "Dm",
-    "description": "舒伯特声乐套曲《天鹅之歌》中最动人的《小夜曲》，经李斯特改编为钢琴独奏（MusicXML 完整原谱），如月下轻声倾诉般婉转迷人。",
+    "description": "舒伯特声乐套曲《天鹅之歌》中最动人的《小夜曲》钢琴独奏版（IMSLP 精校），如月下轻声倾诉般婉转迷人。",
     "practiceTips": [
       "三拍子吉他拨弦式左手伴奏轻巧均匀，右手连音与回声模仿层次分明！"
     ],
@@ -4214,9 +4214,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "coverArt": "./art/hero-atelier.jpg",
     "tags": [
       "舒伯特",
-      "李斯特改编",
       "小夜曲",
-      "MusicXML原谱"
+      "浪漫经典",
+      "完整乐谱"
     ],
     "totalBeats": 246,
     "noteCount": 1484,
@@ -4281,7 +4281,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "完整乐谱"
     ],
     "totalBeats": 688,
-    "noteCount": 2581,
+    "noteCount": 2579,
     "durationSec": 344
   },
   {
@@ -4318,7 +4318,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
   {
     "id": "tchaikovsky-swan-lake",
     "title": "天鹅湖主题 · Swan Lake（柴可夫斯基）",
-    "subtitle": "Op. 20 Scene · 芭蕾舞剧永恒经典（MusicXML 完整原谱）",
+    "subtitle": "Op. 20 Scene · 芭蕾舞剧经典主题钢琴独奏版",
     "composer": "P.I. Tchaikovsky · 柴可夫斯基",
     "era": "Romantic · 1876",
     "category": "Romantic",
@@ -4330,7 +4330,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       4
     ],
     "keySignature": "Bm",
-    "description": "柴可夫斯基传世芭蕾舞剧《天鹅湖》最经典的悲情主题 MusicXML 完整钢琴独奏版，优雅而富有宿命张力的旋律瞬间浮现湖畔画面！",
+    "description": "柴可夫斯基传世芭蕾舞剧《天鹅湖》最经典的悲情主题钢琴独奏精选版，优雅而富有宿命张力的旋律瞬间浮现湖畔画面！",
     "practiceTips": [
       "如歌的颤音与宽广琶音伴奏相得益彰，适合重点练习渐强推升至高潮的力度控制。"
     ],
@@ -4339,11 +4339,11 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "tags": [
       "柴可夫斯基",
       "天鹅湖",
-      "MusicXML原谱",
+      "主题精选",
       "经典名曲"
     ],
     "totalBeats": 108,
-    "noteCount": 326,
+    "noteCount": 329,
     "durationSec": 85
   },
   {
@@ -4373,9 +4373,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "钢片琴绝配",
       "MusicXML原谱"
     ],
-    "totalBeats": 106,
-    "noteCount": 1097,
-    "durationSec": 84
+    "totalBeats": 104,
+    "noteCount": 1065,
+    "durationSec": 82
   },
   {
     "id": "grieg-mountain-king",
@@ -4436,13 +4436,13 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "双轨完整"
     ],
     "totalBeats": 320,
-    "noteCount": 1888,
+    "noteCount": 1887,
     "durationSec": 166
   },
   {
     "id": "rimsky-bumblebee",
     "title": "野蜂飞舞 · Flight of the Bumblebee",
-    "subtitle": "里姆斯基-科萨科夫 / 拉赫玛尼诺夫经典半音炫技",
+    "subtitle": "里姆斯基-科萨科夫歌剧钢琴原版改编（Schaefer 1900）",
     "composer": "N. Rimsky-Korsakov · 里姆斯基-科萨科夫",
     "era": "Romantic · 1900",
     "category": "Romantic",
@@ -4454,7 +4454,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       4
     ],
     "keySignature": "Am",
-    "description": "世界最著名的极速半音阶炫技名曲《野蜂飞舞》双轨完整版（1,139 音符），如蜂群穿梭花丛般绵密疾走，在瀑布流舞台观看极为过瘾！",
+    "description": "世界最著名的极速半音阶炫技名曲《野蜂飞舞》原版歌剧钢琴改编全本（IMSLP 精校），如蜂群穿梭花丛般绵密疾走，在瀑布流舞台观看极为过瘾！",
     "practiceTips": [
       "半音阶手指独立性的顶级试炼！练琴时可降至 50%–60% 速度配合 A-B 循环打牢均匀度。"
     ],
@@ -4467,7 +4467,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "双轨完整"
     ],
     "totalBeats": 202,
-    "noteCount": 1134,
+    "noteCount": 1131,
     "durationSec": 84
   },
   {
@@ -4498,7 +4498,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "双轨完整"
     ],
     "totalBeats": 146,
-    "noteCount": 1629,
+    "noteCount": 1621,
     "durationSec": 199
   },
   {
@@ -4528,9 +4528,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "MusicXML原谱",
       "音乐会级"
     ],
-    "totalBeats": 820,
-    "noteCount": 4900,
-    "durationSec": 304
+    "totalBeats": 816,
+    "noteCount": 4883,
+    "durationSec": 302
   },
   {
     "id": "mozart-twinkle-var",
@@ -4559,9 +4559,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "MusicXML原谱",
       "古典必学"
     ],
-    "totalBeats": 684,
-    "noteCount": 3168,
-    "durationSec": 366
+    "totalBeats": 680,
+    "noteCount": 3150,
+    "durationSec": 364
   },
   {
     "id": "mozart-lacrimosa",
@@ -4591,7 +4591,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "史诗庄严"
     ],
     "totalBeats": 180,
-    "noteCount": 694,
+    "noteCount": 698,
     "durationSec": 174
   },
   {
@@ -4683,9 +4683,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "MusicXML原谱",
       "优雅治愈"
     ],
-    "totalBeats": 148,
-    "noteCount": 446,
-    "durationSec": 153
+    "totalBeats": 192,
+    "noteCount": 579,
+    "durationSec": 199
   },
   {
     "id": "debussy-arabesque-1",
@@ -4715,7 +4715,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "双轨完整"
     ],
     "totalBeats": 424,
-    "noteCount": 1444,
+    "noteCount": 1452,
     "durationSec": 236
   },
   {
@@ -5805,7 +5805,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "浪漫经典"
     ],
     "totalBeats": 171,
-    "noteCount": 847,
+    "noteCount": 856,
     "durationSec": 190
   },
   {
@@ -5835,9 +5835,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "泰伊思冥想曲",
       "世界名曲"
     ],
-    "totalBeats": 288,
+    "totalBeats": 284,
     "noteCount": 915,
-    "durationSec": 262
+    "durationSec": 258
   },
   {
     "id": "world-ru-katyusha",
@@ -6116,9 +6116,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "西班牙探戈",
       "钢琴名曲"
     ],
-    "totalBeats": 126,
-    "noteCount": 673,
-    "durationSec": 118
+    "totalBeats": 124,
+    "noteCount": 675,
+    "durationSec": 116
   },
   {
     "id": "world-latin-despacito",
@@ -6309,7 +6309,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
   {
     "id": "world-at-blue-danube",
     "title": "蓝色多瑙河 · The Blue Danube",
-    "subtitle": "奥地利圆舞曲之王约翰·施特劳斯 Op.314（维也纳原典多圆舞曲完整钢琴版）",
+    "subtitle": "奥地利圆舞曲之王约翰·施特劳斯 Op.314（维也纳多圆舞曲精选钢琴版）",
     "composer": "Johann Strauss II 小约翰·施特劳斯 · 奥地利",
     "era": "Austria Waltz · 1867",
     "category": "WorldPop",
@@ -6321,7 +6321,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       4
     ],
     "keySignature": "D",
-    "description": "基于维也纳布莱特科普夫（Breitkopf & Härtel）权威原典总谱改编的《蓝色多瑙河》Op. 314 钢琴独奏组曲，完整收录第 1、2、3 圆舞曲、主题再现与璀璨尾声，D 大调辉煌奏响金色大厅！",
+    "description": "基于维也纳原典总谱改编的《蓝色多瑙河》Op. 314 钢琴独奏精选组曲，收录第 1、2、3 圆舞曲、主题再现与璀璨尾声，D 大调辉煌奏响金色大厅！",
     "practiceTips": [
       "D 大调维也纳华尔兹！左手第一拍低音沉稳，第二、三拍和弦轻巧上扬，搭配「维也纳羊皮纸」预设绝配！"
     ],
@@ -6334,7 +6334,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "圆舞曲"
     ],
     "totalBeats": 522,
-    "noteCount": 1735,
+    "noteCount": 1676,
     "durationSec": 193
   },
   {
@@ -6365,7 +6365,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "新手友好"
     ],
     "totalBeats": 96,
-    "noteCount": 292,
+    "noteCount": 222,
     "durationSec": 65
   },
   {
@@ -6396,7 +6396,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "新手友好"
     ],
     "totalBeats": 99,
-    "noteCount": 200,
+    "noteCount": 198,
     "durationSec": 74
   },
   {

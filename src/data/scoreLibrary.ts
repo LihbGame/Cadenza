@@ -44,14 +44,14 @@ function buildMinuetInGFull(): ScoreNote[] {
     ['C5', 12, 1, 'right', 4, 0.78, 'mp'], ['D5', 13, 0.5, 'right', 5, 0.74], ['C5', 13.5, 0.5, 'right', 4, 0.72], ['B4', 14, 0.5, 'right', 3, 0.72], ['A4', 14.5, 0.5, 'right', 2, 0.7], ['A3', 12, 3, 'left', 4, 0.6],
     ['B4', 15, 1, 'right', 3, 0.76], ['C5', 16, 0.5, 'right', 4, 0.74], ['B4', 16.5, 0.5, 'right', 3, 0.72], ['A4', 17, 0.5, 'right', 2, 0.72], ['G4', 17.5, 0.5, 'right', 1, 0.7], ['G3', 15, 3, 'left', 5, 0.6],
     ['F#4', 18, 1, 'right', 2, 0.75], ['G4', 19, 0.5, 'right', 3, 0.72], ['A4', 19.5, 0.5, 'right', 4, 0.74], ['B4', 20, 0.5, 'right', 5, 0.76], ['G4', 20.5, 0.5, 'right', 2, 0.72],
-    ['D3', 18, 1, 'left', 5, 0.62], ['B3', 19, 1, 'left', 1, 0.6], ['G3', 20, 1, 'left', 3, 0.6],
-    ['A4', 21, 3, 'right', 3, 0.78], ['D3', 21, 1, 'left', 5, 0.64], ['D4', 22, 0.5, 'left', 1, 0.6], ['C4', 22.5, 0.5, 'left', 2, 0.58], ['B3', 23, 0.5, 'left', 3, 0.58], ['A3', 23.5, 0.5, 'left', 4, 0.58],
+    ['D4', 18, 1, 'left', 1, 0.62], ['B3', 19, 1, 'left', 2, 0.6], ['G3', 20, 1, 'left', 4, 0.6],
+    ['A4', 21, 3, 'right', 3, 0.78], ['D4', 21, 1, 'left', 1, 0.64], ['D3', 22, 0.5, 'left', 5, 0.6], ['C4', 22.5, 0.5, 'left', 1, 0.58], ['B3', 23, 0.5, 'left', 2, 0.58], ['A3', 23.5, 0.5, 'left', 3, 0.58],
     ['D5', 24, 1, 'right', 5, 0.8, 'mf'], ['G4', 25, 0.5, 'right', 1, 0.72], ['A4', 25.5, 0.5, 'right', 2, 0.74], ['B4', 26, 0.5, 'right', 3, 0.76], ['C5', 26.5, 0.5, 'right', 4, 0.78],
     ['B3', 24, 2, 'left', 3, 0.62], ['A3', 26, 1, 'left', 4, 0.6],
     ['D5', 27, 1, 'right', 5, 0.8], ['G4', 28, 1, 'right', 1, 0.72], ['G4', 29, 1, 'right', 1, 0.72], ['G3', 27, 1, 'left', 5, 0.62], ['B3', 28, 1, 'left', 3, 0.6], ['G3', 29, 1, 'left', 5, 0.6],
     ['E5', 30, 1, 'right', 3, 0.82], ['C5', 31, 0.5, 'right', 1, 0.74], ['D5', 31.5, 0.5, 'right', 2, 0.76], ['E5', 32, 0.5, 'right', 3, 0.78], ['F#5', 32.5, 0.5, 'right', 4, 0.8], ['C4', 30, 3, 'left', 2, 0.64],
     ['G5', 33, 1, 'right', 5, 0.84], ['G4', 34, 1, 'right', 1, 0.72], ['G4', 35, 1, 'right', 1, 0.72], ['B3', 33, 1, 'left', 3, 0.62], ['C4', 34, 0.5, 'left', 2, 0.6], ['B3', 34.5, 0.5, 'left', 3, 0.58], ['A3', 35, 0.5, 'left', 4, 0.58], ['G3', 35.5, 0.5, 'left', 5, 0.58],
-    ['C5', 36, 1, 'right', 4, 0.78], ['D5', 37, 0.5, 'right', 5, 0.74], ['C5', 37.5, 0.5, 'right', 4, 0.72], ['B4', 38, 0.5, 'right', 3, 0.72], ['A4', 38.5, 0.5, 'right', 2, 0.7], ['A3', 36, 3, 'left', 4, 0.62],
+    ['C5', 36, 1, 'right', 4, 0.78], ['D5', 37, 0.5, 'right', 5, 0.74], ['C5', 37.5, 0.5, 'right', 4, 0.72], ['B4', 38, 0.5, 'right', 3, 0.72], ['A4', 38.5, 0.5, 'right', 2, 0.7], ['A3', 36, 2, 'left', 3, 0.62], ['F#3', 38, 1, 'left', 5, 0.6],
     ['B4', 39, 1, 'right', 3, 0.76], ['C5', 40, 0.5, 'right', 4, 0.74], ['B4', 40.5, 0.5, 'right', 3, 0.72], ['A4', 41, 0.5, 'right', 2, 0.72], ['G4', 41.5, 0.5, 'right', 1, 0.7], ['G3', 39, 2, 'left', 5, 0.62], ['B3', 41, 1, 'left', 3, 0.6],
     ['A4', 42, 1, 'right', 3, 0.78], ['B4', 43, 0.5, 'right', 4, 0.75], ['A4', 43.5, 0.5, 'right', 3, 0.74], ['G4', 44, 0.5, 'right', 2, 0.72], ['F#4', 44.5, 0.5, 'right', 1, 0.72], ['C4', 42, 1, 'left', 2, 0.64], ['D4', 43, 1, 'left', 1, 0.64], ['D3', 44, 1, 'left', 5, 0.64],
     ['G4', 45, 3, 'right', 2, 0.82, 'mp'], ['G3', 45, 2, 'left', 5, 0.66], ['B3', 45, 2, 'left', 3, 0.62], ['G2', 47, 1, 'left', 5, 0.64],
@@ -68,7 +68,7 @@ function buildMinuetInGFull(): ScoreNote[] {
     ['E3', 54, 1, 'left', 5, 0.62], ['G3', 55, 1, 'left', 3, 0.6], ['E3', 56, 1, 'left', 5, 0.6],
     // m20: C#5 B4 C#5 A4
     ['C#5', 57, 1, 'right', 3, 0.78], ['B4', 58, 0.5, 'right', 2, 0.74], ['C#5', 58.5, 0.5, 'right', 3, 0.76], ['A4', 59, 1, 'right', 1, 0.74],
-    ['A3', 57, 2, 'left', 2, 0.64], ['A2', 59, 1, 'left', 5, 0.62],
+    ['A3', 57, 2, 'left', 2, 0.64],
     // m21: A4 B4 C#5 D5 E5 F#5
     ['A4', 60, 0.5, 'right', 1, 0.72], ['B4', 60.5, 0.5, 'right', 2, 0.74], ['C#5', 61, 0.5, 'right', 3, 0.76], ['D5', 61.5, 0.5, 'right', 1, 0.76], ['E5', 62, 0.5, 'right', 2, 0.78], ['F#5', 62.5, 0.5, 'right', 3, 0.8],
     ['A3', 60, 3, 'left', 2, 0.62],
@@ -80,31 +80,31 @@ function buildMinuetInGFull(): ScoreNote[] {
     ['D4', 66, 1, 'left', 1, 0.64], ['F#3', 67, 1, 'left', 4, 0.62], ['A3', 68, 1, 'left', 2, 0.62],
     // m24: D5 - -
     ['D5', 69, 3, 'right', 4, 0.82],
-    ['D3', 69, 1, 'left', 5, 0.64], ['D4', 70, 1, 'left', 1, 0.6], ['C4', 71, 1, 'left', 2, 0.6],
+    ['D4', 69, 1, 'left', 1, 0.64], ['D3', 70, 1, 'left', 5, 0.6], ['C4', 71, 1, 'left', 2, 0.6],
     // m25: D5 G4 F#4 G4
     ['D5', 72, 1, 'right', 5, 0.78, 'mp'], ['G4', 73, 0.5, 'right', 2, 0.72], ['F#4', 73.5, 0.5, 'right', 1, 0.7], ['G4', 74, 1, 'right', 2, 0.74],
-    ['B3', 72, 1, 'left', 3, 0.62], ['D4', 73, 1, 'left', 1, 0.6], ['B3', 74, 1, 'left', 3, 0.6],
+    ['B3', 72, 1, 'left', 3, 0.62], ['D4', 73, 2, 'left', 1, 0.6], ['B3', 74, 1, 'left', 3, 0.6],
     // m26: E5 G4 F#4 G4
     ['E5', 75, 1, 'right', 5, 0.8], ['G4', 76, 0.5, 'right', 2, 0.72], ['F#4', 76.5, 0.5, 'right', 1, 0.7], ['G4', 77, 1, 'right', 2, 0.74],
-    ['C4', 75, 1, 'left', 2, 0.62], ['E4', 76, 1, 'left', 1, 0.6], ['C4', 77, 1, 'left', 2, 0.6],
+    ['C4', 75, 1, 'left', 2, 0.62], ['E4', 76, 2, 'left', 1, 0.6], ['C4', 77, 1, 'left', 2, 0.6],
     // m27: D5 C5 B4
     ['D5', 78, 1, 'right', 5, 0.8], ['C5', 79, 1, 'right', 4, 0.78], ['B4', 80, 1, 'right', 3, 0.76],
     ['B3', 78, 1, 'left', 3, 0.62], ['A3', 79, 1, 'left', 4, 0.62], ['G3', 80, 1, 'left', 5, 0.62],
     // m28: A4 G4 F#4 G4 A4
     ['A4', 81, 0.5, 'right', 2, 0.74], ['G4', 81.5, 0.5, 'right', 1, 0.72], ['F#4', 82, 0.5, 'right', 2, 0.74], ['G4', 82.5, 0.5, 'right', 3, 0.76], ['A4', 83, 1, 'right', 4, 0.78],
-    ['D4', 81, 2, 'left', 1, 0.62], ['D3', 83, 1, 'left', 5, 0.64],
+    ['D4', 81, 2, 'left', 1, 0.62],
     // m29: D4 E4 F#4 G4 A4 B4
     ['D4', 84, 0.5, 'right', 1, 0.72], ['E4', 84.5, 0.5, 'right', 2, 0.74], ['F#4', 85, 0.5, 'right', 3, 0.76], ['G4', 85.5, 0.5, 'right', 1, 0.76], ['A4', 86, 0.5, 'right', 2, 0.78], ['B4', 86.5, 0.5, 'right', 3, 0.8],
-    ['D3', 84, 2, 'left', 5, 0.62], ['F#3', 86, 1, 'left', 3, 0.62],
+    ['D3', 84, 3, 'left', 5, 0.62], ['F#3', 86, 1, 'left', 3, 0.62],
     // m30: C5 B4 A4
     ['C5', 87, 1, 'right', 4, 0.82, 'mf'], ['B4', 88, 1, 'right', 3, 0.8], ['A4', 89, 1, 'right', 2, 0.78],
     ['E3', 87, 1, 'left', 4, 0.62], ['G3', 88, 1, 'left', 2, 0.62], ['F#3', 89, 1, 'left', 3, 0.62],
     // m31: B4 D5 G4 F#4
     ['B4', 90, 0.5, 'right', 2, 0.8], ['D5', 90.5, 0.5, 'right', 4, 0.82], ['G4', 91, 1, 'right', 1, 0.76], ['F#4', 92, 1, 'right', 2, 0.76],
     ['G3', 90, 1, 'left', 2, 0.64], ['B2', 91, 1, 'left', 4, 0.62], ['D3', 92, 1, 'left', 3, 0.64],
-    // m32: G4 final cadence
-    ['G4', 93, 3, 'right', 3, 0.84, 'mp'],
-    ['G2', 93, 3, 'left', 5, 0.68], ['G3', 93, 3, 'left', 1, 0.64],
+    // m32: G4 final cadence (BG XLIII(2) Urtext: RH B3+D4+G4, LH G3-D3-G2)
+    ['B3', 93, 3, 'right', 1, 0.78, 'mp'], ['D4', 93, 3, 'right', 2, 0.8], ['G4', 93, 3, 'right', 5, 0.84],
+    ['G3', 93, 1, 'left', 1, 0.66], ['D3', 94, 1, 'left', 2, 0.64], ['G2', 95, 1, 'left', 5, 0.68],
   ];
   return buildNotes('minuet-g', t);
 }
@@ -151,7 +151,7 @@ function buildOdeToJoy(): ScoreNote[] {
   return buildNotes('ode-joy', t);
 }
 
-// 3. Hanon — The Virtuoso Pianist, Exercise No. 1 (Complete Ascending 14 steps + Descending 14 steps!)
+// 3. Hanon — The Virtuoso Pianist, Exercise No. 1 (Complete Ascending 14 + Descending 15 + Final = 30 bars, 2/4, C3/C2)
 function buildHanon1Full(): ScoreNote[] {
   const cMajorScale = [0, 2, 4, 5, 7, 9, 11];
   const degreeToMidi = (baseOctaveC: number, degree: number) => {
@@ -163,35 +163,35 @@ function buildHanon1Full(): ScoreNote[] {
   const t: NoteTuple[] = [];
   let beat = 0;
 
-  // Complete 14 ascending steps (C4 -> B5)
+  // Complete 14 ascending steps (RH C3 -> B4 peaking at G5; LH C2 -> B3 peaking at G4)
   for (let startDeg = 0; startDeg < 14; startDeg++) {
     const offsets = [0, 2, 3, 4, 5, 4, 3, 2];
     const rhFingers: Array<1 | 2 | 3 | 4 | 5> = [1, 2, 3, 4, 5, 4, 3, 2];
     const lhFingers: Array<1 | 2 | 3 | 4 | 5> = [5, 4, 3, 2, 1, 2, 3, 4];
     offsets.forEach((off, idx) => {
       const deg = startDeg + off;
-      t.push([degreeToMidi(60, deg), beat, 0.5, 'right', rhFingers[idx], 0.74, beat === 0 ? 'mf' : undefined]);
-      t.push([degreeToMidi(48, deg), beat, 0.5, 'left', lhFingers[idx], 0.68]);
-      beat += 0.5;
+      t.push([degreeToMidi(48, deg), beat, 0.25, 'right', rhFingers[idx], 0.74, beat === 0 ? 'mf' : undefined]);
+      t.push([degreeToMidi(36, deg), beat, 0.25, 'left', lhFingers[idx], 0.68]);
+      beat += 0.25;
     });
   }
 
-  // Complete 14 descending steps (G6 -> C4)
-  for (let step = 0; step < 14; step++) {
+  // Complete 15 descending steps (RH G5 -> G3; LH G4 -> G2)
+  for (let step = 0; step < 15; step++) {
     const topDeg = 18 - step;
     const offsets = [0, -2, -3, -4, -5, -4, -3, -2];
     const rhFingers: Array<1 | 2 | 3 | 4 | 5> = [5, 4, 3, 2, 1, 2, 3, 4];
     const lhFingers: Array<1 | 2 | 3 | 4 | 5> = [1, 2, 3, 4, 5, 4, 3, 2];
     offsets.forEach((off, idx) => {
       const deg = topDeg + off;
-      t.push([degreeToMidi(60, deg), beat, 0.5, 'right', rhFingers[idx], 0.74]);
-      t.push([degreeToMidi(48, deg), beat, 0.5, 'left', lhFingers[idx], 0.68]);
-      beat += 0.5;
+      t.push([degreeToMidi(48, deg), beat, 0.25, 'right', rhFingers[idx], 0.74]);
+      t.push([degreeToMidi(36, deg), beat, 0.25, 'left', lhFingers[idx], 0.68]);
+      beat += 0.25;
     });
   }
 
-  t.push(['C4', beat, 4, 'right', 1, 0.8]);
-  t.push(['C3', beat, 4, 'left', 5, 0.74]);
+  t.push(['C3', beat, 2, 'right', 1, 0.8]);
+  t.push(['C2', beat, 2, 'left', 5, 0.74]);
 
   return buildNotes('hanon-1', t);
 }
@@ -244,7 +244,7 @@ const INLINE_PEDAGOGY_SCORES: Score[] = [
   },
   {
     id: 'hanon-no-1',
-    title: '哈农练指法 · 第1条（完整上下行 29 小节）',
+    title: '哈农练指法 · 第1条（完整上下行 30 小节）',
     subtitle: 'The Virtuoso Pianist, Exercise No. 1 (Complete)',
     composer: 'C.-L. Hanon · 哈农',
     era: 'Pedagogy · 1873',
@@ -252,9 +252,9 @@ const INLINE_PEDAGOGY_SCORES: Score[] = [
     difficulty: 'Elementary',
     grade: '完整版 · 基本功',
     bpm: 88,
-    timeSignature: [4, 4],
+    timeSignature: [2, 4],
     keySignature: 'C',
-    description: '完整收录哈农第 1 条全部 14 阶上行与 14 阶下行及终止音，精准标注双手全部 1–5 指法，每日热身强化 4/5 指独立性。',
+    description: '完整收录哈农第 1 条全部 14 阶上行与 15 阶下行及终止音（原谱 2/4 拍十六分音符，C3/C2 起音），精准标注双手全部 1–5 指法，每日热身强化 4/5 指独立性。',
     practiceTips: [
       '速度不是目标，绝对的均匀颗粒感与手腕放松才是核心！建议先以 70% 慢速开始。',
     ],
@@ -262,7 +262,7 @@ const INLINE_PEDAGOGY_SCORES: Score[] = [
     coverArt: './art/technique-hands.jpg',
     tags: ['每日热身', '完整上下行', '含标准指法', '基本功'],
     notes: buildHanon1Full(),
-    totalBeats: 116,
+    totalBeats: 60,
   },
 ];
 
