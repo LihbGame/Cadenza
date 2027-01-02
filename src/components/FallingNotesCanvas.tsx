@@ -273,7 +273,7 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
       const noteInsts = scratchNotesRef.current;
       noteInsts.length = 0;
       if (overlayCtx) {
-        overlayCtx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+        overlayCtx.fillStyle = pr.isDark ? 'rgba(12, 18, 34, 0.90)' : 'rgba(255, 255, 255, 0.94)';
         overlayCtx.font = '600 8.5px "JetBrains Mono", monospace';
         overlayCtx.textAlign = 'center';
       }
@@ -326,6 +326,7 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
       engine.render({
         nowMs,
         accentHex: pr.accent,
+        isDark: pr.isDark,
         barYs,
         octXs,
         notes: noteInsts,
@@ -369,7 +370,7 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
 
       if (drawH >= 15 && nw >= 13) {
         ctx.globalAlpha = 0.95;
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = pr.isDark ? '#0C1222' : '#FFFFFF';
         const txt = showF && note.finger ? String(note.finger) : pLabels[note.midi];
         ctx.fillText(txt, nx + nw / 2, clampedBottom - 4);
       }
@@ -559,6 +560,7 @@ export const FallingNotesCanvas: React.FC<FallingNotesCanvasProps> = React.memo(
       style={{
         height: `${height}px`,
         background: preset.waterfallBg,
+        borderBottom: `1px solid ${preset.waterfallBorder}`,
       }}
     >
       <canvas ref={webglCanvasRef} className="block h-full w-full" />

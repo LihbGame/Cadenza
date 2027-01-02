@@ -84,6 +84,7 @@ in vec2 vUv;
 uniform vec2 uResolution;
 uniform float uTime;
 uniform float uEnergy;
+uniform float uIsDark;
 uniform vec3 uAccent;
 uniform int uBarCount;
 uniform float uBarYs[${MAX_BAR_LINES}];
@@ -93,25 +94,30 @@ out vec4 fragColor;
 
 void main() {
   vec2 px = vUv * uResolution;
-
-  // Pure grid-free velvet depth shading: calm subtle darkness above, soft satin gleam near keybed
-  float topShade = smoothstep(0.55, 0.0, vUv.y) * 0.24;
-  vec3 col = vec3(0.0);
-  float alpha = topShade;
-
-  // Ultra-fine luminous silk thread + whisper-soft satin sheen kissing the crimson piano felt rail
   float distBottom = uResolution.y - px.y;
-  float silkLine = smoothstep(1.8, 0.0, distBottom) * (0.20 + uEnergy * 0.28);
-  float horizonMist = smoothstep(18.0, 0.0, distBottom) * (0.045 + uEnergy * 0.07);
-  // Gentle arched center highlight so the stage feels like a real spotlighted grand piano!
   float archSpotlight = 0.65 + 0.35 * sin(vUv.x * 3.14159265);
 
-  vec3 sheenCol = mix(uAccent, vec3(1.0, 0.96, 0.90), 0.52);
-  float sheenAlpha = (silkLine + horizonMist) * archSpotlight;
-
-  col = sheenCol * sheenAlpha;
-  alpha = clamp(alpha + sheenAlpha, 0.0, 0.92);
-  fragColor = vec4(col, alpha);
+  if (uIsDark > 0.5) {
+    // Dark theme: deep nocturnal velvet depth + starlight silk thread kissing piano rail
+    float topShade = smoothstep(0.55, 0.0, vUv.y) * 0.22;
+    float silkLine = smoothstep(1.8, 0.0, distBottom) * (0.22 + uEnergy * 0.28);
+    float horizonMist = smoothstep(18.0, 0.0, distBottom) * (0.05 + uEnergy * 0.07);
+    vec3 sheenCol = mix(uAccent, vec3(1.0, 0.96, 0.90), 0.50);
+    float sheenAlpha = (silkLine + horizonMist) * archSpotlight;
+    vec3 col = sheenCol * sheenAlpha;
+    float alpha = clamp(topShade + sheenAlpha, 0.0, 0.92);
+    fragColor = vec4(col, alpha);
+  } else {
+    // Light theme: clean airy top wash + refined tinted silk thread (ZERO muddy dark shadow!)
+    float topTint = smoothstep(0.50, 0.0, vUv.y) * 0.055;
+    float silkLine = smoothstep(1.8, 0.0, distBottom) * (0.24 + uEnergy * 0.28);
+    float horizonMist = smoothstep(16.0, 0.0, distBottom) * (0.06 + uEnergy * 0.08);
+    vec3 sheenCol = mix(uAccent, vec3(1.0), 0.14);
+    float sheenAlpha = (silkLine + horizonMist) * archSpotlight;
+    vec3 col = uAccent * topTint + sheenCol * sheenAlpha;
+    float alpha = clamp(topTint + sheenAlpha, 0.0, 0.72);
+    fragColor = vec4(col, alpha);
+  }
 }
 `;
 
@@ -166,6 +172,7 @@ in float vHit;
 in float vIsBlack;
 in float vPad;
 uniform float uTime;
+uniform float uIsDark;
 out vec4 fragColor;
 
 float sdRoundBox(vec2 p, vec2 b, float r) {
@@ -183,7 +190,7 @@ void main() {
   float bloom = 0.0;
   if (vHit > 0.01 && d > 0.0) {
     float t = clamp(1.0 - d / max(1.0, vPad - 0.5), 0.0, 1.0);
-    bloom = t * t * t * 0.42 * vHit;
+    bloom = t * t * t * mix(0.36, 0.44, uIsDark) * vHit;
   }
 
   // Razor-sharp anti-aliased crystal ribbon body
@@ -192,32 +199,34 @@ void main() {
   // Normalized coordinates inside note box (0 top .. 1 bottom)
   vec2 u = clamp((vLocalPx + halfSize) / max(vSizePx, vec2(1.0)), 0.0, 1.0);
 
-  // Hand-polished crystal jewel shading: deeper saturated upper tail -> luminous glowing lower tip!
-  vec3 deepTint = vColor * 0.72;
-  vec3 brightTint = min(vec3(1.0), vColor * 1.16 + vec3(0.06, 0.05, 0.04));
+  // Hand-polished crystal jewel shading tuned cleanly for both light and dark stages
+  vec3 deepTint = vColor * mix(0.84, 0.72, uIsDark);
+  vec3 brightTint = min(vec3(1.0), vColor * mix(1.07, 1.16, uIsDark) + vec3(0.05, 0.04, 0.03) * uIsDark);
   vec3 bodyCol = mix(deepTint, brightTint, smoothstep(0.0, 1.0, u.y));
 
-  // Subtle curved cylindrical glass sheen (soft specular reflection across left-center)
+  // Subtle curved cylindrical glass sheen
   float glassSheen = exp(-pow((u.x - 0.28) * 3.8, 2.0)) * smoothstep(0.0, 0.18, u.y) * smoothstep(1.0, 0.85, u.y);
-  bodyCol = mix(bodyCol, vec3(1.0), glassSheen * 0.24);
+  bodyCol = mix(bodyCol, vec3(1.0), glassSheen * mix(0.18, 0.24, uIsDark));
 
-  // Crisp satin inner glass bevel catchlight around the capsule contour
-  float innerRim = smoothstep(-2.2, -0.35, d) * bodyMask;
-  float rimBright = mix(0.24, 0.52, u.y);
-  bodyCol = mix(bodyCol, min(vec3(1.0), vColor * 1.35 + 0.30), innerRim * rimBright);
+  // Crisp satin bevel contour: slightly deeper framing rim on light stage, luminous catchlight on dark stage
+  float innerRim = smoothstep(-2.0, -0.35, d) * bodyMask;
+  vec3 rimTarget = uIsDark > 0.5
+    ? min(vec3(1.0), vColor * 1.35 + 0.30)
+    : mix(vColor * 0.76, min(vec3(1.0), vColor * 1.15 + 0.18), u.y);
+  bodyCol = mix(bodyCol, rimTarget, innerRim * mix(0.32, 0.44, uIsDark));
 
-  // Pearlescent luminous tip when kissing the piano keys
+  // Luminous tip when kissing the piano keys (keeps saturation vivid on light stages!)
   if (vHit > 0.01) {
     float impact = pow(u.y, 2.2) * vHit;
-    bodyCol = mix(bodyCol, vec3(1.0, 0.99, 0.96), impact * 0.64);
+    vec3 hitTarget = uIsDark > 0.5 ? vec3(1.0, 0.99, 0.96) : mix(vColor * 1.25, vec3(1.0), 0.38);
+    bodyCol = mix(bodyCol, hitTarget, impact * mix(0.45, 0.64, uIsDark));
   }
 
-  // Delicate upper-tail translucency makes notes glide like silk ribbons of light instead of rigid blocks!
-  float tailFeather = mix(0.76, 1.0, smoothstep(0.0, 0.24, u.y));
-  float baseAlpha = mix(0.84, 0.94, vIsBlack) * tailFeather;
-  float bodyAlpha = mix(baseAlpha, 0.98, vHit);
+  float tailFeather = mix(mix(0.84, 0.76, uIsDark), 1.0, smoothstep(0.0, 0.24, u.y));
+  float baseAlpha = mix(0.88, 0.96, vIsBlack) * tailFeather;
+  float bodyAlpha = mix(baseAlpha, 0.99, vHit);
 
-  vec3 haloCol = mix(vColor, vec3(1.0, 0.97, 0.93), 0.22);
+  vec3 haloCol = uIsDark > 0.5 ? mix(vColor, vec3(1.0, 0.97, 0.93), 0.22) : vColor;
   vec3 finalCol = mix(haloCol, bodyCol, bodyMask);
   float finalAlpha = clamp(max(bodyMask * bodyAlpha, bloom), 0.0, 1.0);
 
@@ -265,6 +274,7 @@ in vec3 vColor;
 in float vIntensity;
 in float vKind;
 uniform float uTime;
+uniform float uIsDark;
 out vec4 fragColor;
 
 void main() {
@@ -272,11 +282,11 @@ void main() {
   vec2 p = vec2((vUv.x - 0.5) * 2.0, (1.0 - vUv.y));
   float dist = length(p);
   if (dist >= 1.0) discard;
-  float falloff = pow(1.0 - dist, 2.8);
-  float a = falloff * vIntensity * 0.36;
+  float falloff = pow(1.0 - dist, 2.6);
+  float a = falloff * vIntensity * mix(0.32, 0.38, uIsDark);
   if (a < 0.005) discard;
-  vec3 col = mix(vColor, vec3(1.0, 0.98, 0.96), falloff * 0.4);
-  fragColor = vec4(col * a, a * 0.45);
+  vec3 col = mix(vColor, vec3(1.0, 0.98, 0.96), falloff * mix(0.12, 0.42, uIsDark));
+  fragColor = vec4(col * a, a * mix(0.68, 0.45, uIsDark));
 }
 `;
 
@@ -324,6 +334,7 @@ in vec2 vLocal;
 in vec3 vColor;
 in float vAlpha;
 in float vShape;
+uniform float uIsDark;
 out vec4 fragColor;
 
 void main() {
@@ -373,9 +384,9 @@ void main() {
 
   // Strict circular feather mask guarantees exact 0.0 before the square quad edge!
   float quadMask = smoothstep(0.95, 0.25, r);
-  float a = clamp(intensity * quadMask * vAlpha * 0.78, 0.0, 0.92);
+  float a = clamp(intensity * quadMask * vAlpha * mix(0.88, 0.78, uIsDark), 0.0, 0.94);
   if (a < 0.008) discard;
-  vec3 col = mix(vColor, vec3(1.0, 0.98, 0.95), core * 0.55);
+  vec3 col = mix(vColor, vec3(1.0, 0.98, 0.95), core * mix(0.18, 0.55, uIsDark));
   fragColor = vec4(col * a, a);
 }
 `;
@@ -438,6 +449,7 @@ export class WebGLStageEngine {
   private uBackdropRes: WebGLUniformLocation | null;
   private uBackdropTime: WebGLUniformLocation | null;
   private uBackdropEnergy: WebGLUniformLocation | null;
+  private uBackdropIsDark: WebGLUniformLocation | null;
   private uBackdropAccent: WebGLUniformLocation | null;
   private uBackdropBarCount: WebGLUniformLocation | null;
   private uBackdropBarYs: WebGLUniformLocation | null;
@@ -446,9 +458,12 @@ export class WebGLStageEngine {
 
   private uNoteRes: WebGLUniformLocation | null;
   private uNoteTime: WebGLUniformLocation | null;
+  private uNoteIsDark: WebGLUniformLocation | null;
   private uBeamRes: WebGLUniformLocation | null;
   private uBeamTime: WebGLUniformLocation | null;
+  private uBeamIsDark: WebGLUniformLocation | null;
   private uParticleRes: WebGLUniformLocation | null;
+  private uParticleIsDark: WebGLUniformLocation | null;
 
   // VAOs & Instance VBOs (pre-allocated once, ZERO per-frame allocations!)
   private backdropVao: WebGLVertexArrayObject;
@@ -510,6 +525,7 @@ export class WebGLStageEngine {
     this.uBackdropRes = gl.getUniformLocation(backdropProg, 'uResolution');
     this.uBackdropTime = gl.getUniformLocation(backdropProg, 'uTime');
     this.uBackdropEnergy = gl.getUniformLocation(backdropProg, 'uEnergy');
+    this.uBackdropIsDark = gl.getUniformLocation(backdropProg, 'uIsDark');
     this.uBackdropAccent = gl.getUniformLocation(backdropProg, 'uAccent');
     this.uBackdropBarCount = gl.getUniformLocation(backdropProg, 'uBarCount');
     this.uBackdropBarYs = gl.getUniformLocation(backdropProg, 'uBarYs');
@@ -518,9 +534,12 @@ export class WebGLStageEngine {
 
     this.uNoteRes = gl.getUniformLocation(noteProg, 'uResolution');
     this.uNoteTime = gl.getUniformLocation(noteProg, 'uTime');
+    this.uNoteIsDark = gl.getUniformLocation(noteProg, 'uIsDark');
     this.uBeamRes = gl.getUniformLocation(beamProg, 'uResolution');
     this.uBeamTime = gl.getUniformLocation(beamProg, 'uTime');
+    this.uBeamIsDark = gl.getUniformLocation(beamProg, 'uIsDark');
     this.uParticleRes = gl.getUniformLocation(particleProg, 'uResolution');
+    this.uParticleIsDark = gl.getUniformLocation(particleProg, 'uIsDark');
 
     // Empty VAO for fullscreen backdrop quad
     this.backdropVao = gl.createVertexArray()!;
@@ -698,13 +717,15 @@ export class WebGLStageEngine {
   public render(params: {
     nowMs: number;
     accentHex: string;
+    isDark: boolean;
     barYs: number[];
     octXs: number[];
     notes: NoteInstanceInput[];
     beams: BeamInstanceInput[];
   }) {
     const gl = this.gl;
-    const { nowMs, accentHex, barYs, octXs, notes, beams } = params;
+    const { nowMs, accentHex, isDark, barYs, octXs, notes, beams } = params;
+    const isDarkF = isDark ? 1.0 : 0.0;
     const dtSec = this.lastStepMs > 0 ? Math.min(0.05, Math.max(0.001, (nowMs - this.lastStepMs) / 1000)) : 0.016;
     this.lastStepMs = nowMs;
     const timeSec = nowMs * 0.001;
@@ -725,6 +746,7 @@ export class WebGLStageEngine {
     gl.uniform2f(this.uBackdropRes, this.width, this.height);
     gl.uniform1f(this.uBackdropTime, timeSec);
     gl.uniform1f(this.uBackdropEnergy, this.smoothedEnergy);
+    gl.uniform1f(this.uBackdropIsDark, isDarkF);
     const [ar, ag, ab] = hexToRgbNorm(accentHex);
     gl.uniform3f(this.uBackdropAccent, ar, ag, ab);
 
@@ -774,6 +796,7 @@ export class WebGLStageEngine {
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.beamData.subarray(0, beamCount * 9));
       gl.uniform2f(this.uBeamRes, this.width, this.height);
       gl.uniform1f(this.uBeamTime, timeSec);
+      gl.uniform1f(this.uBeamIsDark, isDarkF);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, beamCount);
     }
 
@@ -800,6 +823,7 @@ export class WebGLStageEngine {
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.noteData.subarray(0, noteCount * 9));
       gl.uniform2f(this.uNoteRes, this.width, this.height);
       gl.uniform1f(this.uNoteTime, timeSec);
+      gl.uniform1f(this.uNoteIsDark, isDarkF);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, noteCount);
     }
 
@@ -849,6 +873,7 @@ export class WebGLStageEngine {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.particleVbo);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.particleGpuData.subarray(0, pOutCount * 9));
       gl.uniform2f(this.uParticleRes, this.width, this.height);
+      gl.uniform1f(this.uParticleIsDark, isDarkF);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pOutCount);
     }
 
