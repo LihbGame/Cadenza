@@ -1,6 +1,7 @@
 import { HandMode, PianoTimbre, ScoreNote } from '../types/music';
 import { midiToFrequency } from '../utils/musicTheory';
 import { PIANO_WORKLET_SOURCE } from './pianoWorkletSource';
+import { PerformancePlan, TempoPoint } from './performanceExpressor';
 
 export interface TimbreMetadata {
   id: PianoTimbre;
@@ -41,12 +42,12 @@ export const PIANO_TIMBRES: TimbreMetadata[] = [
     id: 'felt-upright',
     name: '北欧毛毡立式',
     nameEn: 'Nordic Felt Piano',
-    subtitle: '真实琴声加装羊毛柔音滤幕 · 柔和触键与亲密温暖的呼吸感',
+    subtitle: '真实琴声加装羊毛柔音滤幕 · 柔和触键与清晰温暖的旋律呼吸感',
     recommendedFor: '萨蒂 / 千与千寻 / 龙猫 / 深夜独奏',
     accentColor: '#5B8A6E',
-    warmth: 96,
-    brightness: 32,
-    resonance: 72,
+    warmth: 94,
+    brightness: 52,
+    resonance: 78,
   },
   {
     id: 'warm-salon',
@@ -221,74 +222,74 @@ const TIMBRE_PROFILES: Record<PianoTimbre, TimbreAcousticProfile> = {
   'concert-grand': {
     bank: 'piano',
     gainScale: 0.92,
-    velocityGamma: 1.52,
+    velocityGamma: 1.48,
     attackSec: 0.0018,
-    releaseSec: 0.27,
+    releaseSec: 0.30,
     undampedHighTreble: true,
-    velFilterMinHz: 1450,
-    velFilterMaxHz: 18500,
-    sustainDarkenRatio: 0.72,
+    velFilterMinHz: 1400,
+    velFilterMaxHz: 19000,
+    sustainDarkenRatio: 0.74,
     stereoWidth: 0.24,
     eqLowFreq: 175,
-    eqLowGain: 2.0,
-    eqMidFreq: 1150,
-    eqMidGain: 0.6,
-    eqHighFreq: 5500,
-    eqHighGain: 0.9,
+    eqLowGain: 1.4,
+    eqMidFreq: 1200,
+    eqMidGain: 0.7,
+    eqHighFreq: 5600,
+    eqHighGain: 0.7,
   },
   'bright-grand': {
     bank: 'piano',
     gainScale: 0.9,
-    velocityGamma: 1.42,
+    velocityGamma: 1.40,
     attackSec: 0.0012,
-    releaseSec: 0.23,
+    releaseSec: 0.25,
     undampedHighTreble: true,
-    velFilterMinHz: 2600,
+    velFilterMinHz: 2400,
     velFilterMaxHz: 20000,
     sustainDarkenRatio: 0.82,
     stereoWidth: 0.28,
     eqLowFreq: 150,
-    eqLowGain: -0.9,
+    eqLowGain: -1.0,
     eqMidFreq: 2800,
-    eqMidGain: 2.7,
+    eqMidGain: 2.5,
     eqHighFreq: 6200,
-    eqHighGain: 2.4,
+    eqHighGain: 2.2,
   },
   'felt-upright': {
     bank: 'piano',
-    gainScale: 1.04,
-    velocityGamma: 1.48,
-    attackSec: 0.015, // Authentic wool felt muting strips out the bare steel click!
-    releaseSec: 0.35,
+    gainScale: 1.0,
+    velocityGamma: 1.45,
+    attackSec: 0.007, // Plush wool touch while preserving high-register melodic clarity!
+    releaseSec: 0.36,
     undampedHighTreble: false,
-    velFilterMinHz: 680,
-    velFilterMaxHz: 2450,
-    sustainDarkenRatio: 0.65,
-    stereoWidth: 0.16,
-    eqLowFreq: 225,
-    eqLowGain: 4.0,
-    eqMidFreq: 1950,
-    eqMidGain: -3.2,
-    eqHighFreq: 4800,
-    eqHighGain: -7.5,
+    velFilterMinHz: 1150,
+    velFilterMaxHz: 5400,
+    sustainDarkenRatio: 0.70,
+    stereoWidth: 0.18,
+    eqLowFreq: 200,
+    eqLowGain: 2.5,
+    eqMidFreq: 1850,
+    eqMidGain: -1.4,
+    eqHighFreq: 5200,
+    eqHighGain: -3.6,
   },
   'warm-salon': {
     bank: 'piano',
-    gainScale: 0.96,
-    velocityGamma: 1.56,
-    attackSec: 0.0045,
-    releaseSec: 0.32,
+    gainScale: 0.95,
+    velocityGamma: 1.50,
+    attackSec: 0.0038,
+    releaseSec: 0.34,
     undampedHighTreble: true,
-    velFilterMinHz: 1150,
-    velFilterMaxHz: 8600,
-    sustainDarkenRatio: 0.68,
-    stereoWidth: 0.2,
-    eqLowFreq: 195,
-    eqLowGain: 3.1,
-    eqMidFreq: 640,
-    eqMidGain: 1.6,
-    eqHighFreq: 4600,
-    eqHighGain: -3.2,
+    velFilterMinHz: 1250,
+    velFilterMaxHz: 9800,
+    sustainDarkenRatio: 0.70,
+    stereoWidth: 0.21,
+    eqLowFreq: 190,
+    eqLowGain: 2.1,
+    eqMidFreq: 720,
+    eqMidGain: 1.2,
+    eqHighFreq: 4800,
+    eqHighGain: -2.0,
   },
   'electric-rhodes': {
     bank: 'rhodes',
@@ -359,11 +360,21 @@ export interface WorkletSequenceUpdateOptions {
   loopEnd?: number;
   tempoPyramid?: boolean;
   seekBeat?: number;
+  tempoCurve?: TempoPoint[];
+}
+
+export interface WorkletMetronomeOptions {
+  enabled: boolean;
+  bpm: number;
+  beatsPerBar: number;
+  subdivision: 1 | 2 | 3 | 4;
+  volume: number;
 }
 
 export interface WorkletCallbacks {
   onLoopWrapped?: (info: { beat: number; tempoPyramid: boolean }) => void;
   onSeqEnded?: (beat: number) => void;
+  onMetronomeStep?: (info: { step: number; absStep: number; beat: number }) => void;
 }
 
 /**
@@ -417,8 +428,10 @@ class PianoAudioEngine {
   private workletLoopStart = 0;
   private workletLoopEnd = 16;
   private workletTotalBeats = 16;
-  private pendingSeqPayload: { notes: ScoreNote[]; totalBeats: number } | null = null;
+  private pendingSeqPayload: { notes: ScoreNote[]; totalBeats: number; plan?: PerformancePlan } | null = null;
+  private pendingMetronomeOpts: WorkletMetronomeOptions | null = null;
   private workletCallbacks: WorkletCallbacks = {};
+  private metronomeStepListener: ((info: { step: number; absStep: number; beat: number }) => void) | null = null;
 
   public ensureContext(): AudioContext {
     if (!this.ctx) {
@@ -517,6 +530,12 @@ class PianoAudioEngine {
     this.workletCallbacks = cbs;
   }
 
+  public setMetronomeStepListener(
+    listener: ((info: { step: number; absStep: number; beat: number }) => void) | null
+  ) {
+    this.metronomeStepListener = listener;
+  }
+
   private initAudioWorklet(): Promise<boolean> {
     if (this.workletReady && this.workletNode) return Promise.resolve(true);
     if (this.workletInitPromise) return this.workletInitPromise;
@@ -568,22 +587,37 @@ class PianoAudioEngine {
             this.workletClockAudioTime = msg.audioTime;
             this.workletSeqPlaying = false;
             this.workletCallbacks.onSeqEnded?.(msg.beat);
+          } else if (msg.type === 'metroStep') {
+            const payload = {
+              step: msg.step,
+              absStep: msg.absStep,
+              beat: msg.beat,
+            };
+            this.workletCallbacks.onMetronomeStep?.(payload);
+            this.metronomeStepListener?.(payload);
           }
         };
 
         this.workletNode = node;
         this.workletReady = true;
 
-        // Sync initial timbre, sustain, all already-decoded samples, and pending score sequence
+        // Sync initial timbre, sustain, metronome, all already-decoded samples, and pending score sequence
         node.port.postMessage({ type: 'setTimbre', timbre: this.timbre });
         node.port.postMessage({ type: 'setSustain', active: this.sustainActive });
+        if (this.pendingMetronomeOpts) {
+          this.setWorkletMetronome(this.pendingMetronomeOpts);
+        }
         (['piano', 'rhodes', 'celesta'] as SampleBankId[]).forEach((bank) => {
           this.decodedBanks[bank].forEach((sample) => {
             this.uploadSampleToWorklet(bank, sample);
           });
         });
         if (this.pendingSeqPayload) {
-          this.loadWorkletSequence(this.pendingSeqPayload.notes, this.pendingSeqPayload.totalBeats);
+          if (this.pendingSeqPayload.plan) {
+            this.loadWorkletPerformancePlan(this.pendingSeqPayload.plan);
+          } else {
+            this.loadWorkletSequence(this.pendingSeqPayload.notes, this.pendingSeqPayload.totalBeats);
+          }
         }
         return true;
       } catch (err) {
@@ -622,6 +656,77 @@ class PianoAudioEngine {
     );
   }
 
+  public setWorkletMetronome(opts: WorkletMetronomeOptions) {
+    this.pendingMetronomeOpts = opts;
+    if (!this.workletReady || !this.workletNode) return;
+    this.workletNode.port.postMessage({
+      type: 'setMetronome',
+      enabled: opts.enabled,
+      bpm: opts.bpm,
+      beatsPerBar: opts.beatsPerBar,
+      subdivision: opts.subdivision,
+      volume: opts.volume,
+    });
+  }
+
+  public loadWorkletPerformancePlan(plan: PerformancePlan) {
+    this.pendingSeqPayload = { notes: [], totalBeats: plan.totalBeats, plan };
+    this.workletTotalBeats = plan.totalBeats;
+    if (!this.workletReady || !this.workletNode) return;
+
+    const startBeats = plan.startBeats.slice();
+    const midis = plan.midis.slice();
+    const vels = plan.vels.slice();
+    const acousticBeats = plan.acousticBeats.slice();
+    const hands = plan.hands.slice();
+    const voicingRoles = plan.voicingRoles.slice();
+
+    const pCount = plan.pedalEvents.length;
+    const pedalBeats = new Float32Array(pCount);
+    const pedalStates = new Uint8Array(pCount);
+    for (let i = 0; i < pCount; i++) {
+      pedalBeats[i] = plan.pedalEvents[i].beat;
+      pedalStates[i] = plan.pedalEvents[i].down ? 1 : 0;
+    }
+
+    const tCount = plan.tempoCurve.length;
+    const tempoBeats = new Float32Array(tCount);
+    const tempoFactors = new Float32Array(tCount);
+    for (let i = 0; i < tCount; i++) {
+      tempoBeats[i] = plan.tempoCurve[i].beat;
+      tempoFactors[i] = plan.tempoCurve[i].factor;
+    }
+
+    this.workletNode.port.postMessage(
+      {
+        type: 'loadSequence',
+        startBeats,
+        midis,
+        vels,
+        acousticBeats,
+        hands,
+        voicingRoles,
+        pedalBeats,
+        pedalStates,
+        tempoBeats,
+        tempoFactors,
+        totalBeats: plan.totalBeats,
+      },
+      [
+        startBeats.buffer,
+        midis.buffer,
+        vels.buffer,
+        acousticBeats.buffer,
+        hands.buffer,
+        voicingRoles.buffer,
+        pedalBeats.buffer,
+        pedalStates.buffer,
+        tempoBeats.buffer,
+        tempoFactors.buffer,
+      ]
+    );
+  }
+
   public loadWorkletSequence(notes: ScoreNote[], totalBeats: number) {
     this.pendingSeqPayload = { notes, totalBeats };
     this.workletTotalBeats = totalBeats;
@@ -633,6 +738,7 @@ class PianoAudioEngine {
     const vels = new Float32Array(count);
     const acousticBeats = new Float32Array(count);
     const hands = new Uint8Array(count);
+    const voicingRoles = new Uint8Array(count);
 
     for (let i = 0; i < count; i++) {
       const n = notes[i];
@@ -641,6 +747,7 @@ class PianoAudioEngine {
       vels[i] = n.velocity ?? 0.74;
       acousticBeats[i] = n.soundDurationBeats ?? n.durationBeats;
       hands[i] = n.hand === 'left' ? 1 : 0;
+      voicingRoles[i] = n.hand === 'left' ? 2 : 0;
     }
 
     this.workletNode.port.postMessage(
@@ -651,9 +758,10 @@ class PianoAudioEngine {
         vels,
         acousticBeats,
         hands,
+        voicingRoles,
         totalBeats,
       },
-      [startBeats.buffer, midis.buffer, vels.buffer, acousticBeats.buffer, hands.buffer]
+      [startBeats.buffer, midis.buffer, vels.buffer, acousticBeats.buffer, hands.buffer, voicingRoles.buffer]
     );
   }
 
@@ -690,16 +798,34 @@ class PianoAudioEngine {
       this.workletClockAudioTime = this.ctx.currentTime;
     }
 
-    this.workletNode.port.postMessage({
-      type: 'updateSequenceParams',
-      effBpm: opts.effBpm,
-      handMode: opts.handMode !== undefined ? HAND_MODE_TO_INT[opts.handMode] : undefined,
-      loopEnabled: opts.loopEnabled,
-      loopStart: opts.loopStart,
-      loopEnd: opts.loopEnd,
-      tempoPyramid: opts.tempoPyramid,
-      seekBeat: opts.seekBeat,
-    });
+    let tempoBeats: Float32Array | undefined;
+    let tempoFactors: Float32Array | undefined;
+    const transfers: ArrayBuffer[] = [];
+    if (opts.tempoCurve && opts.tempoCurve.length > 0) {
+      tempoBeats = new Float32Array(opts.tempoCurve.length);
+      tempoFactors = new Float32Array(opts.tempoCurve.length);
+      for (let i = 0; i < opts.tempoCurve.length; i++) {
+        tempoBeats[i] = opts.tempoCurve[i].beat;
+        tempoFactors[i] = opts.tempoCurve[i].factor;
+      }
+      transfers.push(tempoBeats.buffer, tempoFactors.buffer);
+    }
+
+    this.workletNode.port.postMessage(
+      {
+        type: 'updateSequenceParams',
+        effBpm: opts.effBpm,
+        handMode: opts.handMode !== undefined ? HAND_MODE_TO_INT[opts.handMode] : undefined,
+        loopEnabled: opts.loopEnabled,
+        loopStart: opts.loopStart,
+        loopEnd: opts.loopEnd,
+        tempoPyramid: opts.tempoPyramid,
+        seekBeat: opts.seekBeat,
+        tempoBeats,
+        tempoFactors,
+      },
+      transfers
+    );
   }
 
   public stopWorkletSequence(stopVoices = true) {
@@ -1109,9 +1235,17 @@ class PianoAudioEngine {
     const semitoneDiff = midi - sample.midi;
     source.playbackRate.setValueAtTime(Math.pow(2, semitoneDiff / 12), start);
 
-    // Musical dynamic loudness curve + subtle register balance (keeps booming bass controlled & high treble singing)
+    // Smooth Salamander-calibrated register balance (controls bass/tenor weight 38..58, lifts singing treble 64..88)
     const registerBalance =
-      midi < 42 ? 0.88 : midi > 82 ? 1.08 : 1.0;
+      midi <= 38
+        ? 0.78
+        : midi < 58
+          ? 0.78 + ((midi - 38) / 20) * 0.16
+          : midi < 64
+            ? 0.94 + ((midi - 58) / 6) * 0.08
+            : midi <= 88
+              ? 1.02 + ((midi - 64) / 24) * 0.13
+              : 1.15;
     const peakGain = profile.gainScale * Math.pow(vel, profile.velocityGamma) * registerBalance;
 
     // Velocity-sensitive wool-hammer acoustic lowpass filter!

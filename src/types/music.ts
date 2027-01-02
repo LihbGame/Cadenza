@@ -88,6 +88,8 @@ export type KeyboardRange = '37' | '61' | '88';
 
 export type HandMode = 'both' | 'right' | 'left' | 'accompany-lh' | 'accompany-rh';
 
+export type PerformanceMode = 'expressive' | 'strict';
+
 export type StageLayout = 'split' | 'sheet-focus' | 'waterfall-stage';
 
 export type ActiveNoteSource = 'auto-rh' | 'auto-lh' | 'user' | 'guide' | 'hint';
@@ -117,6 +119,7 @@ export interface MetronomeConfig {
   beatsPerBar: number;
   subdivision: 1 | 2 | 3 | 4; // Quarter, Eighth, Triplet, Sixteenth
   volume: number;
+  syncWithScore: boolean;
 }
 
 export interface ScoreCollection {

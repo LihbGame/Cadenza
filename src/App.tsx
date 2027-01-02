@@ -5,6 +5,7 @@ import {
   KeyboardRange,
   LoopRange,
   MetronomeConfig,
+  PerformanceMode,
   PianoTimbre,
   PresetId,
   Score,
@@ -16,6 +17,7 @@ import { VISUAL_PRESETS } from './themes/presets';
 import { BUILTIN_SCORES, isCompiledScore, loadCompiledScoreNotes } from './data/scoreLibrary';
 import { parseDesktopFilePayload } from './data/scoreParsers';
 import { pianoEngine } from './audio/pianoEngine';
+import { buildPerformancePlan } from './audio/performanceExpressor';
 import { startAudioTimer } from './audio/workerTimer';
 import { connectWebMidi, MidiConnectionState } from './midi/webMidi';
 import {
@@ -88,6 +90,7 @@ export default function App() {
   const [currentBeat, setCurrentBeat] = useState(0);
   const [tempoPct, setTempoPct] = useState(100);
   const [handMode, setHandMode] = useState<HandMode>('both');
+  const [performanceMode, setPerformanceMode] = useState<PerformanceMode>('expressive');
   const [timbre, setTimbre] = useState<PianoTimbre>('concert-grand');
   const [keyboardRange, setKeyboardRange] = useState<KeyboardRange>('61');
   const [stageLayout, setStageLayout] = useState<StageLayout>('split');
@@ -121,13 +124,14 @@ export default function App() {
     completedLoops: 0,
   });
 
-  // Smart Subdivision Metronome
+  // Smart Subdivision Metronome (synced 1:1 with score tempo, time signature & playback clock by default!)
   const [metronome, setMetronome] = useState<MetronomeConfig>({
     enabled: false,
     bpm: score.bpm,
     beatsPerBar: score.timeSignature[0],
     subdivision: 1,
     volume: 0.55,
+    syncWithScore: true,
   });
   const [metronomeStep, setMetronomeStep] = useState(0);
 
@@ -163,6 +167,22 @@ export default function App() {
     () => [...score.notes].sort((a, b) => a.startBeat - b.startBeat || a.midi - b.midi),
     [score.notes]
   );
+
+  // Build expressive performance plan (voicing balance, harmonic pedal, legato articulation & rubato curve)
+  const performancePlan = useMemo(
+    () => buildPerformancePlan(score, sortedNotes, performanceMode, handMode),
+    [score, sortedNotes, performanceMode, handMode]
+  );
+  const performancePlanRef = useRef(performancePlan);
+  performancePlanRef.current = performancePlan;
+
+  const noteIndexById = useMemo(() => {
+    const map = new Map<string, number>();
+    for (let i = 0; i < sortedNotes.length; i++) {
+      map.set(sortedNotes[i].id, i);
+    }
+    return map;
+  }, [sortedNotes]);
 
   // Fast binary search helper: first index where notes[i].startBeat >= targetBeat
   const findFirstNoteIndex = useCallback(
@@ -227,8 +247,8 @@ export default function App() {
       }));
       setMetronome((prev) => ({
         ...prev,
-        bpm: nextScore.bpm,
-        beatsPerBar: nextScore.timeSignature[0],
+        bpm: prev.syncWithScore ? nextScore.bpm : prev.bpm,
+        beatsPerBar: prev.syncWithScore ? nextScore.timeSignature[0] : prev.beatsPerBar,
       }));
       recordRecentScore(nextScore.id);
     },
@@ -274,22 +294,29 @@ export default function App() {
   );
 
   // Trigger a single score note immediately or at a precise Web Audio hardware timestamp
-  // Note: MIDI CC64 sustain pedal resonance is baked into `note.soundDurationBeats`, eliminating all setTimeout pedal cutoffs!
+  // Uses PerformancePlan's balanced voicing velocity and full acoustic sustain duration (no 0.96 cutoff!)
   const triggerScoreNote = useCallback(
     (note: ScoreNote, effBpm: number, isGuideAccompaniment = false, audioStartTime?: number) => {
       const secPerBeat = 60 / effBpm;
-      const acousticBeats = note.soundDurationBeats ?? note.durationBeats;
-      const durSec = Math.max(0.08, acousticBeats * secPerBeat * 0.96);
+      const plan = performancePlanRef.current;
+      const idx = noteIndexById.get(note.id);
+      const acousticBeats =
+        idx !== undefined && idx < plan.acousticBeats.length
+          ? plan.acousticBeats[idx]
+          : (note.soundDurationBeats ?? note.durationBeats);
+      const baseVel =
+        idx !== undefined && idx < plan.vels.length ? plan.vels[idx] : (note.velocity ?? 0.74);
+      const durSec = Math.max(0.06, acousticBeats * secPerBeat);
 
       pianoEngine.playNoteAt(
         note.midi,
-        (note.velocity ?? 0.74) * (isGuideAccompaniment ? 0.85 : 1),
+        baseVel * (isGuideAccompaniment ? 0.85 : 1),
         audioStartTime,
         durSec,
         `auto-${note.id}`
       );
     },
-    []
+    [noteIndexById]
   );
 
   // User plays a key (via virtual piano click/drag, computer keyboard, or Web MIDI)
@@ -414,28 +441,93 @@ export default function App() {
     setGuideNotes(gMap);
   }, [waitMode, currentBeat, findWaitCluster]);
 
-  // Upload active score notes into the off-thread AudioWorklet sequencer whenever score loads
+  // Upload expressive PerformancePlan (balanced velocities, harmonic pedal & rubato curve) into AudioWorklet
   useEffect(() => {
-    pianoEngine.loadWorkletSequence(sortedNotes, score.totalBeats);
-  }, [sortedNotes, score.totalBeats]);
+    pianoEngine.loadWorkletPerformancePlan(performancePlan);
+  }, [performancePlan]);
 
-  // Keep fresh playback params in refs so tempo/hand/loop changes update live on the AudioWorklet with ZERO cut!
+  // Keep fresh playback params in refs so tempo/hand/loop/metronome changes update live on AudioWorklet with ZERO cut!
+  const effectiveScoreBpm = (score.bpm * tempoPct) / 100;
+  const resolvedMetronomeBpm = metronome.syncWithScore
+    ? Math.max(20, Math.round(effectiveScoreBpm * 10) / 10)
+    : metronome.bpm;
+  const resolvedMetronomeBeatsPerBar = metronome.syncWithScore
+    ? score.timeSignature[0]
+    : metronome.beatsPerBar;
+
+  // Keep metronome display config synced with score tempo & time signature whenever syncWithScore is enabled
+  useEffect(() => {
+    if (!metronome.syncWithScore) return;
+    const syncedRoundedBpm = Math.max(20, Math.round(effectiveScoreBpm));
+    const syncedBeats = score.timeSignature[0];
+    setMetronome((prev) => {
+      if (!prev.syncWithScore) return prev;
+      if (prev.bpm === syncedRoundedBpm && prev.beatsPerBar === syncedBeats) return prev;
+      return { ...prev, bpm: syncedRoundedBpm, beatsPerBar: syncedBeats };
+    });
+  }, [metronome.syncWithScore, effectiveScoreBpm, score.timeSignature]);
+
+  const metronomeLiveRef = useRef({
+    enabled: metronome.enabled,
+    bpm: resolvedMetronomeBpm,
+    beatsPerBar: resolvedMetronomeBeatsPerBar,
+    subdivision: metronome.subdivision,
+    volume: metronome.volume,
+  });
+  metronomeLiveRef.current = {
+    enabled: metronome.enabled,
+    bpm: resolvedMetronomeBpm,
+    beatsPerBar: resolvedMetronomeBeatsPerBar,
+    subdivision: metronome.subdivision,
+    volume: metronome.volume,
+  };
+
+  // Subscribe to beat-locked AudioWorklet metronome visual step pulses
+  useEffect(() => {
+    pianoEngine.setMetronomeStepListener(({ step }) => {
+      setMetronomeStep(step);
+    });
+    return () => {
+      pianoEngine.setMetronomeStepListener(null);
+    };
+  }, []);
+
+  // Push unified metronome state into AudioWorklet (1:1 locked to sequence beat when playing, exact free clock when paused!)
+  useEffect(() => {
+    if (metronome.enabled) {
+      pianoEngine.ensureContext();
+    }
+    pianoEngine.setWorkletMetronome({
+      enabled: metronome.enabled,
+      bpm: resolvedMetronomeBpm,
+      beatsPerBar: resolvedMetronomeBeatsPerBar,
+      subdivision: metronome.subdivision,
+      volume: metronome.volume,
+    });
+  }, [
+    metronome.enabled,
+    resolvedMetronomeBpm,
+    resolvedMetronomeBeatsPerBar,
+    metronome.subdivision,
+    metronome.volume,
+  ]);
+
   const playbackParamsRef = useRef({
-    effBpm: (score.bpm * tempoPct) / 100,
+    effBpm: effectiveScoreBpm,
     handMode,
     loopRange,
     beatsPerMeasure,
     totalBeats: score.totalBeats,
   });
   playbackParamsRef.current = {
-    effBpm: (score.bpm * tempoPct) / 100,
+    effBpm: effectiveScoreBpm,
     handMode,
     loopRange,
     beatsPerMeasure,
     totalBeats: score.totalBeats,
   };
 
-  // Push live tempo / handMode / loop changes straight into AudioWorklet mid-bar (zero audio glitch!)
+  // Push live tempo / handMode / loop / tempoCurve changes straight into AudioWorklet mid-bar (zero audio glitch!)
   useEffect(() => {
     if (!isPlaying || waitMode || !pianoEngine.isWorkletActive()) return;
     const loopStartBeat = loopRange.enabled ? (loopRange.startMeasure - 1) * beatsPerMeasure : 0;
@@ -449,8 +541,19 @@ export default function App() {
       loopStart: loopStartBeat,
       loopEnd: loopEndBeat,
       tempoPyramid: loopRange.tempoPyramid,
+      tempoCurve: performancePlan.tempoCurve,
     });
-  }, [isPlaying, waitMode, score.bpm, tempoPct, handMode, loopRange, beatsPerMeasure, score.totalBeats]);
+  }, [
+    isPlaying,
+    waitMode,
+    score.bpm,
+    tempoPct,
+    handMode,
+    loopRange,
+    beatsPerMeasure,
+    score.totalBeats,
+    performancePlan.tempoCurve,
+  ]);
 
   // Core Sample-Accurate AudioWorklet Sequencer (primary, 100% off-main-thread!) + Web Worker Fallback
   useEffect(() => {
@@ -596,6 +699,7 @@ export default function App() {
     while (schedIdx < sortedNotes.length && triggeredNoteIdsRef.current.has(sortedNotes[schedIdx].id)) {
       schedIdx++;
     }
+    let fallbackMetroGrid = Math.ceil((beatOrigin - 0.0005) * metronomeLiveRef.current.subdivision);
 
     const LOOKAHEAD_SEC = 0.36;
     const SCHEDULER_INTERVAL_MS = 25;
@@ -614,6 +718,7 @@ export default function App() {
       schedIdx = nextLoopSchedIdx;
       nextLoopTriggered = new Set<string>();
       nextLoopSchedIdx = findFirstNoteIndex(Math.max(0, loopStartBeat - 0.005));
+      fallbackMetroGrid = Math.ceil((loopStartBeat - 0.0005) * metronomeLiveRef.current.subdivision);
     };
 
     const scheduleAhead = () => {
@@ -626,6 +731,25 @@ export default function App() {
       const horizonAudio = nowAudio + LOOKAHEAD_SEC;
       const horizonBeat = beatOrigin + (horizonAudio - audioOrigin) * beatsPerSec;
       const maxSchedBeat = Math.min(horizonBeat, loopEndBeat - 0.0005);
+
+      // Synchronized fallback metronome locked to exact score playback clock!
+      const ml = metronomeLiveRef.current;
+      if (ml.enabled) {
+        const sub = ml.subdivision;
+        const totalStepsPerBar = Math.max(1, Math.round(ml.beatsPerBar * sub));
+        const minGrid = Math.ceil((beatOrigin - 0.0005) * sub);
+        if (fallbackMetroGrid < minGrid) fallbackMetroGrid = minGrid;
+        while (fallbackMetroGrid / sub <= maxSchedBeat) {
+          const gBeat = fallbackMetroGrid / sub;
+          const clickAudioTime = audioOrigin + (gBeat - beatOrigin) * secPerBeat;
+          const posInBar = ((fallbackMetroGrid % totalStepsPerBar) + totalStepsPerBar) % totalStepsPerBar;
+          const accent = posInBar === 0 ? 'downbeat' : posInBar % sub === 0 ? 'beat' : 'subdivision';
+          pianoEngine.playMetronomeClickAt(accent, ml.volume, clickAudioTime);
+          const delayMs = Math.max(0, (clickAudioTime - nowAudio) * 1000);
+          window.setTimeout(() => setMetronomeStep(posInBar), delayMs);
+          fallbackMetroGrid++;
+        }
+      }
 
       while (schedIdx < sortedNotes.length && sortedNotes[schedIdx].startBeat <= maxSchedBeat) {
         const note = sortedNotes[schedIdx];
@@ -715,16 +839,21 @@ export default function App() {
     seekNonce,
   ]);
 
-  // Independent Hardware-Clock Lookahead Subdivision Metronome
+  // Fallback standalone Metronome (ONLY runs if AudioWorklet is unavailable AND score is paused/waiting!)
+  // When AudioWorklet is active, both playback-synced and paused metronome ticks run sample-accurately on AudioRenderThread.
   useEffect(() => {
     if (!metronome.enabled) return;
+    if (pianoEngine.isWorkletActive()) return;
+    if (isPlaying && !waitMode) return;
+
     const ctx = pianoEngine.ensureContext();
-    const subIntervalSec = Math.max(0.07, 60 / metronome.bpm / metronome.subdivision);
-    const totalStepsPerBar = metronome.beatsPerBar * metronome.subdivision;
+    const subIntervalSec = Math.max(0.07, 60 / resolvedMetronomeBpm / metronome.subdivision);
+    const totalStepsPerBar = resolvedMetronomeBeatsPerBar * metronome.subdivision;
     let step = 0;
     let nextClickAudioTime = ctx.currentTime + 0.03;
 
     const tickScheduler = () => {
+      if (pianoEngine.isWorkletActive()) return;
       const horizon = ctx.currentTime + 0.24;
       while (nextClickAudioTime < horizon) {
         const posInBar = step % totalStepsPerBar;
@@ -735,7 +864,7 @@ export default function App() {
           metronome.volume,
           nextClickAudioTime
         );
-        const uiStep = step;
+        const uiStep = posInBar;
         const delayMs = Math.max(0, (nextClickAudioTime - ctx.currentTime) * 1000);
         window.setTimeout(() => setMetronomeStep(uiStep), delayMs);
         step++;
@@ -745,7 +874,15 @@ export default function App() {
 
     tickScheduler();
     return startAudioTimer(tickScheduler, 25);
-  }, [metronome.enabled, metronome.bpm, metronome.beatsPerBar, metronome.subdivision, metronome.volume]);
+  }, [
+    metronome.enabled,
+    resolvedMetronomeBpm,
+    resolvedMetronomeBeatsPerBar,
+    metronome.subdivision,
+    metronome.volume,
+    isPlaying,
+    waitMode,
+  ]);
 
   // Stable refs for live user note callbacks so global keyboard & Web MIDI never detach/re-enumerate!
   const userNoteOnRef = useRef(handleUserNoteOn);
@@ -1081,6 +1218,9 @@ export default function App() {
     setWaitMode(false);
     setIsPlaying(true);
   }, []);
+  const handleTogglePerformanceMode = useCallback(() => {
+    setPerformanceMode((m) => (m === 'expressive' ? 'strict' : 'expressive'));
+  }, []);
   const handleToggleMetronome = useCallback(() => {
     setMetronome((m) => ({ ...m, enabled: !m.enabled }));
   }, []);
@@ -1151,6 +1291,7 @@ export default function App() {
             beatRef={beatRef}
             tempoPct={tempoPct}
             handMode={handMode}
+            performanceMode={performanceMode}
             timbre={timbre}
             stageLayout={stageLayout}
             metronomeEnabled={metronome.enabled}
@@ -1162,6 +1303,7 @@ export default function App() {
             onChangeTempoPct={setTempoPct}
             onToggleWaitMode={handleToggleWaitMode}
             onChangeHandMode={setHandMode}
+            onTogglePerformanceMode={handleTogglePerformanceMode}
             onChangeTimbre={handleChangeTimbre}
             onChangeStageLayout={setStageLayout}
             onToggleMetronome={handleToggleMetronome}
@@ -1225,6 +1367,10 @@ export default function App() {
             onChangeTab={setLabTab}
             metronome={metronome}
             currentMetronomeStep={metronomeStep}
+            scoreBpm={score.bpm}
+            tempoPct={tempoPct}
+            scoreBeatsPerBar={score.timeSignature[0]}
+            isScorePlaying={isPlaying && !waitMode}
             onChangeMetronome={setMetronome}
             stats={storage.stats}
             lastPlayedUserMidi={lastPlayedUserMidi}

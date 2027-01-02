@@ -31,6 +31,10 @@ interface PracticeLabDrawerProps {
   onChangeTab: (tab: LabTab) => void;
   metronome: MetronomeConfig;
   currentMetronomeStep: number;
+  scoreBpm: number;
+  tempoPct: number;
+  scoreBeatsPerBar: number;
+  isScorePlaying: boolean;
   onChangeMetronome: (next: MetronomeConfig) => void;
   stats: PracticeStats;
   lastPlayedUserMidi: { midi: number; seq: number } | null;
@@ -164,6 +168,10 @@ export const PracticeLabDrawer: React.FC<PracticeLabDrawerProps> = ({
   onChangeTab,
   metronome,
   currentMetronomeStep,
+  scoreBpm,
+  tempoPct,
+  scoreBeatsPerBar,
+  isScorePlaying,
   onChangeMetronome,
   stats,
   lastPlayedUserMidi,
@@ -290,12 +298,18 @@ export const PracticeLabDrawer: React.FC<PracticeLabDrawerProps> = ({
       for (let i = 1; i < list.length; i++) sum += list[i] - list[i - 1];
       const avgMs = sum / (list.length - 1);
       const bpm = Math.max(36, Math.min(208, Math.round(60000 / avgMs)));
-      onChangeMetronome({ ...metronome, bpm });
+      onChangeMetronome({ ...metronome, bpm, syncWithScore: false });
     }
   };
 
+  // Live effective BPM (automatically synced to score BPM * tempoPct when syncWithScore is on)
+  const effectiveDisplayBpm = metronome.syncWithScore
+    ? Math.max(20, Math.round(((scoreBpm * tempoPct) / 100) * 10) / 10)
+    : metronome.bpm;
+  const effectiveBeatsPerBar = metronome.syncWithScore ? scoreBeatsPerBar : metronome.beatsPerBar;
+
   // Compute pendulum angle smoothly from beat step
-  const beatIndex = Math.floor(currentMetronomeStep / metronome.subdivision) % metronome.beatsPerBar;
+  const beatIndex = Math.floor(currentMetronomeStep / metronome.subdivision) % effectiveBeatsPerBar;
   const pendulumAngle = metronome.enabled ? (beatIndex % 2 === 0 ? -24 : 24) : 0;
 
   const accuracyPct =
@@ -400,13 +414,13 @@ export const PracticeLabDrawer: React.FC<PracticeLabDrawerProps> = ({
                   style={{
                     transformOrigin: '90px 104px',
                     transform: `rotate(${pendulumAngle}deg)`,
-                    transition: `transform ${Math.max(120, Math.round(60000 / metronome.bpm) * 0.72)}ms cubic-bezier(0.37, 0, 0.63, 1)`,
+                    transition: `transform ${Math.max(120, Math.round(60000 / effectiveDisplayBpm) * 0.72)}ms cubic-bezier(0.37, 0, 0.63, 1)`,
                   }}
                 >
                   <line x1="90" y1="104" x2="90" y2="20" stroke={preset.accent} strokeWidth="2.4" strokeLinecap="round" />
                   {/* Sliding brass weight shifts height with BPM */}
                   <polygon
-                    points={`83,${26 + ((metronome.bpm - 40) / 168) * 56} 97,${26 + ((metronome.bpm - 40) / 168) * 56} 94,${36 + ((metronome.bpm - 40) / 168) * 56} 86,${36 + ((metronome.bpm - 40) / 168) * 56}`}
+                    points={`83,${26 + ((Math.min(208, Math.max(40, effectiveDisplayBpm)) - 40) / 168) * 56} 97,${26 + ((Math.min(208, Math.max(40, effectiveDisplayBpm)) - 40) / 168) * 56} 94,${36 + ((Math.min(208, Math.max(40, effectiveDisplayBpm)) - 40) / 168) * 56} 86,${36 + ((Math.min(208, Math.max(40, effectiveDisplayBpm)) - 40) / 168) * 56}`}
                     fill={preset.rhColor}
                   />
                 </g>
@@ -415,7 +429,7 @@ export const PracticeLabDrawer: React.FC<PracticeLabDrawerProps> = ({
 
               {/* Beat Pulse Orbs */}
               <div className="mt-2 flex items-center gap-2.5">
-                {Array.from({ length: metronome.beatsPerBar }).map((_, bIdx) => {
+                {Array.from({ length: effectiveBeatsPerBar }).map((_, bIdx) => {
                   const isCurrent = metronome.enabled && beatIndex === bIdx;
                   const isDownbeat = bIdx === 0;
                   return (
@@ -441,12 +455,62 @@ export const PracticeLabDrawer: React.FC<PracticeLabDrawerProps> = ({
               </div>
 
               <div className="mt-3 flex items-baseline gap-1.5">
-                <span className="font-mono text-3xl font-bold tabular-nums">{metronome.bpm}</span>
+                <span className="font-mono text-3xl font-bold tabular-nums">
+                  {Number.isInteger(effectiveDisplayBpm)
+                    ? effectiveDisplayBpm
+                    : effectiveDisplayBpm.toFixed(1)}
+                </span>
                 <span className="text-xs" style={{ color: preset.textMuted }}>
                   BPM
                 </span>
               </div>
+
+              {isScorePlaying ? (
+                <div
+                  className="mt-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-medium"
+                  style={{ backgroundColor: preset.accentSoft, color: preset.accent }}
+                >
+                  已与播放时钟强拍锁定 · {tempoPct}% 速
+                </div>
+              ) : metronome.syncWithScore ? (
+                <div
+                  className="mt-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-medium"
+                  style={{ backgroundColor: preset.accentSoft, color: preset.accent }}
+                >
+                  自动跟随曲谱 ({scoreBpm} × {tempoPct}%)
+                </div>
+              ) : null}
             </div>
+
+            {/* Sync with Score Toggle */}
+            <label
+              className="flex items-center justify-between rounded-xl px-3 py-2 text-xs cursor-pointer"
+              style={{
+                backgroundColor: metronome.syncWithScore ? preset.accentSoft : preset.appBg,
+                border: `1px solid ${metronome.syncWithScore ? preset.accent : preset.surfaceBorder}`,
+              }}
+            >
+              <div>
+                <div className="font-semibold">跟随曲谱速度与拍号</div>
+                <div className="text-[10.5px]" style={{ color: preset.textSecondary }}>
+                  慢练、变速、A-B 循环自动对齐强拍
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={metronome.syncWithScore}
+                style={{ accentColor: preset.accent }}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  onChangeMetronome({
+                    ...metronome,
+                    syncWithScore: checked,
+                    bpm: checked ? Math.max(20, Math.round((scoreBpm * tempoPct) / 100)) : metronome.bpm,
+                    beatsPerBar: checked ? scoreBeatsPerBar : metronome.beatsPerBar,
+                  });
+                }}
+              />
+            </label>
 
             {/* Start/Stop & Tap Tempo */}
             <div className="grid grid-cols-2 gap-2">
@@ -479,17 +543,25 @@ export const PracticeLabDrawer: React.FC<PracticeLabDrawerProps> = ({
             {/* BPM Slider */}
             <div className="space-y-2">
               <div className="flex justify-between text-xs">
-                <span style={{ color: preset.textSecondary }}>速度调节</span>
+                <span style={{ color: preset.textSecondary }}>
+                  {metronome.syncWithScore ? '手动覆盖速度 (拖动将切换为独立测速)' : '速度调节'}
+                </span>
                 <span className="font-mono text-[11px]" style={{ color: preset.textMuted }}>
-                  {metronome.bpm < 66 ? 'Largo / Adagio 慢板' : metronome.bpm < 96 ? 'Andante 行板' : metronome.bpm < 126 ? 'Moderato / Allegro' : 'Vivace / Presto 快板'}
+                  {effectiveDisplayBpm < 66 ? 'Largo / Adagio 慢板' : effectiveDisplayBpm < 96 ? 'Andante 行板' : effectiveDisplayBpm < 126 ? 'Moderato / Allegro' : 'Vivace / Presto 快板'}
                 </span>
               </div>
               <input
                 type="range"
                 min={36}
                 max={208}
-                value={metronome.bpm}
-                onChange={(e) => onChangeMetronome({ ...metronome, bpm: parseInt(e.target.value, 10) })}
+                value={Math.round(effectiveDisplayBpm)}
+                onChange={(e) =>
+                  onChangeMetronome({
+                    ...metronome,
+                    bpm: parseInt(e.target.value, 10),
+                    syncWithScore: false,
+                  })
+                }
                 className="cadenza-slider w-full"
                 style={{ color: preset.accent }}
               />
@@ -532,11 +604,11 @@ export const PracticeLabDrawer: React.FC<PracticeLabDrawerProps> = ({
                   <button
                     key={b}
                     type="button"
-                    onClick={() => onChangeMetronome({ ...metronome, beatsPerBar: b })}
+                    onClick={() => onChangeMetronome({ ...metronome, beatsPerBar: b, syncWithScore: false })}
                     className="h-8 w-8 rounded-lg font-mono text-xs font-semibold cursor-pointer"
                     style={{
-                      backgroundColor: metronome.beatsPerBar === b ? preset.accent : preset.appBg,
-                      color: metronome.beatsPerBar === b ? preset.accentContrast : preset.textSecondary,
+                      backgroundColor: effectiveBeatsPerBar === b ? preset.accent : preset.appBg,
+                      color: effectiveBeatsPerBar === b ? preset.accentContrast : preset.textSecondary,
                       border: `1px solid ${preset.surfaceBorder}`,
                     }}
                   >

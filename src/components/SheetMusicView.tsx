@@ -15,6 +15,14 @@ import {
   midiToStaffPitch,
   PITCH_RAINBOW_COLORS,
 } from '../utils/musicTheory';
+import {
+  BeamGroupLayout,
+  buildEngravedMeasures,
+  classifyNoteDuration,
+  computeSubBeams,
+  EngravedNoteSegment,
+  TieArc,
+} from '../utils/scoreEngraving';
 import { liveVisualBus } from '../utils/liveVisualBus';
 import { Download, Lightbulb, Printer, Repeat, X } from 'lucide-react';
 
@@ -169,7 +177,35 @@ function AccidentalVector({
   return <NaturalGlyph x={x} y={y} color={color} scale={scale} />;
 }
 
+function ArpeggioRollGlyph({
+  x,
+  minY,
+  maxY,
+  color,
+}: {
+  x: number;
+  minY: number;
+  maxY: number;
+  color: string;
+}) {
+  const top = minY - 4;
+  const bot = maxY + 4;
+  const span = Math.max(10, bot - top);
+  const segH = 4.6;
+  const steps = Math.max(2, Math.round(span / segH));
+  const stepH = span / steps;
+  let d = `M ${x.toFixed(1)} ${top.toFixed(1)}`;
+  for (let i = 0; i < steps; i++) {
+    const yMid = top + (i + 0.5) * stepH;
+    const yEnd = top + (i + 1) * stepH;
+    const dx = i % 2 === 0 ? -2.2 : 2.2;
+    d += ` Q ${(x + dx).toFixed(1)} ${yMid.toFixed(1)}, ${x.toFixed(1)} ${yEnd.toFixed(1)}`;
+  }
+  return <path d={d} fill="none" stroke={color} strokeWidth="1.25" strokeLinecap="round" opacity="0.86" />;
+}
+
 interface PositionedNote {
+  segment: EngravedNoteSegment;
   note: ScoreNote;
   x: number;
   y: number;
@@ -196,25 +232,18 @@ interface ChordColumn {
   flags: number;
   isWhole: boolean;
   isBeamed: boolean;
+  hasArpeggioRoll: boolean;
+  hasAccidental: boolean;
   trebleFingerY: number;
   trebleLabelY: number;
   bassFingerY: number;
   bassLabelY: number;
 }
 
-interface BeamSegment {
-  x1: number;
-  x2: number;
-  stemUp: boolean;
-  y1: number;
-  y2: number;
-  doubleBeam: boolean;
-}
-
 interface PrecomputedHand {
   hand: 'right' | 'left';
   columns: ChordColumn[];
-  beamSegments: BeamSegment[];
+  beamSegments: BeamGroupLayout[];
   labelFontSize: number;
 }
 
@@ -236,7 +265,7 @@ interface SystemRowProps {
   beatsPerMeasure: number;
   keySignature: string;
   timeSignature: [number, number];
-  systemMeasuresNotes: ScoreNote[][];
+  systemMeasuresSegments: EngravedNoteSegment[][];
   preset: VisualPreset;
   settings: BeautifierSettings;
   activeMeasureIdx: number; // -1 when not in this system (only changes ~0.5Hz via startTransition!)
@@ -257,16 +286,16 @@ function buildHandLayout(
 ): PrecomputedHand {
   const handNotes = positioned
     .filter((p) => p.note.hand === hand)
-    .sort((a, b) => a.note.startBeat - b.note.startBeat || a.note.midi - b.note.midi);
+    .sort((a, b) => a.segment.startBeat - b.segment.startBeat || a.note.midi - b.note.midi);
 
   const columns: ChordColumn[] = [];
   for (const p of handNotes) {
     const prev = columns[columns.length - 1];
-    if (prev && Math.abs(prev.startBeat - p.note.startBeat) < 0.03) {
+    if (prev && Math.abs(prev.startBeat - p.segment.startBeat) < 0.03) {
       prev.items.push(p);
     } else {
       columns.push({
-        startBeat: p.note.startBeat,
+        startBeat: p.segment.startBeat,
         x: p.x,
         items: [p],
         stemUp: true,
@@ -277,6 +306,8 @@ function buildHandLayout(
         flags: p.flags,
         isWhole: p.isWhole,
         isBeamed: false,
+        hasArpeggioRoll: false,
+        hasAccidental: false,
         trebleFingerY: 0,
         trebleLabelY: 0,
         bassFingerY: 0,
@@ -304,26 +335,30 @@ function buildHandLayout(
     col.stemUp = avgY >= midLineY;
     col.stemX = col.stemUp ? col.x + 5.0 : col.x - 5.0;
     col.stemTipY = col.stemUp ? col.minY - STEM_LEN : col.maxY + STEM_LEN;
-    col.flags = Math.max(...col.items.map((it) => it.flags));
     col.isWhole = col.items.every((it) => it.isWhole);
+    // Only assign beamable flags when the column contains no hollow (half/whole) noteheads
+    const hasLongNote = col.items.some((it) => it.isHollow || it.flags === 0);
+    col.flags = hasLongNote ? 0 : Math.max(...col.items.map((it) => it.flags));
+    col.hasArpeggioRoll = col.items.length >= 2 && col.items.some((it) => it.segment.arpeggioRoll);
+    col.hasAccidental = col.items.some((it) => Boolean(it.accidental));
   });
 
-  const beamSegments: BeamSegment[] = [];
+  const beamSegments: BeamGroupLayout[] = [];
+  const beamBucketSize = beatsPerMeasure === 3 ? 1 : 2;
   let idx = 0;
   while (idx < columns.length) {
     if (columns[idx].flags > 0 && !columns[idx].isWhole) {
       const group: ChordColumn[] = [columns[idx]];
-      const startBucket = Math.floor(
-        (columns[idx].startBeat - measureStartBeat + 0.001) / (beatsPerMeasure === 3 ? 1 : 2)
-      );
+      const startBucket = Math.floor((columns[idx].startBeat - measureStartBeat + 0.001) / beamBucketSize);
       let j = idx + 1;
       while (j < columns.length) {
         const cand = columns[j];
-        const candBucket = Math.floor(
-          (cand.startBeat - measureStartBeat + 0.001) / (beatsPerMeasure === 3 ? 1 : 2)
-        );
-        const gap = cand.startBeat - group[group.length - 1].startBeat;
-        if (cand.flags > 0 && !cand.isWhole && candBucket === startBucket && gap <= 0.6) {
+        const candBucket = Math.floor((cand.startBeat - measureStartBeat + 0.001) / beamBucketSize);
+        const prevCol = group[group.length - 1];
+        const prevDur = Math.max(...prevCol.items.map((it) => it.segment.durationBeats));
+        const gap = cand.startBeat - prevCol.startBeat;
+        const maxGap = Math.max(0.62, prevDur + 0.06);
+        if (cand.flags > 0 && !cand.isWhole && candBucket === startBucket && gap <= maxGap) {
           group.push(cand);
           j++;
         } else {
@@ -356,13 +391,14 @@ function buildHandLayout(
           g.isBeamed = true;
         });
 
+        const subBeams = computeSubBeams(group, stemUp, xStart, xEnd, y1, y2);
         beamSegments.push({
           x1: xStart,
           x2: xEnd,
           stemUp,
           y1,
           y2,
-          doubleBeam: group.every((g) => g.flags >= 2),
+          subBeams,
         });
       }
       idx = j;
@@ -404,7 +440,7 @@ function buildHandLayout(
         }
       }
       p.ledgers = ledgers;
-      p.labelText = allowLabelHere
+      p.labelText = allowLabelHere && !p.segment.isContinuation
         ? noteLabelMode === 'pitch'
           ? midiToNoteName(p.note.midi, preferFlats)
           : noteLabelMode === 'solfege'
@@ -435,7 +471,7 @@ const SystemRow = React.memo<SystemRowProps>(
     beatsPerMeasure,
     keySignature,
     timeSignature,
-    systemMeasuresNotes,
+    systemMeasuresSegments,
     preset,
     settings,
     activeMeasureIdx,
@@ -454,20 +490,29 @@ const SystemRow = React.memo<SystemRowProps>(
     );
     const systemEndX = contentStartX + measureWidth * barsInThisSystem;
 
-    // Precompute ALL music engraving geometry once per static score/settings change!
-    const precomputedBars = useMemo<PrecomputedBar[]>(() => {
+    // Precompute ALL music engraving geometry + SVG tie arcs once per static score/settings change!
+    const { precomputedBars, tieArcs } = useMemo<{
+      precomputedBars: PrecomputedBar[];
+      tieArcs: TieArc[];
+    }>(() => {
       const bars: PrecomputedBar[] = [];
+      const positionedBySourceId = new Map<
+        string,
+        Array<{ p: PositionedNote; stemUp: boolean; localBarIdx: number }>
+      >();
+
       for (let localBarIdx = 0; localBarIdx < barsInThisSystem; localBarIdx++) {
         const mIdx = startMeasureIdx + localBarIdx;
         const measureNumber = mIdx + 1;
         const mx = contentStartX + localBarIdx * measureWidth;
         const measureStartBeat = mIdx * beatsPerMeasure;
         const isLastMeasure = mIdx === totalMeasures - 1;
-        const barNotes = systemMeasuresNotes[localBarIdx] || [];
+        const barSegments = systemMeasuresSegments[localBarIdx] || [];
 
         const seenAcc = new Map<string, string>();
-        const positioned: PositionedNote[] = barNotes.map((note) => {
-          const localBeat = Math.max(0, note.startBeat - measureStartBeat);
+        const positioned: PositionedNote[] = barSegments.map((seg) => {
+          const note = seg.note;
+          const localBeat = Math.max(0, seg.startBeat - measureStartBeat);
           const frac = localBeat / beatsPerMeasure;
           const nx = mx + INNER_PAD_LEFT + frac * usableW;
           const sp = midiToStaffPitch(note.midi, keySignature);
@@ -475,34 +520,65 @@ const SystemRow = React.memo<SystemRowProps>(
 
           const accKey = `${note.hand}-${sp.diatonicIndex}`;
           let displayAcc = sp.accidental;
-          if (seenAcc.get(accKey) === sp.accidental) {
+          if (seg.isContinuation) {
+            // Standard engraving rule: tied continuation across barline does not repeat the accidental
+            displayAcc = '';
+            if (sp.accidental) seenAcc.set(accKey, sp.accidental);
+          } else if (seenAcc.get(accKey) === sp.accidental) {
             displayAcc = '';
           } else if (sp.accidental) {
             seenAcc.set(accKey, sp.accidental);
           }
 
-          const d = note.durationBeats;
-          const isWhole = d >= 3.5;
-          const isHollow = d >= 1.75;
-          const isDotted =
-            Math.abs(d - 3) < 0.08 || Math.abs(d - 1.5) < 0.08 || Math.abs(d - 0.75) < 0.08;
-          const flags = d < 0.31 ? 2 : d < 0.72 ? 1 : 0;
+          const glyph = classifyNoteDuration(seg.durationBeats);
 
           return {
+            segment: seg,
             note,
             x: nx,
             y: ny,
             headOffsetX: 0,
             diatonicIndex: sp.diatonicIndex,
             accidental: displayAcc,
-            isHollow,
-            isWhole,
-            isDotted,
-            flags,
+            isHollow: glyph.isHollow,
+            isWhole: glyph.isWhole,
+            isDotted: glyph.isDotted,
+            flags: glyph.flags,
             ledgers: [],
             labelText: '',
           };
         });
+
+        const rhLayout = buildHandLayout(
+          positioned,
+          'right',
+          measureStartBeat,
+          beatsPerMeasure,
+          settings.showFingerings,
+          settings.noteLabelMode,
+          keyInfo.preferFlats
+        );
+        const lhLayout = buildHandLayout(
+          positioned,
+          'left',
+          measureStartBeat,
+          beatsPerMeasure,
+          settings.showFingerings,
+          settings.noteLabelMode,
+          keyInfo.preferFlats
+        );
+
+        for (const handLayout of [rhLayout, lhLayout]) {
+          for (const col of handLayout.columns) {
+            for (const p of col.items) {
+              if (p.segment.tieToNext || p.segment.tieFromPrev) {
+                const arr = positionedBySourceId.get(p.segment.sourceNoteId) ?? [];
+                arr.push({ p, stemUp: col.stemUp, localBarIdx });
+                positionedBySourceId.set(p.segment.sourceNoteId, arr);
+              }
+            }
+          }
+        }
 
         bars.push({
           mIdx,
@@ -510,38 +586,76 @@ const SystemRow = React.memo<SystemRowProps>(
           mx,
           measureStartBeat,
           isLastMeasure,
-          hands: [
-            buildHandLayout(
-              positioned,
-              'right',
-              measureStartBeat,
-              beatsPerMeasure,
-              settings.showFingerings,
-              settings.noteLabelMode,
-              keyInfo.preferFlats
-            ),
-            buildHandLayout(
-              positioned,
-              'left',
-              measureStartBeat,
-              beatsPerMeasure,
-              settings.showFingerings,
-              settings.noteLabelMode,
-              keyInfo.preferFlats
-            ),
-          ],
+          hands: [rhLayout, lhLayout],
         });
       }
-      return bars;
+
+      // Compute graceful SVG tie arcs (intra-bar, cross-barline, and cross-system half-ties!)
+      const arcs: TieArc[] = [];
+      positionedBySourceId.forEach((chain, srcId) => {
+        chain.sort((a, b) => a.p.segment.startBeat - b.p.segment.startBeat);
+        for (let i = 0; i < chain.length; i++) {
+          const cur = chain[i];
+          const nx1 = cur.p.x + cur.p.headOffsetX;
+          const ny1 = cur.p.y;
+          const curveUp = !cur.stemUp;
+
+          // Incoming cross-system half-tie at start of this system
+          if (i === 0 && cur.p.segment.tieFromPrev) {
+            arcs.push({
+              id: `tie-in-${srcId}-${cur.p.segment.segmentId}`,
+              hand: cur.p.note.hand,
+              x1: Math.max(contentStartX + 4, nx1 - 17),
+              y1: ny1,
+              x2: nx1 - 5.5,
+              y2: ny1,
+              curveUp,
+              isPartialEntry: true,
+            });
+          }
+
+          if (cur.p.segment.tieToNext) {
+            const next = chain[i + 1];
+            if (next) {
+              const nx2 = next.p.x + next.p.headOffsetX;
+              const ny2 = next.p.y;
+              arcs.push({
+                id: `tie-${srcId}-${cur.p.segment.segmentId}`,
+                hand: cur.p.note.hand,
+                x1: nx1 + 5.5,
+                y1: ny1,
+                x2: nx2 - 5.5,
+                y2: ny2,
+                curveUp,
+              });
+            } else {
+              // Outgoing cross-system half-tie at right end of this system
+              arcs.push({
+                id: `tie-out-${srcId}-${cur.p.segment.segmentId}`,
+                hand: cur.p.note.hand,
+                x1: nx1 + 5.5,
+                y1: ny1,
+                x2: Math.min(systemEndX - 3, nx1 + 18),
+                y2: ny1,
+                curveUp,
+                isPartialExit: true,
+              });
+            }
+          }
+        }
+      });
+
+      return { precomputedBars: bars, tieArcs: arcs };
     }, [
       barsInThisSystem,
       startMeasureIdx,
       contentStartX,
       measureWidth,
       usableW,
+      systemEndX,
       beatsPerMeasure,
       totalMeasures,
-      systemMeasuresNotes,
+      systemMeasuresSegments,
       keySignature,
       keyInfo.preferFlats,
       settings.showFingerings,
@@ -737,33 +851,48 @@ const SystemRow = React.memo<SystemRowProps>(
 
                 return (
                   <g key={`hand-${mIdx}-${hand}`}>
-                    {beamSegments.map((seg, bIdx) => {
-                      const secondOffset = seg.stemUp ? 4.8 : -4.8;
-                      return (
-                        <g key={`beam-${bIdx}`}>
-                          <polygon
-                            points={`${seg.x1},${seg.y1} ${seg.x2},${seg.y2} ${seg.x2},${seg.y2 + (seg.stemUp ? 3.2 : -3.2)} ${seg.x1},${seg.y1 + (seg.stemUp ? 3.2 : -3.2)}`}
-                            fill={beamColor}
-                            opacity={0.92}
-                          />
-                          {seg.doubleBeam && (
+                    {beamSegments.map((seg, bIdx) => (
+                      <g key={`beam-${bIdx}`}>
+                        {/* Primary 8th-note beam */}
+                        <polygon
+                          points={`${seg.x1},${seg.y1} ${seg.x2},${seg.y2} ${seg.x2},${seg.y2 + (seg.stemUp ? 3.2 : -3.2)} ${seg.x1},${seg.y1 + (seg.stemUp ? 3.2 : -3.2)}`}
+                          fill={beamColor}
+                          opacity={0.92}
+                        />
+                        {/* Secondary (16th) & Tertiary (32nd) full sub-beams & partial beamlets */}
+                        {seg.subBeams.map((sub, sIdx) => {
+                          const lvlOffset = (sub.level - 1) * (sub.stemUp ? 4.8 : -4.8);
+                          const thick = sub.stemUp ? 2.9 : -2.9;
+                          return (
                             <polygon
-                              points={`${seg.x1},${seg.y1 + secondOffset} ${seg.x2},${seg.y2 + secondOffset} ${seg.x2},${seg.y2 + secondOffset + (seg.stemUp ? 3.0 : -3.0)} ${seg.x1},${seg.y1 + secondOffset + (seg.stemUp ? 3.0 : -3.0)}`}
+                              key={`sub-${sIdx}`}
+                              points={`${sub.x1},${sub.y1 + lvlOffset} ${sub.x2},${sub.y2 + lvlOffset} ${sub.x2},${sub.y2 + lvlOffset + thick} ${sub.x1},${sub.y1 + lvlOffset + thick}`}
                               fill={beamColor}
-                              opacity={0.86}
+                              opacity={0.88}
                             />
-                          )}
-                        </g>
-                      );
-                    })}
+                          );
+                        })}
+                      </g>
+                    ))}
 
                     {columns.map((col, cIdx) => {
                       const colWaiting =
-                        waitingNoteIds.size > 0 && col.items.some((it) => waitingNoteIds.has(it.note.id));
+                        waitingNoteIds.size > 0 &&
+                        col.items.some((it) => !it.segment.isContinuation && waitingNoteIds.has(it.segment.sourceNoteId));
                       const stemColor = getNoteColor(col.items[0].note, colWaiting);
 
                       return (
                         <g key={`col-${cIdx}`}>
+                          {/* Classic vertical wavy arpeggio roll glyph for rolled chords */}
+                          {col.hasArpeggioRoll && (
+                            <ArpeggioRollGlyph
+                              x={col.x - (col.hasAccidental ? 18.5 : 10.5)}
+                              minY={col.minY}
+                              maxY={col.maxY}
+                              color={stemColor}
+                            />
+                          )}
+
                           {!col.isWhole && (
                             <>
                               <line
@@ -783,7 +912,12 @@ const SystemRow = React.memo<SystemRowProps>(
                                       />
                                       {col.flags >= 2 && (
                                         <path
-                                          d={`M ${col.stemX} ${col.stemTipY + 5.5} C ${col.stemX + 6} ${col.stemTipY + 9.5}, ${col.stemX + 8} ${col.stemTipY + 15.5}, ${col.stemX + 3.8} ${col.stemTipY + 20}`}
+                                          d={`M ${col.stemX} ${col.stemTipY + 5.2} C ${col.stemX + 6} ${col.stemTipY + 9.2}, ${col.stemX + 8} ${col.stemTipY + 15.2}, ${col.stemX + 3.8} ${col.stemTipY + 19.8}`}
+                                        />
+                                      )}
+                                      {col.flags >= 3 && (
+                                        <path
+                                          d={`M ${col.stemX} ${col.stemTipY + 10.2} C ${col.stemX + 6} ${col.stemTipY + 14.2}, ${col.stemX + 7.6} ${col.stemTipY + 19.5}, ${col.stemX + 3.6} ${col.stemTipY + 23.6}`}
                                         />
                                       )}
                                     </>
@@ -794,7 +928,12 @@ const SystemRow = React.memo<SystemRowProps>(
                                       />
                                       {col.flags >= 2 && (
                                         <path
-                                          d={`M ${col.stemX} ${col.stemTipY - 5.5} C ${col.stemX + 6} ${col.stemTipY - 9.5}, ${col.stemX + 8} ${col.stemTipY - 15.5}, ${col.stemX + 3.8} ${col.stemTipY - 20}`}
+                                          d={`M ${col.stemX} ${col.stemTipY - 5.2} C ${col.stemX + 6} ${col.stemTipY - 9.2}, ${col.stemX + 8} ${col.stemTipY - 15.2}, ${col.stemX + 3.8} ${col.stemTipY - 19.8}`}
+                                        />
+                                      )}
+                                      {col.flags >= 3 && (
+                                        <path
+                                          d={`M ${col.stemX} ${col.stemTipY - 10.2} C ${col.stemX + 6} ${col.stemTipY - 14.2}, ${col.stemX + 7.6} ${col.stemTipY - 19.5}, ${col.stemX + 3.6} ${col.stemTipY - 23.6}`}
                                         />
                                       )}
                                     </>
@@ -806,11 +945,14 @@ const SystemRow = React.memo<SystemRowProps>(
 
                           {col.items.map((p, nIdx) => {
                             const nx = p.x + p.headOffsetX;
-                            const isWaiting = waitingNoteIds.size > 0 && waitingNoteIds.has(p.note.id);
+                            const isWaiting =
+                              !p.segment.isContinuation &&
+                              waitingNoteIds.size > 0 &&
+                              waitingNoteIds.has(p.segment.sourceNoteId);
                             const color = getNoteColor(p.note, isWaiting);
 
                             return (
-                              <g key={p.note.id}>
+                              <g key={p.segment.segmentId}>
                                 {p.ledgers.map((ly, lIdx) => (
                                   <line
                                     key={`led-${lIdx}`}
@@ -866,6 +1008,7 @@ const SystemRow = React.memo<SystemRowProps>(
                                 {p.isDotted && <circle cx={nx + 9.0} cy={p.y - 1.5} r="1.7" fill={color} />}
 
                                 {settings.showFingerings &&
+                                  !p.segment.isContinuation &&
                                   p.note.finger &&
                                   ((hand === 'right' && nIdx === col.items.length - 1) ||
                                     (hand === 'left' && nIdx === 0)) && (
@@ -909,7 +1052,7 @@ const SystemRow = React.memo<SystemRowProps>(
                                     </text>
                                   )}
 
-                                {settings.showDynamics && p.note.dynamic && (
+                                {settings.showDynamics && !p.segment.isContinuation && p.note.dynamic && (
                                   <text
                                     x={p.x}
                                     y={142}
@@ -927,7 +1070,7 @@ const SystemRow = React.memo<SystemRowProps>(
                                   </text>
                                 )}
 
-                                {settings.showDynamics && p.note.pedal === 'down' && (
+                                {settings.showDynamics && !p.segment.isContinuation && p.note.pedal === 'down' && (
                                   <text
                                     x={p.x}
                                     y={Math.max(242, col.bassLabelY + 13)}
@@ -983,6 +1126,38 @@ const SystemRow = React.memo<SystemRowProps>(
             </g>
           );
         })}
+
+        {/* Curved Engraving Tie Arcs (intra-bar, cross-barline, and cross-system half-ties) */}
+        {tieArcs.length > 0 && (
+          <g className="pointer-events-none" fill="none">
+            {tieArcs.map((arc) => {
+              const tieColor =
+                settings.noteheadStyle === 'hand-coded'
+                  ? arc.hand === 'right'
+                    ? preset.rhColor
+                    : preset.lhColor
+                  : preset.inkPrimary;
+              const yOffset = arc.curveUp ? -4.2 : 4.2;
+              const archDepth = arc.curveUp
+                ? -Math.min(11, Math.max(6.5, (arc.x2 - arc.x1) * 0.16))
+                : Math.min(11, Math.max(6.5, (arc.x2 - arc.x1) * 0.16));
+              const yStart = arc.y1 + yOffset;
+              const yEnd = arc.y2 + yOffset;
+              const cx = (arc.x1 + arc.x2) * 0.5;
+              const cy = (yStart + yEnd) * 0.5 + archDepth;
+              return (
+                <path
+                  key={arc.id}
+                  d={`M ${arc.x1.toFixed(1)} ${yStart.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)}, ${arc.x2.toFixed(1)} ${yEnd.toFixed(1)}`}
+                  stroke={tieColor}
+                  strokeWidth="1.45"
+                  strokeLinecap="round"
+                  opacity="0.88"
+                />
+              );
+            })}
+          </g>
+        )}
       </g>
     );
   }
@@ -1034,16 +1209,9 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
   const numSystems = Math.ceil(totalMeasures / measuresPerLine);
   const totalSvgHeight = numSystems * SYSTEM_HEIGHT + 24;
 
-  const systemNotesList = useMemo(() => {
-    const byMeasure: ScoreNote[][] = Array.from({ length: totalMeasures }, () => []);
-    for (const note of score.notes) {
-      const mIdx = Math.min(
-        totalMeasures - 1,
-        Math.max(0, Math.floor((note.startBeat + 0.0005) / beatsPerMeasure))
-      );
-      byMeasure[mIdx].push(note);
-    }
-    const systems: ScoreNote[][][] = [];
+  const systemSegmentsList = useMemo(() => {
+    const byMeasure = buildEngravedMeasures(score.notes, totalMeasures, beatsPerMeasure);
+    const systems: EngravedNoteSegment[][][] = [];
     for (let s = 0; s < numSystems; s++) {
       const startM = s * measuresPerLine;
       const endM = Math.min(totalMeasures, startM + measuresPerLine);
@@ -1052,14 +1220,14 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
     return systems;
   }, [score.notes, totalMeasures, beatsPerMeasure, numSystems, measuresPerLine]);
 
-  // Precompute exact SVG coordinates of every note once per score/layout for ZERO-React-render 60fps glowing noteheads!
+  // Precompute exact SVG coordinates of every engraved primary notehead once per score/layout for ZERO-React-render 60fps glow!
   const noteSvgCoords = useMemo(() => {
     const map = new Map<
       string,
       { x: number; y: number; hand: 'right' | 'left'; isWhole: boolean; isHollow: boolean }
     >();
-    for (let s = 0; s < systemNotesList.length; s++) {
-      const sysMeasures = systemNotesList[s];
+    for (let s = 0; s < systemSegmentsList.length; s++) {
+      const sysMeasures = systemSegmentsList[s];
       const { contentStartX, measureWidth, usableW, sysTop } = getSystemGeometry(
         s,
         keyCount,
@@ -1069,23 +1237,23 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
         const mIdx = s * measuresPerLine + localBarIdx;
         const mx = contentStartX + localBarIdx * measureWidth;
         const measureStartBeat = mIdx * beatsPerMeasure;
-        const barNotes = sysMeasures[localBarIdx];
+        const barSegs = sysMeasures[localBarIdx];
 
         for (const hand of ['right', 'left'] as const) {
-          const items = barNotes
-            .filter((n) => n.hand === hand)
-            .map((n) => {
-              const localBeat = Math.max(0, n.startBeat - measureStartBeat);
-              const sp = midiToStaffPitch(n.midi, score.keySignature);
+          const items = barSegs
+            .filter((seg) => seg.note.hand === hand)
+            .map((seg) => {
+              const localBeat = Math.max(0, seg.startBeat - measureStartBeat);
+              const sp = midiToStaffPitch(seg.note.midi, score.keySignature);
               return {
-                n,
+                seg,
                 x: mx + INNER_PAD_LEFT + (localBeat / beatsPerMeasure) * usableW,
                 y: sysTop + diatonicToY(sp.diatonicIndex, hand),
                 dia: sp.diatonicIndex,
                 offsetX: 0,
               };
             })
-            .sort((a, b) => a.n.startBeat - b.n.startBeat || a.n.midi - b.n.midi);
+            .sort((a, b) => a.seg.startBeat - b.seg.startBeat || a.seg.note.midi - b.seg.note.midi);
 
           // Mirror exact 2nd-interval chord head offset (+8.8px) so highlights align 1:1 with engraved notes
           let colStart = 0;
@@ -1093,7 +1261,7 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
             let colEnd = colStart + 1;
             while (
               colEnd < items.length &&
-              Math.abs(items[colEnd].n.startBeat - items[colStart].n.startBeat) < 0.03
+              Math.abs(items[colEnd].seg.startBeat - items[colStart].seg.startBeat) < 0.03
             ) {
               if (
                 items[colEnd].dia - items[colEnd - 1].dia === 1 &&
@@ -1105,14 +1273,16 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
             }
             for (let k = colStart; k < colEnd; k++) {
               const it = items[k];
-              const d = it.n.durationBeats;
-              map.set(it.n.id, {
-                x: it.x + it.offsetX,
-                y: it.y,
-                hand,
-                isWhole: d >= 3.5,
-                isHollow: d >= 1.75,
-              });
+              if (!it.seg.isContinuation) {
+                const glyph = classifyNoteDuration(it.seg.durationBeats);
+                map.set(it.seg.sourceNoteId, {
+                  x: it.x + it.offsetX,
+                  y: it.y,
+                  hand,
+                  isWhole: glyph.isWhole,
+                  isHollow: glyph.isHollow,
+                });
+              }
             }
             colStart = colEnd;
           }
@@ -1120,7 +1290,7 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
       }
     }
     return map;
-  }, [systemNotesList, keyCount, measuresPerLine, beatsPerMeasure, score.keySignature]);
+  }, [systemSegmentsList, keyCount, measuresPerLine, beatsPerMeasure, score.keySignature]);
 
   // Subscribe imperatively to liveVisualBus -> ZERO React renders in SheetMusicView/SystemRow during playback!
   const syncActiveHighlightPool = useCallback(
@@ -1679,7 +1849,7 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
                 </defs>
 
                 {renderedSystemIndices.map((sysIdx) => {
-                  const sysMeasures = systemNotesList[sysIdx];
+                  const sysMeasures = systemSegmentsList[sysIdx];
                   const startMeasureIdx = sysIdx * measuresPerLine;
                   const isThisActiveSystem = sysIdx === activeSystemIdx;
                   return (
@@ -1693,7 +1863,7 @@ export const SheetMusicView: React.FC<SheetMusicViewProps> = React.memo(({
                       beatsPerMeasure={beatsPerMeasure}
                       keySignature={score.keySignature}
                       timeSignature={score.timeSignature}
-                      systemMeasuresNotes={sysMeasures}
+                      systemMeasuresSegments={sysMeasures}
                       preset={preset}
                       settings={settings}
                       activeMeasureIdx={isThisActiveSystem ? activeMeasureIdx : -1}

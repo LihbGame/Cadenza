@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   HandMode,
   LoopRange,
+  PerformanceMode,
   PianoTimbre,
   Score,
   StageLayout,
@@ -10,6 +11,7 @@ import { VisualPreset } from '../themes/presets';
 import { getBeatsPerMeasure } from '../utils/musicTheory';
 import {
   Columns2,
+  Feather,
   Gauge,
   Hand,
   Keyboard,
@@ -34,6 +36,7 @@ interface TransportDockProps {
   beatRef?: React.MutableRefObject<number>;
   tempoPct: number;
   handMode: HandMode;
+  performanceMode: PerformanceMode;
   timbre: PianoTimbre;
   stageLayout: StageLayout;
   metronomeEnabled: boolean;
@@ -45,6 +48,7 @@ interface TransportDockProps {
   onChangeTempoPct: (pct: number) => void;
   onToggleWaitMode: () => void;
   onChangeHandMode: (mode: HandMode) => void;
+  onTogglePerformanceMode: () => void;
   onChangeTimbre: (timbre: PianoTimbre) => void;
   onChangeStageLayout: (layout: StageLayout) => void;
   onToggleMetronome: () => void;
@@ -69,6 +73,7 @@ export const TransportDock: React.FC<TransportDockProps> = React.memo(({
   beatRef,
   tempoPct,
   handMode,
+  performanceMode,
   timbre,
   stageLayout,
   metronomeEnabled,
@@ -80,6 +85,7 @@ export const TransportDock: React.FC<TransportDockProps> = React.memo(({
   onChangeTempoPct,
   onToggleWaitMode,
   onChangeHandMode,
+  onTogglePerformanceMode,
   onChangeTimbre,
   onChangeStageLayout,
   onToggleMetronome,
@@ -416,8 +422,28 @@ export const TransportDock: React.FC<TransportDockProps> = React.memo(({
         </div>
       </div>
 
-      {/* Right: Timbre Studio, Metronome, Key Hints & Stage Layout */}
+      {/* Right: Expressive/Strict Mode, Timbre Studio, Metronome, Key Hints & Stage Layout */}
       <div className="flex items-center gap-1.5">
+        {/* Expressive Performance vs Strict Metronome Mode Toggle */}
+        <button
+          type="button"
+          onClick={onTogglePerformanceMode}
+          className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-medium transition hover:scale-[1.01] cursor-pointer"
+          style={{
+            backgroundColor: performanceMode === 'expressive' ? preset.accentSoft : preset.surfaceElevated,
+            border: `1px solid ${performanceMode === 'expressive' ? preset.accent : preset.surfaceBorder}`,
+            color: performanceMode === 'expressive' ? preset.accent : preset.textSecondary,
+          }}
+          title={
+            performanceMode === 'expressive'
+              ? '当前：演奏示范模式（和声延音踏板 + 旋律声部平衡 + 乐句呼吸弹性速度）· 点击切换为严格节拍模式'
+              : '当前：严格节拍模式（恒定 BPM 零弹性速度，适合节拍器跟练）· 点击切换为演奏示范模式'
+          }
+        >
+          <Feather className="h-3 w-3 shrink-0" />
+          <span className="hidden xl:inline">{performanceMode === 'expressive' ? '演奏表情' : '严格节拍'}</span>
+        </button>
+
         {/* Rich 6-Timbre Studio Selector */}
         <TimbreSelector preset={preset} timbre={timbre} onChangeTimbre={onChangeTimbre} />
 
