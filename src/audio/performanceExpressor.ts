@@ -14,7 +14,7 @@ export interface TempoPoint {
 export interface PerformancePlan {
   startBeats: Float32Array;
   midis: Uint8Array;
-  vels: Float32Array;
+  vels: Float32Array; // Zero marks a unison already played by another voice.
   acousticBeats: Float32Array;
   hands: Uint8Array; // 0 = right, 1 = left
   voicingRoles: Uint8Array; // 0 = melody, 1 = inner/chord, 2 = bass/accompaniment
@@ -331,6 +331,8 @@ export function buildPerformancePlan(
   // 1. Inspect native pedal coverage and hand velocity balance
   let nativePedalMarks = 0;
   let nativeExtendedNotes = 0;
+  let firstPedalBeat = Infinity;
+  let hasPedalRelease = false;
   let rhVelSum = 0;
   let rhCount = 0;
   let lhVelSum = 0;
@@ -339,15 +341,24 @@ export function buildPerformancePlan(
   const totalMeasures = Math.max(1, Math.ceil(totalBeats / beatsPerMeasure));
   const lhBarDensity = new Uint16Array(totalMeasures);
   const rhBarDensity = new Uint16Array(totalMeasures);
+  const hasLead = new Uint8Array(totalMeasures);
 
   for (let i = 0; i < count; i++) {
     const n = sortedNotes[i];
     const v = n.velocity ?? (n.hand === 'right' ? 0.74 : 0.62);
-    if (n.pedal === 'down') nativePedalMarks++;
+    if (n.pedal === 'down') {
+      nativePedalMarks++;
+      firstPedalBeat = Math.min(firstPedalBeat, n.startBeat);
+    }
+    if (n.pedal === 'up') hasPedalRelease = true;
     if (n.soundDurationBeats !== undefined && n.soundDurationBeats > n.durationBeats + 0.05) {
       nativeExtendedNotes++;
     }
     const m = clamp(Math.floor((n.startBeat + 0.001) / beatsPerMeasure), 0, totalMeasures - 1);
+    if (n.isMelody) {
+      const endBar = Math.ceil((n.startBeat + n.durationBeats) / beatsPerMeasure);
+      hasLead.fill(1, m, endBar);
+    }
     if (n.hand === 'right') {
       rhVelSum += v;
       rhCount++;
@@ -359,7 +370,14 @@ export function buildPerformancePlan(
     }
   }
 
-  const hasNativePedal = nativePedalMarks > 0 || nativeExtendedNotes > Math.max(3, count * 0.04);
+  // A sparse pedal marking at the coda is legitimate. Reject an opening pedal
+  // only if it never lifts and the export has baked sustain into most notes.
+  const hasCorruptStuckPedal =
+    nativePedalMarks === 1 && firstPedalBeat <= 0.05 && !hasPedalRelease &&
+    totalBeats > 32 && nativeExtendedNotes > count / 2;
+  const hasNativePedal =
+    !hasCorruptStuckPedal &&
+    (nativePedalMarks > 0 || nativeExtendedNotes > Math.max(3, count * 0.04));
   const allowAutoPedal =
     !hasNativePedal &&
     !DRY_PEDAL_CATEGORIES.has(score.category) &&
@@ -479,18 +497,11 @@ export function buildPerformancePlan(
           ? 0.80
           : 0.87;
 
-  // Pre-compute next same-pitch onset for every note (for clean re-articulation)
-  const nextSamePitch = new Float32Array(count);
-  nextSamePitch.fill(Infinity);
-  const lastSeenByPitch = new Int32Array(128);
-  lastSeenByPitch.fill(-1);
-  for (let i = count - 1; i >= 0; i--) {
-    const m = sortedNotes[i].midi;
-    if (lastSeenByPitch[m] !== -1) {
-      nextSamePitch[i] = sortedNotes[lastSeenByPitch[m]].startBeat;
-    }
-    lastSeenByPitch[m] = i;
-  }
+  // Only audible notes can re-strike a key during hands-separate practice.
+  const lastPlayed = new Int32Array(128).fill(-1);
+  const lastDryDuration = new Float64Array(128);
+  const soloHand = handMode === 'both' ? null
+    : handMode === 'left' || handMode === 'accompany-lh' ? 'left' : 'right';
 
   // Pre-compute highest RH pitch inside each simultaneous vertical beat cluster (±0.08 beat)
   // AND check whether RH is carrying a high melody above a lower RH accompaniment figure (like Bars 6-7, 18-20, 34-35!)
@@ -544,7 +555,8 @@ export function buildPerformancePlan(
     if (isRight) {
       const belowActiveMelody =
         n.startBeat < runningMelodyEndBeat - 0.02 && n.midi <= runningMelodyPitch - 7;
-      if (isTopVoice[i] && !belowActiveMelody) {
+      // A notated lead can run below the piano accompaniment.
+      if (n.isMelody || (!hasLead[barIdx] && isTopVoice[i] && !belowActiveMelody)) {
         role = 0; // Cantabile soprano melody
         runningMelodyPitch = n.midi;
         runningMelodyEndBeat = n.startBeat + n.durationBeats;
@@ -588,39 +600,52 @@ export function buildPerformancePlan(
       vel = rawVel * lhScale;
     }
 
-    // Compute acoustic sustain duration (NO premature `* 0.96` chop!)
-    let holdBeats = n.soundDurationBeats !== undefined && n.soundDurationBeats > n.durationBeats
-      ? n.soundDurationBeats
-      : n.durationBeats;
-
-    const samePitchGap = nextSamePitch[i] - (n.startBeat + n.durationBeats);
-    const samePitchRetriggerWithinHold = nextSamePitch[i] < n.startBeat + holdBeats - 0.02;
-
-    if (activeSpan) {
-      // Extend note cleanly through the harmonic pedal span (clearing 0.04 beat before next chord change!)
-      const pedalHold = Math.max(n.durationBeats, activeSpan.endBeat - n.startBeat - 0.04);
-      holdBeats = Math.max(holdBeats, pedalHold);
-      // If the same pitch is struck again before pedal changes, release cleanly right before re-strike
-      if (nextSamePitch[i] < n.startBeat + holdBeats) {
-        holdBeats = Math.max(0.08, nextSamePitch[i] - n.startBeat - 0.035);
-      }
-    } else if (n.soundDurationBeats !== undefined && n.soundDurationBeats > n.durationBeats) {
-      // Native baked CC64 pedal: preserve full sustained duration (clean before same-pitch retrigger)
-      if (samePitchRetriggerWithinHold) {
-        holdBeats = Math.max(0.08, nextSamePitch[i] - n.startBeat - 0.035);
-      }
-    } else {
-      // Unpedaled note: smooth legato (0.99) unless immediately repeating the exact same pitch (0.93)
-      const articRatio = samePitchGap >= -0.02 && samePitchGap <= 0.06 ? 0.93 : 0.99;
-      holdBeats = Math.max(0.06, n.durationBeats * articRatio);
+    // Discard the baked tail as well as the marker on a stuck-pedal export.
+    const nativeHold = hasCorruptStuckPedal ? undefined : n.soundDurationBeats;
+    let holdBeats = Math.max(n.durationBeats, nativeHold ?? 0);
+    // Do not extend syllables into rests with the inferred piano pedal.
+    const isDry = (!activeSpan || n.isMelody) && holdBeats === n.durationBeats;
+    if (activeSpan && !n.isMelody) {
+      holdBeats = Math.max(holdBeats, activeSpan.endBeat - n.startBeat - 0.04);
+    } else if (isDry) {
+      holdBeats = Math.max(0.06, n.durationBeats * 0.99);
     }
 
     startBeats[i] = n.startBeat;
     midis[i] = n.midi;
     vels[i] = clamp(vel, 0.1, 0.97);
-    acousticBeats[i] = holdBeats;
+    acousticBeats[i] = Math.min(holdBeats, totalBeats - n.startBeat);
     hands[i] = isRight ? 0 : 1;
     voicingRoles[i] = role;
+
+    // Keep both score entries for hand practice, but strike each key only once.
+    if (soloHand && n.hand !== soloHand) continue;
+    const prev = lastPlayed[n.midi];
+    if (prev >= 0) {
+      const gap = n.startBeat - sortedNotes[prev].startBeat;
+      if (gap === 0) {
+        if (acousticBeats[i] > acousticBeats[prev]) {
+          acousticBeats[prev] = acousticBeats[i];
+          lastDryDuration[n.midi] = isDry ? n.durationBeats : 0;
+        }
+        if (vels[i] > vels[prev]) {
+          vels[prev] = vels[i];
+          voicingRoles[prev] = role;
+        }
+        vels[i] = 0;
+        continue;
+      }
+      // Preserve the shorter articulation for adjacent dry repetitions.
+      const dry = lastDryDuration[n.midi];
+      if (dry && gap - dry >= -0.02 && gap - dry <= 0.06) {
+        acousticBeats[prev] = Math.min(acousticBeats[prev], Math.max(0.06, dry * 0.93));
+      }
+      if (acousticBeats[prev] > gap) {
+        acousticBeats[prev] = Math.max(gap * 0.5, gap - 0.035);
+      }
+    }
+    lastPlayed[n.midi] = i;
+    lastDryDuration[n.midi] = isDry ? n.durationBeats : 0;
   }
 
   const { curve: tempoCurve, applied: rubatoApplied } = computeTempoCurve(

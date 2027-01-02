@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite --port 5173 --open",
     "build": "tsc -b && vite build",
+    "test:scores": "node --test tests/scores.test.mjs",
     "preview": "vite preview --port 4173 --open",
     "app:dev": "node electron/dev.mjs",
     "electron:start": "electron .",

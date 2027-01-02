@@ -306,6 +306,7 @@ export default function App() {
           : (note.soundDurationBeats ?? note.durationBeats);
       const baseVel =
         idx !== undefined && idx < plan.vels.length ? plan.vels[idx] : (note.velocity ?? 0.74);
+      if (baseVel === 0) return;
       const durSec = Math.max(0.06, acousticBeats * secPerBeat);
 
       pianoEngine.playNoteAt(

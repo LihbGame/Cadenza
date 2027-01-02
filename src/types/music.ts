@@ -24,6 +24,7 @@ export interface ScoreNote {
   durationBeats: number; // Written notation duration in quarter-note beats
   soundDurationBeats?: number; // Extended acoustic sustain duration (when MIDI CC64 pedal holds past note-off)
   hand: Hand;
+  isMelody?: boolean; // Explicit lead staff folded into the piano part.
   velocity?: number; // 0.1 - 1.0
   finger?: 1 | 2 | 3 | 4 | 5;
   dynamic?: 'pp' | 'p' | 'mp' | 'mf' | 'f' | 'ff';

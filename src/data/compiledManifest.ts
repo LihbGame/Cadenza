@@ -1,5 +1,4 @@
-// AUTO-GENERATED from 100% verified human-engraved solo piano MIDI & MusicXML scores.
-// Zero AI audio transcriptions; every MIDI passed strict musical-grid quality gate + baked CC64 sustain.
+// Lazy-loaded piano scores, including transcriptions from supplied sheet music.
 import { Score, ScoreNote } from '../types/music';
 
 export interface CompiledScoreMeta extends Omit<Score, 'notes'> {
@@ -8,7 +7,7 @@ export interface CompiledScoreMeta extends Omit<Score, 'notes'> {
 }
 
 // Compact tuple layout:
-// [midi, startBeat, durationBeats, hand(0=R,1=L), velInt(0-100), pedal?(0|1), soundDurationBeats?, finger?(1-5)]
+// [midi, startBeat, durationBeats, part(0=R,1=L,2=lead on R), velInt(0-100), pedal?(0|1), soundDurationBeats?, finger?(1-5)]
 type CompactTuple = number[];
 
 const COMPILED_LOADERS: Record<string, () => Promise<{ default: { n: CompactTuple[] } }>> = {
@@ -284,7 +283,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
   {
     "id": "ghibli-laputa",
     "title": "伴随着你 · 天空之城",
-    "subtitle": "Castle in the Sky · 君をのせて（官方钢琴独奏集完整版）",
+    "subtitle": "Castle in the Sky · 空から降ってきた少女（交响主题钢琴独奏版）",
     "composer": "久石让 Joe Hisaishi · 宫崎骏",
     "era": "Studio Ghibli · 1986",
     "category": "Ghibli",
@@ -596,21 +595,21 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
   {
     "id": "ghibli-name-of-life",
     "title": "生命之名 · The Name of Life",
-    "subtitle": "《千与千寻》抒情主题曲 · いのちの名前（降 D 大调深情完整版）",
-    "composer": "久石让 Joe Hisaishi · 宫崎骏",
+    "subtitle": "《千与千寻》· いのちの名前（乐谱玩家 392469）",
+    "composer": "久石让 Joe Hisaishi",
     "era": "Studio Ghibli · 2001",
     "category": "Ghibli",
     "difficulty": "Intermediate",
-    "grade": "完整版 · Grade 5",
-    "bpm": 86,
+    "grade": "Grade 5",
+    "bpm": 90,
     "timeSignature": [
       4,
       4
     ],
-    "keySignature": "Db",
-    "description": "《那个夏天》的声乐抒情姐妹篇《生命之名（いのちの名前）》原调精校完整版（1,500 音符），如泣如诉的降 D 大调流淌琶音直击心灵深处。",
+    "keySignature": "C",
+    "description": "根据乐谱玩家制谱的三行谱转录，共 76 小节。独立旋律与钢琴高音谱合并在右手声部，钢琴低音谱保留在左手声部。",
     "practiceTips": [
-      "黑键较多的降 D 大调其实非常贴合手指自然弧度，注意用指腹柔和贴键演奏。",
+      "前奏四小节，第 5 小节休止半拍后旋律进入。第 34 小节主题再现时，留意右手和弦与旋律的层次。",
       "搭配「月光夜曲」预设与「北欧毛毡立式」音色，极富诗意与沉浸感。"
     ],
     "recommendedPreset": "nocturne",
@@ -619,11 +618,11 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "久石让",
       "千与千寻",
       "生命之名",
-      "完整乐谱"
+      "钢琴改编"
     ],
-    "totalBeats": 504,
-    "noteCount": 1495,
-    "durationSec": 352
+    "totalBeats": 304,
+    "noteCount": 1539,
+    "durationSec": 203
   },
   {
     "id": "ghibli-waltz-of-chihiro",
@@ -1136,7 +1135,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       4,
       4
     ],
-    "keySignature": "C",
+    "keySignature": "F",
     "description": "《魔女宅急便》中最欢脱俏皮的《开始工作（仕事はじめ）》官方独奏完整版（1,604 音符），充满手风琴式欧陆集市风情与跃动活力！",
     "practiceTips": [
       "原曲轻快灵动，建议先降至 75% 速度练熟右手华丽跑动与左手弹性伴奏。"
@@ -1291,7 +1290,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       4,
       4
     ],
-    "keySignature": "C",
+    "keySignature": "Bb",
     "description": "娜乌西卡乘白色滑翔翼御风而行的动感名曲《Mehve》官方钢琴独奏完整版（2,106 音符），疾风般的连绵织体酣畅淋漓！",
     "practiceTips": [
       "左手持续推进的流动音型需要松弛手腕配合，建议先用 75% 速度稳定律动。"
@@ -1570,7 +1569,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       4,
       4
     ],
-    "keySignature": "Gm",
+    "keySignature": "Em",
     "description": "《犬夜叉》人气最高的片尾曲《深邃森林》100% 精准双轨完整版（1,616 音符），苍凉辽阔的前奏与深情副歌完美再现！",
     "practiceTips": [
       "左右手双轨清晰分谱，可用「伴奏练右」模式沉浸式演练副歌旋律。"
@@ -1876,7 +1875,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "category": "Anime",
     "difficulty": "Advanced",
     "grade": "完整版 · Grade 6",
-    "bpm": 133,
+    "bpm": 132,
     "timeSignature": [
       4,
       4
@@ -1895,8 +1894,8 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "完整乐谱"
     ],
     "totalBeats": 528,
-    "noteCount": 3389,
-    "durationSec": 238
+    "noteCount": 3421,
+    "durationSec": 240
   },
   {
     "id": "anime-blue-bird",
@@ -2005,7 +2004,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       4,
       4
     ],
-    "keySignature": "D",
+    "keySignature": "F",
     "description": "京阿尼神作《紫罗兰永恒花园》片头曲 100% 精准双轨完整版，优雅精致的欧式书信抒情气质扑面而来。",
     "practiceTips": [
       "搭配「维也纳羊皮纸」美学预设与「维也纳沙龙复古」音色，宛如一封手写信件。"
@@ -2160,7 +2159,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       4,
       4
     ],
-    "keySignature": "C",
+    "keySignature": "Ebm",
     "description": "钢琴音游《Deemo》标志性华丽代表作《Marigold》Fonzi M 精准双轨完整版，炫丽音瀑与抒情主题交相辉映！",
     "practiceTips": [
       "切换「舞台瀑布流」模式观看自动演奏，瞬间还原 Deemo 满屏落键的华丽体验！"
@@ -2186,7 +2185,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "category": "Anime",
     "difficulty": "Elementary",
     "grade": "完整版 · Grade 3",
-    "bpm": 45,
+    "bpm": 90,
     "timeSignature": [
       3,
       4
@@ -2204,7 +2203,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "国风治愈",
       "易学完整版"
     ],
-    "totalBeats": 63,
+    "totalBeats": 126,
     "noteCount": 401,
     "durationSec": 84
   },
@@ -2532,7 +2531,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       4,
       4
     ],
-    "keySignature": "C",
+    "keySignature": "Bm",
     "description": "《进击的巨人》气势恢宏的进行曲神作《自由之翼》100% 精准制谱全本（3,410 音符），震撼磅礴、热血沸腾！",
     "practiceTips": [
       "推荐切换「音乐会九尺三角」音色与「舞台瀑布流」，体验交响诗般的钢琴震撼！"
@@ -2625,7 +2624,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       4,
       4
     ],
-    "keySignature": "E",
+    "keySignature": "C",
     "description": "风靡全网的藤原千花《书记舞》100% 精准双轨完整钢琴版（1,100 音符），欢快俏皮、充满元气！",
     "practiceTips": [
       "搭配「明亮舞台三角」或「水晶钢片琴」音色，轻快跳跃感十足！"
@@ -3017,21 +3016,21 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
   {
     "id": "cn-jasmine",
     "title": "茉莉花 · 中国经典民歌",
-    "subtitle": "Jasmine Flower · 江苏民歌钢琴独奏（100% 精校完整版）",
+    "subtitle": "Jasmine Flower · 江苏经典《好一朵美丽的茉莉花》钢琴独奏版",
     "composer": "中国传统民歌 · 江南经典",
     "era": "Chinese Folk",
     "category": "Chinese",
     "difficulty": "Beginner",
     "grade": "完整版 · Grade 2",
-    "bpm": 62,
+    "bpm": 88,
     "timeSignature": [
       4,
       4
     ],
-    "keySignature": "D",
-    "description": "享誉世界的江南民歌《茉莉花》100% 精准制谱钢琴独奏版，清雅芬芳的五声旋律、舒朗简洁的双手织体，零基础也能优雅上手！",
+    "keySignature": "C",
+    "description": "家喻户晓的中国江苏民歌《茉莉花》（好一朵美丽的茉莉花）标准钢琴独奏版。包含典雅温润的主题呈示与璀璨华丽的八度变奏尾声，如江南水乡般婉转灵动。",
     "practiceTips": [
-      "节奏舒缓清晰，极适合初学者用「跟随练琴」与「北欧毛毡立式」音色体会东方韵味。"
+      "C 大调纯白键极易上手！第一段轻柔歌唱，第二段八度变奏保持手腕松弛、高音明亮清澈。"
     ],
     "recommendedPreset": "botanical",
     "coverArt": "./art/theme-botanical.jpg",
@@ -3041,9 +3040,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "入门易学",
       "五声音阶"
     ],
-    "totalBeats": 144,
-    "noteCount": 453,
-    "durationSec": 139
+    "totalBeats": 148,
+    "noteCount": 533,
+    "durationSec": 101
   },
   {
     "id": "cn-purple-bamboo",
@@ -3056,7 +3055,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "grade": "完整版 · Grade 2",
     "bpm": 96,
     "timeSignature": [
-      4,
+      2,
       4
     ],
     "keySignature": "C",
@@ -3072,28 +3071,28 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "C大调入门",
       "江南丝竹"
     ],
-    "totalBeats": 108,
-    "noteCount": 278,
-    "durationSec": 68
+    "totalBeats": 106,
+    "noteCount": 411,
+    "durationSec": 66
   },
   {
     "id": "cn-defend-yellow-river",
     "title": "保卫黄河 · 黄河大合唱",
-    "subtitle": "Defend the Yellow River · 冼星海经典钢琴版（100% 精校）",
+    "subtitle": "Defend the Yellow River · 冼星海《黄河大合唱》经典钢琴版",
     "composer": "冼星海 · 中国经典",
     "era": "Chinese Classic · 1939",
     "category": "Chinese",
     "difficulty": "Elementary",
     "grade": "完整版 · Grade 3",
-    "bpm": 126,
+    "bpm": 132,
     "timeSignature": [
-      4,
+      2,
       4
     ],
-    "keySignature": "C",
-    "description": "冼星海传世名篇《保卫黄河》100% 精准制谱钢琴版，铿锵有力的进行曲节奏激荡人心！",
+    "keySignature": "G",
+    "description": "冼星海不朽名作《黄河大合唱》第七乐章《保卫黄河》标准钢琴独奏版（G 大调 2/4 拍进行曲），完整呈现“风在吼、马在叫”至“保卫全中国”的昂扬齐奏与八度高潮！",
     "practiceTips": [
-      "切换「音乐会九尺三角」音色，突出附点与强拍的雄浑气势。"
+      "G 大调 2/4 拍进行曲！左手采用利落断奏模仿行军鼓点，第二段八度齐奏果断有力、气势磅礴。"
     ],
     "recommendedPreset": "parchment",
     "coverArt": "./art/hero-atelier.jpg",
@@ -3103,20 +3102,20 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "进行曲",
       "完整乐谱"
     ],
-    "totalBeats": 132,
-    "noteCount": 354,
-    "durationSec": 63
+    "totalBeats": 136,
+    "noteCount": 450,
+    "durationSec": 62
   },
   {
     "id": "cine-la-la-land",
     "title": "米娅与塞巴斯蒂安 · 爱乐之城",
-    "subtitle": "Mia & Sebastian's Theme ·《La La Land》经典钢琴主题",
+    "subtitle": "Mia & Sebastian's Theme ·《爱乐之城》完整抒情钢琴独奏版",
     "composer": "Justin Hurwitz · 爱乐之城",
     "era": "Film Score · 2016",
     "category": "Cinematic",
     "difficulty": "Elementary",
     "grade": "完整版 · Grade 3",
-    "bpm": 42,
+    "bpm": 82,
     "timeSignature": [
       3,
       4
@@ -3134,9 +3133,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "三拍子华尔兹",
       "浪漫经典"
     ],
-    "totalBeats": 39,
-    "noteCount": 237,
-    "durationSec": 56
+    "totalBeats": 108,
+    "noteCount": 297,
+    "durationSec": 79
   },
   {
     "id": "cine-pirates",
@@ -3172,13 +3171,13 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
   {
     "id": "cine-skyfall",
     "title": "Skyfall · 007 大破天幕杀机",
-    "subtitle": "Adele 奥斯卡最佳电影主题曲（精校钢琴独奏版）",
+    "subtitle": "Adele 奥斯卡最佳电影主题曲（主旋律 + 完整钢琴独奏版）",
     "composer": "Adele / Paul Epworth · 007",
     "era": "Film & Pop · 2012",
     "category": "Cinematic",
     "difficulty": "Intermediate",
     "grade": "完整版 · Grade 4",
-    "bpm": 75,
+    "bpm": 76,
     "timeSignature": [
       4,
       4
@@ -3196,20 +3195,20 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "007",
       "深沉大气"
     ],
-    "totalBeats": 336,
-    "noteCount": 1200,
-    "durationSec": 269
+    "totalBeats": 344,
+    "noteCount": 1543,
+    "durationSec": 272
   },
   {
     "id": "cine-someone-like-you",
     "title": "Someone Like You · Adele",
-    "subtitle": "流行钢琴伴奏天花板（100% 精校双轨完整版）",
+    "subtitle": "Adele 经典抒情金曲（A 大调主旋律 + 标志性分解和弦完整版）",
     "composer": "Adele / Dan Wilson",
     "era": "Pop Ballad · 2011",
     "category": "Cinematic",
     "difficulty": "Elementary",
     "grade": "完整版 · Grade 3",
-    "bpm": 135,
+    "bpm": 68,
     "timeSignature": [
       4,
       4
@@ -3217,7 +3216,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "keySignature": "A",
     "description": "全球传唱度最高的钢琴流行抒情经典《Someone Like You》100% 精准双轨版（1,476 音符），如流水般温柔连绵的 A 大调分解和弦！",
     "practiceTips": [
-      "右手十六分音符分解和弦全程均匀柔和，是练习弹唱伴奏与踏板换踩的教科书曲目。"
+      "A 大调原调！左手分解和弦与低音根音保持轻柔均匀，右手清晰唱出副歌高音旋律线。"
     ],
     "recommendedPreset": "parchment",
     "coverArt": "./art/hero-atelier.jpg",
@@ -3227,9 +3226,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "分解和弦",
       "双轨完整"
     ],
-    "totalBeats": 628,
-    "noteCount": 1476,
-    "durationSec": 279
+    "totalBeats": 128,
+    "noteCount": 697,
+    "durationSec": 113
   },
   {
     "id": "cine-minecraft-wet-hands",
@@ -3389,7 +3388,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
   {
     "id": "jazz-entertainer",
     "title": "演艺人 · The Entertainer",
-    "subtitle": "《骗中骗》经典爵士拉格泰姆（MusicXML 完整原谱）",
+    "subtitle": "《骗中骗》经典爵士拉格泰姆（完整四段原谱精校版）",
     "composer": "Scott Joplin · 斯科特·乔普林",
     "era": "Ragtime Jazz · 1902",
     "category": "Jazz",
@@ -3413,9 +3412,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "MusicXML原谱",
       "完整乐谱"
     ],
-    "totalBeats": 184,
-    "noteCount": 618,
-    "durationSec": 131
+    "totalBeats": 304,
+    "noteCount": 2597,
+    "durationSec": 217
   },
   {
     "id": "bach-prelude-c-full",
@@ -3583,8 +3582,8 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "grade": "完整版 · Grade 6",
     "bpm": 62,
     "timeSignature": [
-      4,
-      4
+      12,
+      8
     ],
     "keySignature": "Eb",
     "description": "肖邦最脍炙人口的浪漫派夜曲完整双轨原典版，如美声歌剧般悠扬婉转的装饰音旋律与温柔摇曳的 12/8 律动完美呈现。",
@@ -3599,9 +3598,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "双轨完整",
       "完整乐谱"
     ],
-    "totalBeats": 224,
+    "totalBeats": 228,
     "noteCount": 1242,
-    "durationSec": 217
+    "durationSec": 221
   },
   {
     "id": "chopin-prelude-op28-4",
@@ -3645,8 +3644,8 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "grade": "完整版 · Grade 6",
     "bpm": 56,
     "timeSignature": [
-      4,
-      4
+      9,
+      8
     ],
     "keySignature": "Db",
     "description": "印象派钢琴圣殿之作德彪西《月光》完整双轨原典版，从静谧梦幻的降 D 大调主歌、如银辉倾泻的中段琶音到空灵消散的尾声完整收录。",
@@ -4048,7 +4047,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "grade": "完整版 · Grade 6",
     "bpm": 112,
     "timeSignature": [
-      4,
+      6,
       4
     ],
     "keySignature": "Ab",
@@ -4064,9 +4063,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "双轨完整",
       "浪漫必听"
     ],
-    "totalBeats": 592,
+    "totalBeats": 594,
     "noteCount": 1900,
-    "durationSec": 317
+    "durationSec": 318
   },
   {
     "id": "liszt-la-campanella",
@@ -4201,7 +4200,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "category": "Romantic",
     "difficulty": "Intermediate",
     "grade": "完整版 · Grade 5",
-    "bpm": 74,
+    "bpm": 78,
     "timeSignature": [
       3,
       4
@@ -4219,9 +4218,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "小夜曲",
       "MusicXML原谱"
     ],
-    "totalBeats": 348,
-    "noteCount": 806,
-    "durationSec": 282
+    "totalBeats": 246,
+    "noteCount": 1484,
+    "durationSec": 189
   },
   {
     "id": "schubert-ave-maria",
@@ -4480,7 +4479,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "category": "Classical",
     "difficulty": "Intermediate",
     "grade": "完整版 · Grade 5",
-    "bpm": 36,
+    "bpm": 44,
     "timeSignature": [
       2,
       4
@@ -4500,7 +4499,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     ],
     "totalBeats": 146,
     "noteCount": 1629,
-    "durationSec": 243
+    "durationSec": 199
   },
   {
     "id": "beethoven-moonlight-3",
@@ -5058,9 +5057,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "不能说的秘密",
       "影视金曲"
     ],
-    "totalBeats": 384,
-    "noteCount": 2359,
-    "durationSec": 320
+    "totalBeats": 356,
+    "noteCount": 2356,
+    "durationSec": 297
   },
   {
     "id": "cn-moon-heart",
@@ -5306,9 +5305,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "红豆",
       "华语经典"
     ],
-    "totalBeats": 472,
+    "totalBeats": 468,
     "noteCount": 1579,
-    "durationSec": 253
+    "durationSec": 251
   },
   {
     "id": "cn-xiaochou",
@@ -5916,10 +5915,10 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       4,
       4
     ],
-    "keySignature": "Am",
+    "keySignature": "Gm",
     "description": "原为俄罗斯 19 世纪传统民谣《货郎（Коробейники）》，后成为《俄罗斯方块》经典主题曲享誉世界！明快魔性的小调旋律极富节奏趣味。",
     "practiceTips": [
-      "A 小调结构清晰、节奏规整，开启「明亮舞台三角」音色弹奏超级解压！"
+      "G 小调结构清晰、节奏规整，开启「明亮舞台三角」音色弹奏超级解压！"
     ],
     "recommendedPreset": "bauhaus",
     "coverArt": "./art/theme-anime.jpg",
@@ -5976,8 +5975,8 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "grade": "完整版 · Grade 4",
     "bpm": 184,
     "timeSignature": [
-      4,
-      4
+      6,
+      8
     ],
     "keySignature": "Am",
     "description": "一响起便让人置身那不勒斯阳光广场的意大利传统舞曲《塔兰泰拉（Tarantella Napoletana）》，疾驰旋转的轻快旋律洋溢着地中海的热情与幽默。",
@@ -5992,9 +5991,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "地中海风情",
       "传统舞曲"
     ],
-    "totalBeats": 268,
+    "totalBeats": 264,
     "noteCount": 958,
-    "durationSec": 87
+    "durationSec": 86
   },
   {
     "id": "world-it-santa-lucia",
@@ -6194,8 +6193,8 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "grade": "完整版 · Grade 3",
     "bpm": 93,
     "timeSignature": [
-      4,
-      4
+      6,
+      8
     ],
     "keySignature": "C",
     "description": "加拿大传奇词曲诗人莱昂纳德·科恩传世神曲《Hallelujah》C大调完整钢琴独奏，沉静庄严又深情婉转的和声进行被无数电影与音乐会翻唱致敬。",
@@ -6210,9 +6209,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "Hallelujah",
       "欧美经典"
     ],
-    "totalBeats": 432,
-    "noteCount": 1453,
-    "durationSec": 279
+    "totalBeats": 420,
+    "noteCount": 1452,
+    "durationSec": 271
   },
   {
     "id": "world-se-dancing-queen",
@@ -6290,7 +6289,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       4,
       4
     ],
-    "keySignature": "Eb",
+    "keySignature": "C",
     "description": "享誉世界的爱尔兰灵魂之歌《丹尼男孩（伦敦德里小调）》精校钢琴独奏，宽广深情的大跳旋律线饱含凯尔特翡翠岛的眷恋与温柔。",
     "practiceTips": [
       "旋律乐句宽广深沉，像人声歌唱般自然延长最高音并细腻收尾。"
@@ -6310,21 +6309,21 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
   {
     "id": "world-at-blue-danube",
     "title": "蓝色多瑙河 · The Blue Danube",
-    "subtitle": "奥地利圆舞曲之王约翰·施特劳斯维也纳名曲（钢琴独奏）",
+    "subtitle": "奥地利圆舞曲之王约翰·施特劳斯 Op.314（维也纳原典多圆舞曲完整钢琴版）",
     "composer": "Johann Strauss II 小约翰·施特劳斯 · 奥地利",
     "era": "Austria Waltz · 1867",
     "category": "WorldPop",
     "difficulty": "Elementary",
     "grade": "完整版 · Grade 3",
-    "bpm": 152,
+    "bpm": 162,
     "timeSignature": [
       3,
       4
     ],
-    "keySignature": "C",
-    "description": "维也纳新年音乐会永恒的象征《蓝色多瑙河》钢琴独奏版，轻盈华丽的维也纳三拍子圆舞曲律动带你漫步金色大厅与多瑙河畔。",
+    "keySignature": "D",
+    "description": "基于维也纳布莱特科普夫（Breitkopf & Härtel）权威原典总谱改编的《蓝色多瑙河》Op. 314 钢琴独奏组曲，完整收录第 1、2、3 圆舞曲、主题再现与璀璨尾声，D 大调辉煌奏响金色大厅！",
     "practiceTips": [
-      "维也纳华尔兹讲究第一拍沉稳、第二拍略带轻盈推动感，搭配「维也纳羊皮纸」预设绝配！"
+      "D 大调维也纳华尔兹！左手第一拍低音沉稳，第二、三拍和弦轻巧上扬，搭配「维也纳羊皮纸」预设绝配！"
     ],
     "recommendedPreset": "parchment",
     "coverArt": "./art/hero-atelier.jpg",
@@ -6334,9 +6333,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "蓝色多瑙河",
       "圆舞曲"
     ],
-    "totalBeats": 102,
-    "noteCount": 247,
-    "durationSec": 40
+    "totalBeats": 522,
+    "noteCount": 1735,
+    "durationSec": 193
   },
   {
     "id": "world-at-silent-night",
@@ -6403,7 +6402,7 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
   {
     "id": "world-cz-going-home",
     "title": "念故乡 · Going Home（《新世界交响曲》第二乐章）",
-    "subtitle": "捷克作曲大师德沃夏克传世思乡乐章（完整钢琴独奏）",
+    "subtitle": "捷克作曲大师德沃夏克《自新大陆》念故乡乐章（纯净钢琴独奏版）",
     "composer": "Antonín Dvořák 德沃夏克 · 捷克",
     "era": "Czech · 1893",
     "category": "WorldPop",
@@ -6427,9 +6426,9 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       "念故乡",
       "世界名曲"
     ],
-    "totalBeats": 508,
-    "noteCount": 1779,
-    "durationSec": 544
+    "totalBeats": 196,
+    "noteCount": 566,
+    "durationSec": 210
   },
   {
     "id": "world-au-waltzing-matilda",
@@ -6445,10 +6444,10 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
       4,
       4
     ],
-    "keySignature": "C",
+    "keySignature": "D",
     "description": "被誉为澳大利亚“非官方国歌”的传奇民谣《丛林流浪（Waltzing Matilda）》纯净钢琴独奏版，明朗洒脱的节奏勾勒出广袤澳洲内陆的自由气息。",
     "practiceTips": [
-      "C 大调轻快明朗，附点节奏富有澳洲乡村步伐的弹性与幽默感。"
+      "D 大调轻快明朗，附点节奏富有澳洲乡村步伐的弹性与幽默感。"
     ],
     "recommendedPreset": "botanical",
     "coverArt": "./art/theme-botanical.jpg",
@@ -6521,6 +6520,7 @@ export async function loadCompiledScoreNotes(scoreId: string): Promise<ScoreNote
       durationBeats: dur,
       soundDurationBeats: soundDur,
       hand: t[3] === 1 ? 'left' : 'right',
+      isMelody: t[3] === 2 || undefined,
       velocity: t[4] / 100,
       pedal: t[5] === 1 ? 'down' : undefined,
       finger,

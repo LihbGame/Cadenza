@@ -757,7 +757,7 @@ class CadenzaPianoWorklet extends AudioWorkletProcessor {
         const nb = this.seqStartBeats[this.seqCursor];
         if (nb >= (this.seqLoopEnabled ? this.seqLoopStart - 0.005 : -0.005)) {
           const hand = this.seqHands[this.seqCursor];
-          if (this.shouldAutoPlayHand(hand)) {
+          if (this.seqVels[this.seqCursor] > 0 && this.shouldAutoPlayHand(hand)) {
             const offsetSamples =
               nb <= startB ? 0 : Math.min(blockLen - 1, Math.floor((nb - startB) / beatsPerSample));
             const durSec = Math.max(0.06, this.seqAcousticBeats[this.seqCursor] * secPerBeat);
@@ -791,7 +791,7 @@ class CadenzaPianoWorklet extends AudioWorkletProcessor {
           while (this.seqCursor < this.seqCount && this.seqStartBeats[this.seqCursor] <= this.seqBeat) {
             const nb = this.seqStartBeats[this.seqCursor];
             const hand = this.seqHands[this.seqCursor];
-            if (this.shouldAutoPlayHand(hand)) {
+            if (this.seqVels[this.seqCursor] > 0 && this.shouldAutoPlayHand(hand)) {
               const offsetSamples = Math.min(
                 blockLen - 1,
                 boundaryOffset + Math.max(0, Math.floor((nb - this.seqLoopStart) / beatsPerSample))
