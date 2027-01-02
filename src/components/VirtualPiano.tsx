@@ -288,15 +288,71 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = React.memo(({
   const whiteKeys = useMemo(() => layout.keys.filter((k) => !k.isBlack), [layout]);
   const blackKeys = useMemo(() => layout.keys.filter((k) => k.isBlack), [layout]);
 
-  // Subscribe directly to out-of-band liveVisualBus so auto-play updates ONLY changed piano keys (0 App renders!)
+  // Subscribe directly to out-of-band liveVisualBus so auto-play updates ONLY changed piano keys & pedal lamp (0 App renders!)
   const [autoActiveNotes, setAutoActiveNotes] = useState<Map<number, ActiveNoteVisual>>(
     () => liveVisualBus.getSnapshot().autoActiveNotes
   );
+  const [autoSustainActive, setAutoSustainActive] = useState<boolean>(
+    () => liveVisualBus.getSnapshot().autoSustainActive
+  );
+  // Smooth acoustic-inertia pedal indicator: prevents harsh 40ms strobe-blinking on syncopated legato repedals
+  const [smoothAutoPedal, setSmoothAutoPedal] = useState<boolean>(
+    () => liveVisualBus.getSnapshot().autoSustainActive
+  );
+  const [repedalBreathPhase, setRepedalBreathPhase] = useState<0 | 1 | 2>(0);
+  const smoothAutoPedalRef = useRef<boolean>(smoothAutoPedal);
+  const pedalReleaseTimerRef = useRef<number | null>(null);
+  const lastRepedalPulseRef = useRef<number>(0);
+
   useEffect(() => {
     return liveVisualBus.subscribe((snap) => {
       setAutoActiveNotes(snap.autoActiveNotes);
+      setAutoSustainActive(snap.autoSustainActive);
     });
   }, []);
+
+  useEffect(() => {
+    if (autoSustainActive) {
+      const hadBriefRelease = pedalReleaseTimerRef.current !== null;
+      if (pedalReleaseTimerRef.current !== null) {
+        window.clearTimeout(pedalReleaseTimerRef.current);
+        pedalReleaseTimerRef.current = null;
+      }
+      if (smoothAutoPedalRef.current) {
+        // Brief legato repedal dip recovered within inertia window: show a gentle organic breath on the dot
+        if (hadBriefRelease) {
+          const now = performance.now();
+          if (now - lastRepedalPulseRef.current >= 460) {
+            lastRepedalPulseRef.current = now;
+            setRepedalBreathPhase((prev) => (prev === 1 ? 2 : 1));
+          }
+        }
+      } else {
+        smoothAutoPedalRef.current = true;
+        setSmoothAutoPedal(true);
+      }
+    } else {
+      if (pedalReleaseTimerRef.current === null && smoothAutoPedalRef.current) {
+        pedalReleaseTimerRef.current = window.setTimeout(() => {
+          pedalReleaseTimerRef.current = null;
+          smoothAutoPedalRef.current = false;
+          setSmoothAutoPedal(false);
+          setRepedalBreathPhase(0);
+        }, 260);
+      }
+    }
+  }, [autoSustainActive]);
+
+  useEffect(() => {
+    return () => {
+      if (pedalReleaseTimerRef.current !== null) {
+        window.clearTimeout(pedalReleaseTimerRef.current);
+      }
+    };
+  }, []);
+
+  const isManualSustain = sustainActive;
+  const isAutoPedal = !isManualSustain && smoothAutoPedal;
 
   const activeNotes = useMemo(() => {
     if (userActiveNotes.size === 0) return autoActiveNotes;
@@ -412,17 +468,58 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = React.memo(({
             onClick={onToggleSustain}
             className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium cursor-pointer"
             style={{
-              backgroundColor: sustainActive ? preset.pianoControlActiveBg : preset.pianoControlBg,
-              color: sustainActive ? preset.accent : preset.pianoFallboardMuted,
-              border: `1px solid ${sustainActive ? preset.accent : preset.pianoControlBorder}`,
+              backgroundColor: isManualSustain
+                ? preset.accent
+                : isAutoPedal
+                  ? preset.accentSoft
+                  : preset.pianoControlBg,
+              color: isManualSustain
+                ? preset.accentContrast
+                : isAutoPedal
+                  ? preset.pianoFallboardText
+                  : preset.pianoFallboardMuted,
+              border: `1px solid ${
+                isManualSustain
+                  ? preset.accent
+                  : isAutoPedal
+                    ? `${preset.accent}60`
+                    : preset.pianoControlBorder
+              }`,
+              boxShadow: isManualSustain
+                ? `0 0 12px ${preset.accent}55`
+                : isAutoPedal
+                  ? `0 0 10px ${preset.accent}24`
+                  : 'none',
+              transition: isManualSustain
+                ? 'background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1)'
+                : 'background-color 360ms cubic-bezier(0.22, 1, 0.36, 1), color 360ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 400ms cubic-bezier(0.22, 1, 0.36, 1), border-color 360ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
-            title="延音踏板 (快捷键: 空格键 Space)"
+            title={
+              isAutoPedal
+                ? '乐谱延音踏板自动生效中 · 点击或按空格键可手动锁定延音'
+                : '延音踏板 (快捷键: 空格键 Space)'
+            }
           >
             <span
-              className="h-1.5 w-1.5 rounded-full"
+              className={`h-1.5 w-1.5 rounded-full ${
+                isAutoPedal && repedalBreathPhase === 1
+                  ? 'animate-pedal-breath-a'
+                  : isAutoPedal && repedalBreathPhase === 2
+                    ? 'animate-pedal-breath-b'
+                    : ''
+              }`}
               style={{
-                backgroundColor: sustainActive ? preset.accent : preset.pianoDotIdle,
-                boxShadow: sustainActive ? `0 0 8px ${preset.accent}` : 'none',
+                backgroundColor: isManualSustain
+                  ? preset.accentContrast
+                  : isAutoPedal
+                    ? preset.accent
+                    : preset.pianoDotIdle,
+                boxShadow: isManualSustain
+                  ? `0 0 6px ${preset.accentContrast}`
+                  : isAutoPedal
+                    ? `0 0 7px ${preset.accent}90`
+                    : 'none',
+                transition: 'background-color 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}
             />
             <span>延音 Ped</span>

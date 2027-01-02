@@ -239,6 +239,14 @@ class CadenzaPianoWorklet extends AudioWorkletProcessor {
     return tf[lo] + (tf[hi] - tf[lo]) * t;
   }
 
+  setSeqPedalState(nextDown) {
+    const val = Boolean(nextDown);
+    if (this.seqPedalDown !== val) {
+      this.seqPedalDown = val;
+      this.port.postMessage({ type: 'pedalState', active: val });
+    }
+  }
+
   syncPedalStateAtBeat(beat) {
     let down = false;
     let idx = 0;
@@ -247,7 +255,7 @@ class CadenzaPianoWorklet extends AudioWorkletProcessor {
       idx++;
     }
     this.seqPedalCursor = idx;
-    this.seqPedalDown = down;
+    this.setSeqPedalState(down);
   }
 
   pushClick(accent, volume, delaySamples) {
@@ -379,7 +387,7 @@ class CadenzaPianoWorklet extends AudioWorkletProcessor {
       }
 
       case 'stopAll': {
-        this.seqPedalDown = false;
+        this.setSeqPedalState(false);
         for (let i = 0; i < MAX_VOICES; i++) {
           const v = this.voices[i];
           if (v.active) {
@@ -459,7 +467,7 @@ class CadenzaPianoWorklet extends AudioWorkletProcessor {
 
       case 'stopSequence': {
         this.seqPlaying = false;
-        this.seqPedalDown = false;
+        this.setSeqPedalState(false);
         if (this.metroEnabled) {
           this.freeMetroCountdown = Math.floor(0.05 * sampleRate);
         }
@@ -735,9 +743,9 @@ class CadenzaPianoWorklet extends AudioWorkletProcessor {
       const boundary = this.seqLoopEnabled ? this.seqLoopEnd : this.seqTotalBeats;
       const limitB = Math.min(endB, boundary - 0.00001);
 
-      // Update sequenced CC64 damper pedal state for sympathetic open-string resonance
+      // Update sequenced CC64 damper pedal state for sympathetic open-string resonance & UI pedal lamp
       while (this.seqPedalCursor < this.seqPedalCount && this.seqPedalBeats[this.seqPedalCursor] <= limitB) {
-        this.seqPedalDown = this.seqPedalStates[this.seqPedalCursor] === 1;
+        this.setSeqPedalState(this.seqPedalStates[this.seqPedalCursor] === 1);
         this.seqPedalCursor++;
       }
 
@@ -811,7 +819,7 @@ class CadenzaPianoWorklet extends AudioWorkletProcessor {
         } else {
           this.seqBeat = this.seqTotalBeats;
           this.seqPlaying = false;
-          this.seqPedalDown = false;
+          this.setSeqPedalState(false);
           this.port.postMessage({
             type: 'seqEnded',
             beat: this.seqTotalBeats,

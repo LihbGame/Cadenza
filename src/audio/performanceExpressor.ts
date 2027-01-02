@@ -369,14 +369,17 @@ export function buildPerformancePlan(
     ? computeHarmonicPedalSpans(sortedNotes, totalBeats, beatsPerMeasure)
     : [];
 
-  // Build CC64 damper pedal events for sympathetic open-string resonance in AudioWorklet
+  // Build CC64 damper pedal events for sympathetic open-string resonance & live UI pedal indicator
   const pedalEvents: PedalEvent[] = [];
   if (allowAutoPedal && autoPedalSpans.length > 0) {
     for (let s = 0; s < autoPedalSpans.length; s++) {
       const span = autoPedalSpans[s];
       if (s > 0) {
         // Syncopated legato repedal: brief damper clear right at harmony shift, then re-engage!
-        pedalEvents.push({ beat: Math.max(0, span.startBeat - 0.025), down: false });
+        const prevEnd = autoPedalSpans[s - 1].endBeat;
+        if (span.startBeat - prevEnd <= 0.15) {
+          pedalEvents.push({ beat: Math.max(0, span.startBeat - 0.045), down: false });
+        }
       }
       pedalEvents.push({ beat: span.startBeat + 0.015, down: true });
       const nextSpan = autoPedalSpans[s + 1];
@@ -385,26 +388,73 @@ export function buildPerformancePlan(
       }
     }
   } else if (hasNativePedal) {
-    // Derive worklet sympathetic pedal events from native pedal marks / extended sustain spans
-    let lastPedBeat = -999;
+    // 1. Collect explicit pedal='down' start beats (deduped within 0.25 beat)
+    const explicitDownBeats: number[] = [];
+    const explicitUpBeats: number[] = [];
     for (let i = 0; i < count; i++) {
       const n = sortedNotes[i];
-      if (n.pedal === 'down' && n.startBeat - lastPedBeat > 0.25) {
-        if (lastPedBeat >= 0) {
-          pedalEvents.push({ beat: Math.max(0, n.startBeat - 0.025), down: false });
+      if (n.pedal === 'down') {
+        const last = explicitDownBeats[explicitDownBeats.length - 1];
+        if (last === undefined || n.startBeat - last > 0.25) {
+          explicitDownBeats.push(n.startBeat);
         }
-        pedalEvents.push({ beat: n.startBeat + 0.015, down: true });
-        lastPedBeat = n.startBeat;
       } else if (n.pedal === 'up') {
-        pedalEvents.push({ beat: n.startBeat, down: false });
+        explicitUpBeats.push(n.startBeat);
       }
     }
-    if (pedalEvents.length === 0 && nativeExtendedNotes > 0) {
-      // Score has baked soundDurationBeats without explicit pedal='down' markers: engage gentle sympathetic resonance
-      const firstExt = sortedNotes.find((n) => (n.soundDurationBeats ?? 0) > n.durationBeats + 0.05);
-      if (firstExt) {
-        pedalEvents.push({ beat: firstExt.startBeat, down: true });
-        pedalEvents.push({ beat: Math.max(firstExt.startBeat + 0.5, totalBeats - 0.05), down: false });
+
+    if (explicitDownBeats.length > 0) {
+      // Pair each explicit pedal='down' with its true release beat (explicit 'up', max sustained note end, or next repedal)
+      let noteScan = 0;
+      let upScan = 0;
+      for (let s = 0; s < explicitDownBeats.length; s++) {
+        const start = explicitDownBeats[s];
+        const nextStart = s + 1 < explicitDownBeats.length ? explicitDownBeats[s + 1] : totalBeats;
+
+        while (noteScan < count && sortedNotes[noteScan].startBeat < start - 0.04) noteScan++;
+        let maxSoundEnd = start + 0.5;
+        for (let k = noteScan; k < count && sortedNotes[k].startBeat < nextStart - 0.04; k++) {
+          const nk = sortedNotes[k];
+          const endB = nk.startBeat + (nk.soundDurationBeats ?? nk.durationBeats);
+          if (endB > maxSoundEnd) maxSoundEnd = endB;
+        }
+
+        while (upScan < explicitUpBeats.length && explicitUpBeats[upScan] <= start + 0.05) upScan++;
+        const explicitUp =
+          upScan < explicitUpBeats.length && explicitUpBeats[upScan] < nextStart
+            ? explicitUpBeats[upScan]
+            : Infinity;
+
+        const spanEnd = Math.min(nextStart, explicitUp, maxSoundEnd, totalBeats);
+        const prevEvent = pedalEvents[pedalEvents.length - 1];
+        if (prevEvent && prevEvent.down) {
+          pedalEvents.push({ beat: Math.max(prevEvent.beat + 0.02, start - 0.045), down: false });
+        }
+        pedalEvents.push({ beat: start + 0.01, down: true });
+        if (s === explicitDownBeats.length - 1 || nextStart - spanEnd > 0.15) {
+          pedalEvents.push({ beat: Math.max(start + 0.06, spanEnd - 0.03), down: false });
+        }
+      }
+    } else if (nativeExtendedNotes > 0) {
+      // Score has baked soundDurationBeats without explicit pedal='down' markers:
+      // Merge actual sustained note intervals so pedal highlights strictly where sustain occurs!
+      const rawSpans: Array<{ start: number; end: number }> = [];
+      for (let i = 0; i < count; i++) {
+        const n = sortedNotes[i];
+        if (n.soundDurationBeats !== undefined && n.soundDurationBeats > n.durationBeats + 0.08) {
+          const s = n.startBeat;
+          const e = Math.min(totalBeats, n.startBeat + n.soundDurationBeats);
+          const prev = rawSpans[rawSpans.length - 1];
+          if (prev && s <= prev.end + 0.12) {
+            if (e > prev.end) prev.end = e;
+          } else {
+            rawSpans.push({ start: s, end: e });
+          }
+        }
+      }
+      for (const sp of rawSpans) {
+        pedalEvents.push({ beat: sp.start, down: true });
+        pedalEvents.push({ beat: Math.max(sp.start + 0.05, sp.end - 0.03), down: false });
       }
     }
   }

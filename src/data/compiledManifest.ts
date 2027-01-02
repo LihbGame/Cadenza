@@ -160,6 +160,60 @@ const COMPILED_LOADERS: Record<string, () => Promise<{ default: { n: CompactTupl
   'satie-gnossienne-1': () => import('./compiled/satie-gnossienne-1.json'),
   'trad-greensleeves': () => import('./compiled/trad-greensleeves.json'),
   'trad-carol-bells': () => import('./compiled/trad-carol-bells.json'),
+  'cn-pingfan-zhilu': () => import('./compiled/cn-pingfan-zhilu.json'),
+  'cn-dayu-haitang': () => import('./compiled/cn-dayu-haitang.json'),
+  'cn-baihualin': () => import('./compiled/cn-baihualin.json'),
+  'cn-shengru-xiahua': () => import('./compiled/cn-shengru-xiahua.json'),
+  'cn-qingtian': () => import('./compiled/cn-qingtian.json'),
+  'cn-yequ': () => import('./compiled/cn-yequ.json'),
+  'cn-pugongying': () => import('./compiled/cn-pugongying.json'),
+  'cn-secret-jay': () => import('./compiled/cn-secret-jay.json'),
+  'cn-moon-heart': () => import('./compiled/cn-moon-heart.json'),
+  'cn-shinian': () => import('./compiled/cn-shinian.json'),
+  'cn-brightest-star': () => import('./compiled/cn-brightest-star.json'),
+  'cn-chengdu': () => import('./compiled/cn-chengdu.json'),
+  'cn-lanlianhua': () => import('./compiled/cn-lanlianhua.json'),
+  'cn-xiulian-aiqing': () => import('./compiled/cn-xiulian-aiqing.json'),
+  'cn-xiaoxingyun': () => import('./compiled/cn-xiaoxingyun.json'),
+  'cn-hongdou': () => import('./compiled/cn-hongdou.json'),
+  'cn-xiaochou': () => import('./compiled/cn-xiaochou.json'),
+  'cn-qifengle': () => import('./compiled/cn-qifengle.json'),
+  'cn-kangding': () => import('./compiled/cn-kangding.json'),
+  'world-jp-merry-christmas': () => import('./compiled/world-jp-merry-christmas.json'),
+  'world-jp-sakura': () => import('./compiled/world-jp-sakura.json'),
+  'world-kr-kiss-the-rain': () => import('./compiled/world-kr-kiss-the-rain.json'),
+  'world-uk-let-it-be': () => import('./compiled/world-uk-let-it-be.json'),
+  'world-uk-imagine': () => import('./compiled/world-uk-imagine.json'),
+  'world-uk-viva-la-vida': () => import('./compiled/world-uk-viva-la-vida.json'),
+  'world-uk-scarborough-fair': () => import('./compiled/world-uk-scarborough-fair.json'),
+  'world-uk-auld-lang-syne': () => import('./compiled/world-uk-auld-lang-syne.json'),
+  'world-us-golden-hour': () => import('./compiled/world-us-golden-hour.json'),
+  'world-us-piano-man': () => import('./compiled/world-us-piano-man.json'),
+  'world-us-counting-stars': () => import('./compiled/world-us-counting-stars.json'),
+  'world-us-amazing-grace': () => import('./compiled/world-us-amazing-grace.json'),
+  'world-fr-plaisir-damour': () => import('./compiled/world-fr-plaisir-damour.json'),
+  'world-fr-thais-meditation': () => import('./compiled/world-fr-thais-meditation.json'),
+  'world-ru-katyusha': () => import('./compiled/world-ru-katyusha.json'),
+  'world-ru-kalinka': () => import('./compiled/world-ru-kalinka.json'),
+  'world-ru-korobeiniki': () => import('./compiled/world-ru-korobeiniki.json'),
+  'world-it-nuvole-bianche': () => import('./compiled/world-it-nuvole-bianche.json'),
+  'world-it-tarantella': () => import('./compiled/world-it-tarantella.json'),
+  'world-it-santa-lucia': () => import('./compiled/world-it-santa-lucia.json'),
+  'world-ar-por-una-cabeza': () => import('./compiled/world-ar-por-una-cabeza.json'),
+  'world-es-romance-anonimo': () => import('./compiled/world-es-romance-anonimo.json'),
+  'world-es-albeniz-tango': () => import('./compiled/world-es-albeniz-tango.json'),
+  'world-latin-despacito': () => import('./compiled/world-latin-despacito.json'),
+  'world-mx-cielito-lindo': () => import('./compiled/world-mx-cielito-lindo.json'),
+  'world-ca-hallelujah': () => import('./compiled/world-ca-hallelujah.json'),
+  'world-se-dancing-queen': () => import('./compiled/world-se-dancing-queen.json'),
+  'world-no-morning-mood': () => import('./compiled/world-no-morning-mood.json'),
+  'world-ie-danny-boy': () => import('./compiled/world-ie-danny-boy.json'),
+  'world-at-blue-danube': () => import('./compiled/world-at-blue-danube.json'),
+  'world-at-silent-night': () => import('./compiled/world-at-silent-night.json'),
+  'world-de-brahms-lullaby': () => import('./compiled/world-de-brahms-lullaby.json'),
+  'world-cz-going-home': () => import('./compiled/world-cz-going-home.json'),
+  'world-au-waltzing-matilda': () => import('./compiled/world-au-waltzing-matilda.json'),
+  'world-nz-wellerman': () => import('./compiled/world-nz-wellerman.json'),
 };
 
 export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
@@ -4757,6 +4811,1687 @@ export const COMPILED_SCORES_META: CompiledScoreMeta[] = [
     "totalBeats": 195,
     "noteCount": 661,
     "durationSec": 77
+  },
+  {
+    "id": "cn-pingfan-zhilu",
+    "title": "平凡之路 · The Ordinary Road",
+    "subtitle": "《后会无期》主题曲 · 华语摇滚民谣神曲（完整钢琴独奏版）",
+    "composer": "朴树 · 中国华语经典",
+    "era": "Chinese Pop · 2014",
+    "category": "Chinese",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 84,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "A",
+    "description": "朴树代表作《平凡之路》专业精校钢琴独奏完整版（A大调/升F小调，84 BPM），标志性的沉稳八分音符行进节奏与洒脱副歌旋律层层推进，还原“我曾经跨过山和大海”的辽阔与释然。",
+    "practiceTips": [
+      "左手持续稳健的八分/四分柱式律动是全曲前进的引擎，切忌抢拍。",
+      "右手旋律在主歌低回克制、进入副歌时饱满歌唱，推荐搭配「音乐会九尺三角」音色。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "中国",
+      "朴树",
+      "平凡之路",
+      "华语流行"
+    ],
+    "totalBeats": 420,
+    "noteCount": 2297,
+    "durationSec": 300
+  },
+  {
+    "id": "cn-dayu-haitang",
+    "title": "大鱼 · Big Fish（《大鱼海棠》印象曲）",
+    "subtitle": "周深代表作 · 国风唯美抒情钢琴独奏完整版",
+    "composer": "钱雷 / 周深 · 《大鱼海棠》",
+    "era": "Chinese OST · 2016",
+    "category": "Chinese",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 70,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Bbm",
+    "description": "国漫经典《大鱼海棠》印象曲《大鱼》完整精校钢琴独奏（降B小调，70 BPM），如海浪起伏的流动琶音托起空灵缠绵的东方五声旋律，直至高潮吟唱荡气回肠。",
+    "practiceTips": [
+      "黑键较多的降B小调反而贴合手型自然弧度，用指腹贴键弹奏连贯歌唱性。",
+      "配合「月光夜曲」美学预设与「北欧毛毡立式」音色，仿佛置身海天相接的梦幻世界。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "中国",
+      "大鱼海棠",
+      "周深",
+      "国风动漫"
+    ],
+    "totalBeats": 360,
+    "noteCount": 1465,
+    "durationSec": 309
+  },
+  {
+    "id": "cn-baihualin",
+    "title": "白桦林 · Birch Forest",
+    "subtitle": "朴树俄罗斯风情民谣 · 经典三拍子钢琴独奏",
+    "composer": "朴树 · 中国民谣经典",
+    "era": "Chinese Folk Pop · 1999",
+    "category": "Chinese",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 119,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "Em",
+    "description": "朴树早期最具诗意的叙事名曲《白桦林》完整三拍子钢琴独奏（E小调，119 BPM），融合俄式手风琴圆舞曲韵律与淡淡忧伤的叙事旋律。",
+    "practiceTips": [
+      "三拍子第一拍低音稳住、二三拍轻盈呼吸，突出叙事感与手风琴般的摇曳律动。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "中国",
+      "朴树",
+      "白桦林",
+      "三拍子"
+    ],
+    "totalBeats": 435,
+    "noteCount": 1913,
+    "durationSec": 219
+  },
+  {
+    "id": "cn-shengru-xiahua",
+    "title": "生如夏花 · Born Like Summer Flowers",
+    "subtitle": "朴树泰戈尔诗意代表作（完整钢琴独奏版）",
+    "composer": "朴树 · 中国流行经典",
+    "era": "Chinese Pop · 2003",
+    "category": "Chinese",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 105,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "A",
+    "description": "灵感源自泰戈尔诗句的《生如夏花》精校钢琴独奏完整版（A大调，105 BPM），梦幻异域色彩的和声与炽热奔放的副歌张力十足。",
+    "practiceTips": [
+      "注意主歌轻盈流动与副歌热烈推进的力度对比，保持左手节奏稳定。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "中国",
+      "朴树",
+      "生如夏花",
+      "华语经典"
+    ],
+    "totalBeats": 496,
+    "noteCount": 2184,
+    "durationSec": 283
+  },
+  {
+    "id": "cn-qingtian",
+    "title": "晴天 · Sunny Day",
+    "subtitle": "周杰伦青春校园经典（G 大调完整钢琴独奏版）",
+    "composer": "周杰伦 Jay Chou · 华语流行",
+    "era": "Chinese Pop · 2003",
+    "category": "Chinese",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 69,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "G",
+    "description": "华语乐坛传唱度最高的青春记忆《晴天》G大调完整精校独奏，清澈的吉他式分解和弦化为指尖流淌的钢琴织体，温柔怀旧。",
+    "practiceTips": [
+      "经典 Em–C–G–D 四和弦循环非常友好，适合用「明亮舞台三角」弹出阳光透明感。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-ghibli.jpg",
+    "tags": [
+      "中国",
+      "周杰伦",
+      "晴天",
+      "华语流行"
+    ],
+    "totalBeats": 304,
+    "noteCount": 2181,
+    "durationSec": 264
+  },
+  {
+    "id": "cn-yequ",
+    "title": "夜曲 · Nocturne",
+    "subtitle": "周杰伦致敬肖邦经典（F 小调完整钢琴独奏版）",
+    "composer": "周杰伦 Jay Chou · 华语流行",
+    "era": "Chinese Pop · 2005",
+    "category": "Chinese",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 87,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Fm",
+    "description": "《十一月的肖邦》开篇主打《夜曲》完整钢琴独奏（F小调，87 BPM），古典钢琴前奏与细腻说唱旋律线巧妙融合，极具夜色氛围。",
+    "practiceTips": [
+      "前奏如肖邦夜曲般克制优美，副歌注意密集十六分音符的清晰颗粒与节奏稳健。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "中国",
+      "周杰伦",
+      "夜曲",
+      "古典流行"
+    ],
+    "totalBeats": 324,
+    "noteCount": 1866,
+    "durationSec": 223
+  },
+  {
+    "id": "cn-pugongying",
+    "title": "蒲公英的约定 · Dandelion's Promise",
+    "subtitle": "周杰伦治愈抒情钢琴名曲（双轨 100% 网格精校版）",
+    "composer": "周杰伦 Jay Chou · 华语流行",
+    "era": "Chinese Pop · 2007",
+    "category": "Chinese",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 68,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "周杰伦最受欢迎的钢琴抒情名曲《蒲公英的约定》C大调双轨纯钢琴精校版，全白键友好、旋律纯净如初恋校园午后，极适合初中级完整拿下！",
+    "practiceTips": [
+      "C 大调无升降号、68 BPM 舒缓温柔，非常适合用「跟随练琴」与「北欧毛毡立式」音色完整学会！"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "中国",
+      "周杰伦",
+      "蒲公英的约定",
+      "易学经典"
+    ],
+    "totalBeats": 276,
+    "noteCount": 821,
+    "durationSec": 244
+  },
+  {
+    "id": "cn-secret-jay",
+    "title": "不能说的秘密 · Secret",
+    "subtitle": "周杰伦同名电影主题曲（G 大调完整钢琴独奏）",
+    "composer": "周杰伦 Jay Chou · 华语电影",
+    "era": "Chinese Film · 2007",
+    "category": "Chinese",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 72,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "G",
+    "description": "电影《不能说的秘密》同名主题曲完整钢琴独奏，经典钢琴分解前奏与情绪饱满的副歌交织出穿越时空的校园浪漫。",
+    "practiceTips": [
+      "留意踏板在每小节和声变换处干净换气，让抒情线条澄澈通透。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "中国",
+      "周杰伦",
+      "不能说的秘密",
+      "影视金曲"
+    ],
+    "totalBeats": 384,
+    "noteCount": 2359,
+    "durationSec": 320
+  },
+  {
+    "id": "cn-moon-heart",
+    "title": "月亮代表我的心 · The Moon Represents My Heart",
+    "subtitle": "华语世界传唱度最高的经典情歌（完整钢琴独奏）",
+    "composer": "翁清溪 / 邓丽君 · 华语经典",
+    "era": "Chinese Classic · 1977",
+    "category": "Chinese",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 72,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "E",
+    "description": "享誉海内外的华语永恒金曲《月亮代表我的心》精校钢琴独奏（E大调，72 BPM），温柔真挚的旋律线条跨越半个世纪依旧直击人心。",
+    "practiceTips": [
+      "速度舒缓优雅，重点练习右手连奏（Legato）的歌唱呼吸感与左手柔和琶音烘托。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "中国",
+      "邓丽君",
+      "月亮代表我的心",
+      "传世经典"
+    ],
+    "totalBeats": 268,
+    "noteCount": 1309,
+    "durationSec": 223
+  },
+  {
+    "id": "cn-shinian",
+    "title": "十年 · Ten Years",
+    "subtitle": "陈奕迅经典代表作（降A大调完整钢琴独奏）",
+    "composer": "陈小霞 / 陈奕迅 · 华语经典",
+    "era": "Chinese Pop · 2003",
+    "category": "Chinese",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 124,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Ab",
+    "description": "陈奕迅最具代表性的抒情金曲《十年》完整钢琴独奏，沉静克制的低吟与副歌深沉的释怀在黑白键上缓缓流淌。",
+    "practiceTips": [
+      "降A大调音色温润深沉，推荐搭配「维也纳沙龙复古」或「北欧毛毡立式」音色。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "中国",
+      "陈奕迅",
+      "十年",
+      "华语流行"
+    ],
+    "totalBeats": 408,
+    "noteCount": 1392,
+    "durationSec": 197
+  },
+  {
+    "id": "cn-brightest-star",
+    "title": "夜空中最亮的星 · Brightest Star in the Night Sky",
+    "subtitle": "逃跑计划代表作 · 励志华语摇滚完整钢琴版",
+    "composer": "逃跑计划 Escape Plan · 中国摇滚",
+    "era": "Chinese Rock · 2011",
+    "category": "Chinese",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 108,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "B",
+    "description": "逃跑计划经典名曲《夜空中最亮的星》精校钢琴独奏（B大调，108 BPM），从静谧星空下的轻声祈祷一路铺陈至热血沸腾的全场大合唱高潮。",
+    "practiceTips": [
+      "B 大调五个黑键非常符合手指自然长度，副歌可适度加强左手八度根音烘托气势。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "中国",
+      "逃跑计划",
+      "夜空中最亮的星",
+      "华语流行"
+    ],
+    "totalBeats": 436,
+    "noteCount": 1606,
+    "durationSec": 242
+  },
+  {
+    "id": "cn-chengdu",
+    "title": "成都 · Chengdu",
+    "subtitle": "赵雷民谣代表作 · 温暖摇曳六拍子韵律完整版",
+    "composer": "赵雷 · 中国当代民谣",
+    "era": "Chinese Folk · 2016",
+    "category": "Chinese",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 61,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Eb",
+    "description": "赵雷现象级民谣《成都》完整精校钢琴独奏（降E大调，摇曳三连音律动），细雨绵绵的玉林小酒馆夜色在温暖的分解和弦中徐徐展开。",
+    "practiceTips": [
+      "全曲采用温柔的 12/8 三连音摇曳律动，弹奏时保持均匀的“1-2-3”律动感切忌生硬。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "中国",
+      "赵雷",
+      "成都",
+      "华语民谣"
+    ],
+    "totalBeats": 336,
+    "noteCount": 1971,
+    "durationSec": 330
+  },
+  {
+    "id": "cn-lanlianhua",
+    "title": "蓝莲花 · Blue Lotus",
+    "subtitle": "许巍自由摇滚代表作（完整钢琴独奏版）",
+    "composer": "许巍 · 中国摇滚经典",
+    "era": "Chinese Rock · 2002",
+    "category": "Chinese",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 90,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Eb",
+    "description": "许巍最广为传唱的公路摇滚名曲《蓝莲花》完整钢琴独奏，清澈开阔的和声与坚定自由的旋律唱出“没有什么能够阻挡，你对自由的向往”。",
+    "practiceTips": [
+      "保持清亮舒展的触键与平稳呼吸，让副歌高音线条自然绽放。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "中国",
+      "许巍",
+      "蓝莲花",
+      "华语经典"
+    ],
+    "totalBeats": 404,
+    "noteCount": 1435,
+    "durationSec": 269
+  },
+  {
+    "id": "cn-xiulian-aiqing",
+    "title": "修炼爱情 · Practice Love",
+    "subtitle": "林俊杰深情钢琴流行经典（新加坡/华语）",
+    "composer": "林俊杰 JJ Lin · 华语流行",
+    "era": "Mandopop · 2013",
+    "category": "Chinese",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 68,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Eb",
+    "description": "新加坡华语金曲天王林俊杰代表作《修炼爱情》完整精校钢琴独奏（降E大调，68 BPM），细腻动人的钢琴织体极具情绪感染力。",
+    "practiceTips": [
+      "抒情慢板曲目，注意右手的强弱渐进（Crescendo）与左手延音踏板的清晰过渡。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "中国",
+      "新加坡",
+      "林俊杰",
+      "修炼爱情"
+    ],
+    "totalBeats": 324,
+    "noteCount": 1723,
+    "durationSec": 286
+  },
+  {
+    "id": "cn-xiaoxingyun",
+    "title": "小幸运 · A Little Happiness",
+    "subtitle": "《我的少女时代》主题曲 · C 大调易学完整版",
+    "composer": "JerryC / 田馥甄 · 华语影视",
+    "era": "Mandopop · 2015",
+    "category": "Chinese",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 79,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "风靡全亚洲的青春电影主题曲《小幸运》C大调完整钢琴独奏（79 BPM），结构清晰、白键为主，从清澈钢琴前奏到感人至深的副歌完整收录。",
+    "practiceTips": [
+      "C 大调纯白键极易视奏，建议结合「简谱 123」模式轻松上手！"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "中国",
+      "田馥甄",
+      "小幸运",
+      "C大调易学"
+    ],
+    "totalBeats": 344,
+    "noteCount": 1407,
+    "durationSec": 261
+  },
+  {
+    "id": "cn-hongdou",
+    "title": "红豆 · Red Bean",
+    "subtitle": "王菲传世经典情歌（C 大调完整钢琴独奏）",
+    "composer": "柳重言 / 王菲 · 华语经典",
+    "era": "Chinese Pop · 1998",
+    "category": "Chinese",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 112,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "王菲经典名曲《红豆》C大调精校钢琴独奏，行云流水般的优美旋律与温柔和声诠释“细水长流”的东方深情。",
+    "practiceTips": [
+      "C 大调非常适合初中级演奏者练习抒情歌唱触键与柔和踏板控制。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "中国",
+      "王菲",
+      "红豆",
+      "华语经典"
+    ],
+    "totalBeats": 472,
+    "noteCount": 1579,
+    "durationSec": 253
+  },
+  {
+    "id": "cn-xiaochou",
+    "title": "消愁 · Xiao Chou",
+    "subtitle": "毛不易诗意民谣代表作（F 小调抒情钢琴独奏）",
+    "composer": "毛不易 · 中国当代民谣",
+    "era": "Chinese Folk Pop · 2017",
+    "category": "Chinese",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 55,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Fm",
+    "description": "毛不易现象级走心民谣《消愁》完整钢琴独奏，低沉深邃的 F 小调与缓缓倾诉的“八杯酒”乐段沉静而富于力量。",
+    "practiceTips": [
+      "55 BPM 慢板如娓娓道来，搭配「北欧毛毡立式」音色极具深夜独白氛围。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "中国",
+      "毛不易",
+      "消愁",
+      "华语民谣"
+    ],
+    "totalBeats": 164,
+    "noteCount": 945,
+    "durationSec": 179
+  },
+  {
+    "id": "cn-qifengle",
+    "title": "起风了 · The Wind Rises",
+    "subtitle": "中日跨界国民金曲（高桥优作曲 / 买辣椒也用券 · 精校钢琴版）",
+    "composer": "高桥优 / 买辣椒也用券 · 中日流行",
+    "era": "Asian Pop · 2018",
+    "category": "Chinese",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 76,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "风靡华语与日本乐坛的治愈金曲《起风了》（原曲高桥优《ヤキモチ》）完整精校钢琴独奏（C大调，76 BPM），清澈明快的前奏到澎湃动人的副歌完整呈现。",
+    "practiceTips": [
+      "副歌十六分音符流动密集，建议先以 75% 速度分段慢练，再逐步提速至原速。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "中国",
+      "日本",
+      "起风了",
+      "华语流行"
+    ],
+    "totalBeats": 344,
+    "noteCount": 1949,
+    "durationSec": 272
+  },
+  {
+    "id": "cn-kangding",
+    "title": "康定情歌 · Kangding Love Song",
+    "subtitle": "入选联合国教科文组织的中国西南经典民歌",
+    "composer": "中国四川传统民歌 · 经典改编",
+    "era": "Chinese Folk",
+    "category": "Chinese",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 116,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Am",
+    "description": "享誉全球的中国民歌代表作《康定情歌》欢快钢琴独奏版，灵动奔放的五声音阶与富有舞蹈感的伴奏织体展现川西高原热情风貌。",
+    "practiceTips": [
+      "注意附点与切分节奏的跳跃弹性，用明亮清脆的颗粒触键表现欢快民族风情。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "中国",
+      "康定情歌",
+      "中国民歌",
+      "五声调式"
+    ],
+    "totalBeats": 360,
+    "noteCount": 2131,
+    "durationSec": 186
+  },
+  {
+    "id": "world-jp-merry-christmas",
+    "title": "圣诞快乐，劳伦斯先生 · Merry Christmas Mr. Lawrence",
+    "subtitle": "日本配乐大师坂本龙一传世钢琴杰作（双轨精校完整版）",
+    "composer": "坂本龙一 Ryuichi Sakamoto · 日本",
+    "era": "Japan · 1983",
+    "category": "WorldPop",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 72,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Am",
+    "description": "日本殿堂级作曲家坂本龙一最负盛名的钢琴独奏《圣诞快乐，劳伦斯先生》双轨精校完整版，空灵清冽的五声回环主题如冬雪落于心湖，跨越国界感动世界。",
+    "practiceTips": [
+      "开篇标志性的高低音交织织体要弹出水晶般的清透与克制，随后中段情绪层层叠加。",
+      "极度推荐搭配「月光夜曲」预设与「北欧毛毡立式」或「音乐会九尺三角」音色！"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "日本",
+      "坂本龙一",
+      "传世名曲",
+      "世界名曲"
+    ],
+    "totalBeats": 388,
+    "noteCount": 1376,
+    "durationSec": 323
+  },
+  {
+    "id": "world-jp-sakura",
+    "title": "樱花谣 · Sakura Sakura（日本传统古谣）",
+    "subtitle": "日本最具代表性的都节音阶传统名曲（钢琴改编版）",
+    "composer": "日本传统古谣 · 江户时代",
+    "era": "Japan Traditional",
+    "category": "WorldPop",
+    "difficulty": "Beginner",
+    "grade": "完整版 · Grade 2",
+    "bpm": 74,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Am",
+    "description": "家喻户晓的日本传统名曲《樱花谣（さくらさくら）》，独特的日本“都节音阶”勾勒出春日樱花纷飞的静谧雅致意境。",
+    "practiceTips": [
+      "节奏舒缓优美、极具东方禅意，推荐搭配「樱岚印象」预设与「水晶钢片琴」或「北欧毛毡」音色！"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "日本",
+      "樱花谣",
+      "传统名曲",
+      "新手友好"
+    ],
+    "totalBeats": 84,
+    "noteCount": 440,
+    "durationSec": 68
+  },
+  {
+    "id": "world-kr-kiss-the-rain",
+    "title": "雨的印记 · Kiss the Rain",
+    "subtitle": "韩国钢琴家李闰珉 Yiruma 唯美代表作（双轨含踏板完整版）",
+    "composer": "Yiruma 李闰珉 · 韩国",
+    "era": "South Korea · 2003",
+    "category": "WorldPop",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 64,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Ab",
+    "description": "韩国新世纪钢琴大师 Yiruma 最具代表性的治愈杰作《雨的印记（Kiss the Rain）》原调双轨完整版（含 208 处真实延音踏板），晶莹雨滴般的高音与温柔绵延的降A大调琵音令人沉醉。",
+    "practiceTips": [
+      "前奏标志性的三音上行弱起要轻盈通透，后半段转入 A 大调时情绪明亮升华。",
+      "推荐搭配「森屿手札」预设与「北欧毛毡立式」音色，聆听窗外细雨般的浪漫！"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "韩国",
+      "Yiruma",
+      "雨的印记",
+      "治愈钢琴"
+    ],
+    "totalBeats": 272,
+    "noteCount": 1061,
+    "durationSec": 255
+  },
+  {
+    "id": "world-uk-let-it-be",
+    "title": "顺其自然 · Let It Be",
+    "subtitle": "英国披头士乐队 The Beatles 传世钢琴圣歌（C 大调双轨版）",
+    "composer": "Paul McCartney / The Beatles · 英国",
+    "era": "UK Pop Rock · 1970",
+    "category": "WorldPop",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 68,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "英国传奇乐队披头士（The Beatles）最具治愈力的不朽名曲《Let It Be》C大调纯钢琴双轨完整版，经典 C–G–Am–F 温暖柱式和弦开篇即触动心弦。",
+    "practiceTips": [
+      "全白键 C 大调结构极其清晰，非常适合钢琴初学者作为第一首完整欧美流行弹唱/独奏曲！"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "英国",
+      "披头士",
+      "Let It Be",
+      "欧美经典"
+    ],
+    "totalBeats": 128,
+    "noteCount": 579,
+    "durationSec": 113
+  },
+  {
+    "id": "world-uk-imagine",
+    "title": "想象 · Imagine",
+    "subtitle": "约翰·列侬传世和平颂歌（C 大调经典钢琴原编版）",
+    "composer": "John Lennon · 英国",
+    "era": "UK Classic Pop · 1971",
+    "category": "WorldPop",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 74,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "约翰·列侬写给全人类的和平圣歌《Imagine》C大调完整钢琴独奏（保留 156 处真实延音踏板），标志性的 C–Cmaj7–F 交替钢琴织体与纯朴旋律温暖而坚定。",
+    "practiceTips": [
+      "左手伴奏保持沉稳均匀的摇篮律动，小指与拇指交替弹奏经典装饰尾音。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "英国",
+      "约翰列侬",
+      "Imagine",
+      "欧美经典"
+    ],
+    "totalBeats": 224,
+    "noteCount": 1065,
+    "durationSec": 182
+  },
+  {
+    "id": "world-uk-viva-la-vida",
+    "title": "生命万岁 · Viva La Vida",
+    "subtitle": "英国酷玩乐队 Coldplay 史诗流行代表作（双轨完整版）",
+    "composer": "Coldplay 酷玩乐队 · 英国",
+    "era": "UK Pop Rock · 2008",
+    "category": "WorldPop",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 138,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Ab",
+    "description": "英国天团 Coldplay 格莱美年度歌曲《Viva La Vida》完整钢琴独奏（降A大调，138 BPM），标志性的切分弦乐律动化作铿锵有力的双手柱式和弦，气势恢宏！",
+    "practiceTips": [
+      "经典 3+3+2 切分重音是全曲灵魂，建议开启「明亮舞台三角」音色与节拍器练稳律动！"
+    ],
+    "recommendedPreset": "bauhaus",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "英国",
+      "Coldplay",
+      "Viva La Vida",
+      "欧美流行"
+    ],
+    "totalBeats": 560,
+    "noteCount": 2533,
+    "durationSec": 243
+  },
+  {
+    "id": "world-uk-scarborough-fair",
+    "title": "斯卡布罗集市 · Scarborough Fair",
+    "subtitle": "英格兰经典多利亚调式古民谣（独奏精校版）",
+    "composer": "英格兰传统民谣 · 英国",
+    "era": "England Traditional",
+    "category": "WorldPop",
+    "difficulty": "Beginner",
+    "grade": "完整版 · Grade 2",
+    "bpm": 72,
+    "timeSignature": [
+      6,
+      8
+    ],
+    "keySignature": "Dm",
+    "description": "流传数百年、因《毕业生》享誉全球的英格兰民谣《斯卡布罗集市》纯净钢琴独奏，略带神秘忧郁的多利亚调式旋律轻柔动人，零负担入门必弹。",
+    "practiceTips": [
+      "篇幅精炼优美，非常适合新手练习 6/8 拍舒缓流畅的歌唱线条。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "英国",
+      "英格兰",
+      "斯卡布罗集市",
+      "新手友好"
+    ],
+    "totalBeats": 69,
+    "noteCount": 199,
+    "durationSec": 58
+  },
+  {
+    "id": "world-uk-auld-lang-syne",
+    "title": "友谊地久天长 · Auld Lang Syne",
+    "subtitle": "苏格兰传世民谣 · 全世界共同传唱的惜别颂歌",
+    "composer": "Robert Burns / 苏格兰传统民谣 · 英国",
+    "era": "Scotland Traditional · 1788",
+    "category": "WorldPop",
+    "difficulty": "Beginner",
+    "grade": "完整版 · Grade 2",
+    "bpm": 96,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "F",
+    "description": "苏格兰诗人彭斯整理传世、享誉全球的《友谊地久天长》纯净钢琴独奏（F大调），温暖庄重的五声音阶旋律寄托着跨越时空的深厚情谊。",
+    "practiceTips": [
+      "经典五声旋律朗朗上口，注意附点四分音符的宽广呼吸感与温和踏板衔接。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "英国",
+      "苏格兰",
+      "友谊地久天长",
+      "新手友好"
+    ],
+    "totalBeats": 132,
+    "noteCount": 388,
+    "durationSec": 83
+  },
+  {
+    "id": "world-us-golden-hour",
+    "title": "金色时刻 · Golden Hour",
+    "subtitle": "JVKE 席卷全球的现象级钢琴流行神曲（纯钢琴完整版）",
+    "composer": "JVKE · 美国",
+    "era": "US Modern Pop · 2022",
+    "category": "WorldPop",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 6",
+    "bpm": 94,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "E",
+    "description": "美国新生代音乐人 JVKE 爆红全球的现代钢琴神曲《Golden Hour》完整纯钢琴版（E大调，3/4 拍，94 BPM），如落日余晖倾泻般璀璨炫技的急速分解琶音极具视听震撼力！",
+    "practiceTips": [
+      "开篇高速十六分琶音切忌僵硬，先降速至 65% 用手腕画圈带动手指均匀跑动！",
+      "极推荐开启「瀑布流粒子舞台」与「月光夜曲」预设感受满屏金色星雨！"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "美国",
+      "JVKE",
+      "Golden Hour",
+      "现代流行"
+    ],
+    "totalBeats": 324,
+    "noteCount": 2474,
+    "durationSec": 207
+  },
+  {
+    "id": "world-us-piano-man",
+    "title": "钢琴师 · Piano Man",
+    "subtitle": "比利·乔尔 Billy Joel 美国经典三拍子酒吧钢琴名曲",
+    "composer": "Billy Joel 比利·乔尔 · 美国",
+    "era": "US Classic Pop · 1973",
+    "category": "WorldPop",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 147,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "C",
+    "description": "美国“钢琴先生”Billy Joel 不朽代表作《Piano Man》C大调完整三拍子钢琴版，经典的下行低音线与欢快浪漫的圆舞曲摇摆感完美还原周六夜晚的纽约钢琴吧！",
+    "practiceTips": [
+      "左手标志性的 C–B–A–G–F–E–D–G 阶梯下行低音非常迷人，推荐用「维也纳沙龙复古」音色弹奏！"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "美国",
+      "Billy Joel",
+      "Piano Man",
+      "欧美经典"
+    ],
+    "totalBeats": 816,
+    "noteCount": 2239,
+    "durationSec": 333
+  },
+  {
+    "id": "world-us-counting-stars",
+    "title": "数星星 · Counting Stars",
+    "subtitle": "OneRepublic 全球热单（完整音乐会钢琴改编版）",
+    "composer": "Ryan Tedder / OneRepublic · 美国",
+    "era": "US Pop Rock · 2013",
+    "category": "WorldPop",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 6",
+    "bpm": 120,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C#m",
+    "description": "美国流行摇滚乐队 OneRepublic 破十亿播放神曲《Counting Stars》完整音乐会级钢琴独奏（升C小调，120 BPM），动感切分节拍与澎湃高潮畅快淋漓。",
+    "practiceTips": [
+      "全曲能量充沛，建议使用 A–B 循环先攻克副歌的双手密集切分配合。"
+    ],
+    "recommendedPreset": "bauhaus",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "美国",
+      "OneRepublic",
+      "Counting Stars",
+      "欧美流行"
+    ],
+    "totalBeats": 512,
+    "noteCount": 3657,
+    "durationSec": 256
+  },
+  {
+    "id": "world-us-amazing-grace",
+    "title": "奇异恩典 · Amazing Grace",
+    "subtitle": "享誉世界的经典三拍子福音颂歌（零基础友好独奏）",
+    "composer": "John Newton / 欧美传统名曲 · 英美",
+    "era": "US / UK Traditional",
+    "category": "WorldPop",
+    "difficulty": "Beginner",
+    "grade": "完整版 · Grade 2",
+    "bpm": 85,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "G",
+    "description": "传唱两个多世纪的经典圣咏名曲《奇异恩典（Amazing Grace）》G大调纯净钢琴独奏，宽广宁静的五声音阶旋律充满温暖与希望。",
+    "practiceTips": [
+      "右手五声音阶优美易记，非常适合初学阶段练习优雅的三拍子弱起与连奏。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "美国",
+      "英国",
+      "奇异恩典",
+      "新手友好"
+    ],
+    "totalBeats": 99,
+    "noteCount": 190,
+    "durationSec": 70
+  },
+  {
+    "id": "world-fr-plaisir-damour",
+    "title": "爱的喜悦 · Plaisir d'amour",
+    "subtitle": "法国传世香颂名曲 · 《堕入爱河》旋律之源（含踏板精校版）",
+    "composer": "J.-P.-É. Martini 马蒂尼 · 法国",
+    "era": "France Chanson · 1784",
+    "category": "WorldPop",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 54,
+    "timeSignature": [
+      6,
+      8
+    ],
+    "keySignature": "F",
+    "description": "法国最著名的经典香颂与浪漫情歌《爱的喜悦（Plaisir d'amour）》精校钢琴独奏（含 168 处真实踏板），亦是猫王名曲《Can't Help Falling in Love》的灵感原曲，优雅隽永。",
+    "practiceTips": [
+      "6/8 拍如塞纳河微风般优雅摇曳，以温柔的歌唱触键展现法式古典香颂韵味。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "法国",
+      "香颂",
+      "爱的喜悦",
+      "浪漫经典"
+    ],
+    "totalBeats": 171,
+    "noteCount": 847,
+    "durationSec": 190
+  },
+  {
+    "id": "world-fr-thais-meditation",
+    "title": "泰伊思冥想曲 · Méditation de Thaïs",
+    "subtitle": "法国歌剧浪漫瑰宝 · 如泣如诉的抒情钢琴独奏",
+    "composer": "Jules Massenet 马斯内 · 法国",
+    "era": "France Romantic · 1894",
+    "category": "WorldPop",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 66,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "D",
+    "description": "法国作曲家马斯内歌剧《泰伊思》中最负盛名的间奏曲《冥想曲》完整钢琴独奏（含 152 处踏板），如小提琴弓弦般绵长深情的高音旋律令人屏息。",
+    "practiceTips": [
+      "左手分解和弦如竖琴轻抚般均匀轻柔，右手主旋律要突出绵长的歌唱线条。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "法国",
+      "马斯内",
+      "泰伊思冥想曲",
+      "世界名曲"
+    ],
+    "totalBeats": 288,
+    "noteCount": 915,
+    "durationSec": 262
+  },
+  {
+    "id": "world-ru-katyusha",
+    "title": "喀秋莎 · Katyusha（Катюша）",
+    "subtitle": "俄罗斯传世经典名曲（D 小调钢琴独奏完整版）",
+    "composer": "Matvey Blanter 勃兰切尔 · 俄罗斯",
+    "era": "Russia · 1938",
+    "category": "WorldPop",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 108,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Dm",
+    "description": "享誉世界的俄罗斯不朽名曲《喀秋莎（Катюша）》D小调钢琴独奏完整版，明快昂扬的斯拉夫小调旋律与铿锵有力的进行曲伴奏交织出梨花盛开的河岸画卷。",
+    "practiceTips": [
+      "左手进行曲式低音交替要干净利落，右手旋律清脆饱满、富有歌唱与律动感！"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "俄罗斯",
+      "喀秋莎",
+      "世界名曲",
+      "斯拉夫风情"
+    ],
+    "totalBeats": 168,
+    "noteCount": 799,
+    "durationSec": 93
+  },
+  {
+    "id": "world-ru-kalinka",
+    "title": "卡林卡 · Kalinka（Калинка）",
+    "subtitle": "俄罗斯最具代表性的民族欢快舞曲（钢琴独奏版）",
+    "composer": "Ivan Larionov / 俄罗斯传统名曲",
+    "era": "Russia · 1860",
+    "category": "WorldPop",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 148,
+    "timeSignature": [
+      2,
+      4
+    ],
+    "keySignature": "Am",
+    "description": "风靡全球的俄罗斯欢快名曲《卡林卡（雪球花）》精校钢琴独奏，舒缓悠扬的抒情乐段与越转越快的炽热双拍子舞曲形成绝妙反差，气氛瞬间点燃！",
+    "practiceTips": [
+      "副歌跳音与快速跑动非常考验手指颗粒感，建议先用 75% 速度练稳再加速冲刺！"
+    ],
+    "recommendedPreset": "bauhaus",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "俄罗斯",
+      "卡林卡",
+      "俄罗斯民歌",
+      "欢快舞曲"
+    ],
+    "totalBeats": 328,
+    "noteCount": 729,
+    "durationSec": 133
+  },
+  {
+    "id": "world-ru-korobeiniki",
+    "title": "货郎（俄罗斯方块主题）· Korobeiniki",
+    "subtitle": "俄罗斯百年民谣 · 全球家喻户晓的经典小调舞曲",
+    "composer": "俄罗斯传统民谣 · 19世纪",
+    "era": "Russia Folk · 1861",
+    "category": "WorldPop",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 144,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Am",
+    "description": "原为俄罗斯 19 世纪传统民谣《货郎（Коробейники）》，后成为《俄罗斯方块》经典主题曲享誉世界！明快魔性的小调旋律极富节奏趣味。",
+    "practiceTips": [
+      "A 小调结构清晰、节奏规整，开启「明亮舞台三角」音色弹奏超级解压！"
+    ],
+    "recommendedPreset": "bauhaus",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "俄罗斯",
+      "俄罗斯方块",
+      "货郎",
+      "经典游戏"
+    ],
+    "totalBeats": 128,
+    "noteCount": 463,
+    "durationSec": 53
+  },
+  {
+    "id": "world-it-nuvole-bianche",
+    "title": "白云 · Nuvole Bianche",
+    "subtitle": "意大利现代钢琴大师艾奥迪最负盛名的疗愈杰作（双轨完整版）",
+    "composer": "Ludovico Einaudi 卢多维科·艾奥迪 · 意大利",
+    "era": "Italy Neoclassical · 2004",
+    "category": "WorldPop",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 96,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Fm",
+    "description": "意大利作曲家卢多维科·艾奥迪享誉全球的新古典巅峰名曲《白云（Nuvole Bianche）》双轨 100% 网格精校完整版，如云卷云舒的极简循环织体温柔治愈灵魂。",
+    "practiceTips": [
+      "全曲核心在于情绪的自然呼吸与层次铺陈，切忌机械敲击重复音型。",
+      "推荐搭配「森屿手札」预设与「北欧毛毡立式」音色，享受极致的冥想沉浸感！"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "意大利",
+      "艾奥迪",
+      "Nuvole Bianche",
+      "新古典"
+    ],
+    "totalBeats": 596,
+    "noteCount": 1750,
+    "durationSec": 373
+  },
+  {
+    "id": "world-it-tarantella",
+    "title": "那不勒斯塔兰泰拉 · Tarantella Napoletana",
+    "subtitle": "意大利南部最具代表性的欢快民间旋转舞曲",
+    "composer": "意大利那不勒斯传统名曲",
+    "era": "Italy Traditional",
+    "category": "WorldPop",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 184,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Am",
+    "description": "一响起便让人置身那不勒斯阳光广场的意大利传统舞曲《塔兰泰拉（Tarantella Napoletana）》，疾驰旋转的轻快旋律洋溢着地中海的热情与幽默。",
+    "practiceTips": [
+      "保持轻巧的指尖弹性与欢快的律动感，可用「慢练提速阶梯」从 70% 稳步提速。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "意大利",
+      "塔兰泰拉",
+      "地中海风情",
+      "传统舞曲"
+    ],
+    "totalBeats": 268,
+    "noteCount": 958,
+    "durationSec": 87
+  },
+  {
+    "id": "world-it-santa-lucia",
+    "title": "桑塔露琪亚 · Santa Lucia",
+    "subtitle": "意大利那不勒斯传世船歌（三拍子钢琴改编版）",
+    "composer": "Teodoro Cottrau · 意大利那不勒斯",
+    "era": "Italy Canzone · 1849",
+    "category": "WorldPop",
+    "difficulty": "Beginner",
+    "grade": "完整版 · Grade 2",
+    "bpm": 96,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "C",
+    "description": "传唱世界的意大利那不勒斯船歌《桑塔露琪亚》，C大调三拍子摇曳如夜色海面上的小舟，明亮阳光、零负担上手。",
+    "practiceTips": [
+      "C 大调三拍子船歌律动非常舒展，重点体会“强-弱-弱”的海浪摇荡感。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/theme-ghibli.jpg",
+    "tags": [
+      "意大利",
+      "桑塔露琪亚",
+      "船歌",
+      "新手友好"
+    ],
+    "totalBeats": 126,
+    "noteCount": 529,
+    "durationSec": 79
+  },
+  {
+    "id": "world-ar-por-una-cabeza",
+    "title": "一步之遥 · Por Una Cabeza",
+    "subtitle": "阿根廷探戈歌王卡洛斯·加德尔不朽名曲（《闻香识女人》）",
+    "composer": "Carlos Gardel 卡洛斯·加德尔 · 阿根廷",
+    "era": "Argentina Tango · 1935",
+    "category": "WorldPop",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 118,
+    "timeSignature": [
+      2,
+      4
+    ],
+    "keySignature": "A",
+    "description": "享誉全球的阿根廷探戈神曲《一步之遥（Por Una Cabeza）》纯钢琴独奏精校版（A大调，含 66 处踏板），《闻香识女人》《真实的谎言》经典配乐，优雅魅惑、张力拉满！",
+    "practiceTips": [
+      "左手探戈切分哈巴涅拉低音要果断干脆，右手旋律则如丝绸般妩媚滑行，刚柔并济！",
+      "推荐切换「维也纳沙龙复古」音色与「维也纳羊皮纸」预设！"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "阿根廷",
+      "探戈",
+      "一步之遥",
+      "电影名曲"
+    ],
+    "totalBeats": 258,
+    "noteCount": 841,
+    "durationSec": 131
+  },
+  {
+    "id": "world-es-romance-anonimo",
+    "title": "爱的罗曼史 · Romance Anónimo",
+    "subtitle": "西班牙百年浪漫名曲（《禁忌的游戏》主题 · 完整版）",
+    "composer": "西班牙传统浪漫名曲",
+    "era": "Spain Traditional · 19th C.",
+    "category": "WorldPop",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 104,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "Em",
+    "description": "西班牙最负盛名的浪漫名曲《爱的罗曼史（Romance Anónimo）》完整三拍子三连音版（含 E 小调忧郁 A 段与 E 大调温暖 B 段），如安达卢西亚月夜般深情款款。",
+    "practiceTips": [
+      "保持三连音分解和弦如流水般均匀柔和，同时让最高音旋律清晰浮现！"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "西班牙",
+      "爱的罗曼史",
+      "浪漫名曲",
+      "三连音"
+    ],
+    "totalBeats": 240,
+    "noteCount": 780,
+    "durationSec": 138
+  },
+  {
+    "id": "world-es-albeniz-tango",
+    "title": "西班牙探戈 · España Tango Op.165 No.2",
+    "subtitle": "西班牙民族乐派大师阿尔贝尼兹经典钢琴小品",
+    "composer": "Isaac Albéniz 阿尔贝尼兹 · 西班牙",
+    "era": "Spain Romantic · 1890",
+    "category": "WorldPop",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 64,
+    "timeSignature": [
+      2,
+      4
+    ],
+    "keySignature": "D",
+    "description": "西班牙民族乐派巨匠阿尔贝尼兹最受欢迎的钢琴珍品《D大调探戈》，慵懒迷人的哈巴涅拉律动与细腻装饰音尽显伊比利亚半岛贵族风情。",
+    "practiceTips": [
+      "节奏不必死板，可略带摇曳的弹性速度（Rubato），让低音切分轻巧富有呼吸感。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "西班牙",
+      "阿尔贝尼兹",
+      "西班牙探戈",
+      "钢琴名曲"
+    ],
+    "totalBeats": 126,
+    "noteCount": 673,
+    "durationSec": 118
+  },
+  {
+    "id": "world-latin-despacito",
+    "title": "慢慢来 · Despacito",
+    "subtitle": "波多黎各拉丁流行全球现象级热单（双轨钢琴改编版）",
+    "composer": "Luis Fonsi / Daddy Yankee · 波多黎各/拉丁美洲",
+    "era": "Latin Pop · 2017",
+    "category": "WorldPop",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 5",
+    "bpm": 176,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Bm",
+    "description": "打破全球播放纪录的拉丁流行神曲《Despacito》B小调双轨钢琴独奏版，热情奔放的雷鬼顿（Reggaetón）切分律动与抓耳副歌在琴键上焕发别样魅力！",
+    "practiceTips": [
+      "双轨清晰划分旋律与拉丁切分低音，建议先用 80% 速度体会副歌切分律动再提速。"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "拉丁美洲",
+      "波多黎各",
+      "Despacito",
+      "拉丁流行"
+    ],
+    "totalBeats": 736,
+    "noteCount": 2396,
+    "durationSec": 251
+  },
+  {
+    "id": "world-mx-cielito-lindo",
+    "title": "美丽的天空 · Cielito Lindo",
+    "subtitle": "墨西哥国宝级传统欢快民歌（三拍子钢琴改编版）",
+    "composer": "Quirino Mendoza y Cortés · 墨西哥",
+    "era": "Mexico Traditional · 1882",
+    "category": "WorldPop",
+    "difficulty": "Beginner",
+    "grade": "完整版 · Grade 2",
+    "bpm": 146,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "C",
+    "description": "墨西哥最具代表性的国民欢乐名曲《美丽的天空（Cielito Lindo）》，“Ay, ay, ay, ay, canta y no llores（歌唱吧，别哭泣）”的灿烂三拍子旋律风靡全球！",
+    "practiceTips": [
+      "C 大调欢快流畅、极易上手，用弹性轻快的触键展现墨西哥嘉年华的阳光活力！"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/theme-ghibli.jpg",
+    "tags": [
+      "墨西哥",
+      "拉丁美洲",
+      "美丽的天空",
+      "新手友好"
+    ],
+    "totalBeats": 183,
+    "noteCount": 644,
+    "durationSec": 75
+  },
+  {
+    "id": "world-ca-hallelujah",
+    "title": "哈利路亚 · Hallelujah",
+    "subtitle": "加拿大吟游诗人莱昂纳德·科恩不朽名曲（完整钢琴独奏）",
+    "composer": "Leonard Cohen 莱昂纳德·科恩 · 加拿大",
+    "era": "Canada Classic · 1984",
+    "category": "WorldPop",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 93,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "加拿大传奇词曲诗人莱昂纳德·科恩传世神曲《Hallelujah》C大调完整钢琴独奏，沉静庄严又深情婉转的和声进行被无数电影与音乐会翻唱致敬。",
+    "practiceTips": [
+      "C 大调和声进行（C–Am–F–G–E7–Am）经典流畅，非常适合练习歌唱性分句与层次起伏。"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "加拿大",
+      "Leonard Cohen",
+      "Hallelujah",
+      "欧美经典"
+    ],
+    "totalBeats": 432,
+    "noteCount": 1453,
+    "durationSec": 279
+  },
+  {
+    "id": "world-se-dancing-queen",
+    "title": "舞后 · Dancing Queen",
+    "subtitle": "瑞典国宝级乐队 ABBA 全球迪斯科流行经典（纯钢琴完整版）",
+    "composer": "ABBA · 瑞典",
+    "era": "Sweden Pop · 1976",
+    "category": "WorldPop",
+    "difficulty": "Advanced",
+    "grade": "完整版 · Grade 5",
+    "bpm": 100,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "A",
+    "description": "瑞典传奇组合 ABBA 享誉世界的巅峰金曲《Dancing Queen》完整钢琴独奏版（A大调，100 BPM），标志性的璀璨下行滑奏引子与华丽和声瞬间点亮舞池！",
+    "practiceTips": [
+      "开篇华丽的下行音阶引子要流畅晶莹，中段保持富有弹性的迪斯科律动感！"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "瑞典",
+      "北欧",
+      "ABBA",
+      "Dancing Queen"
+    ],
+    "totalBeats": 388,
+    "noteCount": 2500,
+    "durationSec": 233
+  },
+  {
+    "id": "world-no-morning-mood",
+    "title": "培尔·金特：晨景 · Morning Mood",
+    "subtitle": "挪威民族乐派大师格里格最唯美的北欧日出画卷（钢琴独奏）",
+    "composer": "Edvard Grieg 爱德华·格里格 · 挪威",
+    "era": "Norway Romantic · 1875",
+    "category": "WorldPop",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 84,
+    "timeSignature": [
+      6,
+      8
+    ],
+    "keySignature": "E",
+    "description": "挪威音乐之父格里格《培尔·金特》第一组曲开篇《晨景》钢琴独奏完整版，柔和明澈的五声田园主题仿佛北欧峡湾上冉冉升起的金色晨曦。",
+    "practiceTips": [
+      "开篇极弱（pp）轻柔起奏，如黎明微光逐渐洒满大地般层层展开音量层次。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "挪威",
+      "北欧",
+      "格里格",
+      "晨景"
+    ],
+    "totalBeats": 261,
+    "noteCount": 1449,
+    "durationSec": 186
+  },
+  {
+    "id": "world-ie-danny-boy",
+    "title": "丹尼男孩 · Oh Danny Boy（伦敦德里小调）",
+    "subtitle": "爱尔兰最感人至深的国宝级思乡名曲（独奏精校版）",
+    "composer": "爱尔兰传统名曲 · Londonderry Air",
+    "era": "Ireland Traditional",
+    "category": "WorldPop",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 64,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Eb",
+    "description": "享誉世界的爱尔兰灵魂之歌《丹尼男孩（伦敦德里小调）》精校钢琴独奏，宽广深情的大跳旋律线饱含凯尔特翡翠岛的眷恋与温柔。",
+    "practiceTips": [
+      "旋律乐句宽广深沉，像人声歌唱般自然延长最高音并细腻收尾。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "爱尔兰",
+      "凯尔特",
+      "丹尼男孩",
+      "世界名曲"
+    ],
+    "totalBeats": 132,
+    "noteCount": 431,
+    "durationSec": 124
+  },
+  {
+    "id": "world-at-blue-danube",
+    "title": "蓝色多瑙河 · The Blue Danube",
+    "subtitle": "奥地利圆舞曲之王约翰·施特劳斯维也纳名曲（钢琴独奏）",
+    "composer": "Johann Strauss II 小约翰·施特劳斯 · 奥地利",
+    "era": "Austria Waltz · 1867",
+    "category": "WorldPop",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 152,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "C",
+    "description": "维也纳新年音乐会永恒的象征《蓝色多瑙河》钢琴独奏版，轻盈华丽的维也纳三拍子圆舞曲律动带你漫步金色大厅与多瑙河畔。",
+    "practiceTips": [
+      "维也纳华尔兹讲究第一拍沉稳、第二拍略带轻盈推动感，搭配「维也纳羊皮纸」预设绝配！"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "奥地利",
+      "维也纳",
+      "蓝色多瑙河",
+      "圆舞曲"
+    ],
+    "totalBeats": 102,
+    "noteCount": 247,
+    "durationSec": 40
+  },
+  {
+    "id": "world-at-silent-night",
+    "title": "平安夜 · Silent Night（Stille Nacht）",
+    "subtitle": "奥地利萨尔茨堡诞生的世界冬日颂歌（三拍子钢琴版）",
+    "composer": "Franz Xaver Gruber 格鲁伯 · 奥地利",
+    "era": "Austria · 1818",
+    "category": "WorldPop",
+    "difficulty": "Beginner",
+    "grade": "完整版 · Grade 2",
+    "bpm": 88,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "C",
+    "description": "1818 年诞生于奥地利小镇、入选人类非物质文化遗产的《平安夜（Stille Nacht）》C大调纯净三拍子钢琴版，圣洁宁静、零基础友好。",
+    "practiceTips": [
+      "切换「水晶钢片琴 · 八音盒」或「北欧毛毡立式」音色，营造静谧温暖的冬夜氛围！"
+    ],
+    "recommendedPreset": "nocturne",
+    "coverArt": "./art/theme-nocturne.jpg",
+    "tags": [
+      "奥地利",
+      "平安夜",
+      "冬日颂歌",
+      "新手友好"
+    ],
+    "totalBeats": 96,
+    "noteCount": 292,
+    "durationSec": 65
+  },
+  {
+    "id": "world-de-brahms-lullaby",
+    "title": "勃拉姆斯摇篮曲 · Wiegenlied (Lullaby)",
+    "subtitle": "德国浪漫主义最温柔的传世催眠曲（F 大调易学独奏）",
+    "composer": "Johannes Brahms 勃拉姆斯 · 德国",
+    "era": "Germany · 1868",
+    "category": "WorldPop",
+    "difficulty": "Beginner",
+    "grade": "完整版 · Grade 2",
+    "bpm": 80,
+    "timeSignature": [
+      3,
+      4
+    ],
+    "keySignature": "F",
+    "description": "全世界最耳熟能详的德国古典小品《勃拉姆斯摇篮曲（Wiegenlied Op.49 No.4）》纯净独奏版，轻柔起伏的切分摇篮节奏温暖抚慰心灵。",
+    "practiceTips": [
+      "篇幅精巧、F 大调仅一个降 B，非常适合新手作为第一首浪漫派完整曲目！"
+    ],
+    "recommendedPreset": "sakura",
+    "coverArt": "./art/theme-sakura.jpg",
+    "tags": [
+      "德国",
+      "勃拉姆斯",
+      "摇篮曲",
+      "新手友好"
+    ],
+    "totalBeats": 99,
+    "noteCount": 200,
+    "durationSec": 74
+  },
+  {
+    "id": "world-cz-going-home",
+    "title": "念故乡 · Going Home（《新世界交响曲》第二乐章）",
+    "subtitle": "捷克作曲大师德沃夏克传世思乡乐章（完整钢琴独奏）",
+    "composer": "Antonín Dvořák 德沃夏克 · 捷克",
+    "era": "Czech · 1893",
+    "category": "WorldPop",
+    "difficulty": "Intermediate",
+    "grade": "完整版 · Grade 4",
+    "bpm": 56,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Db",
+    "description": "捷克音乐大师德沃夏克《第九交响曲“自新世界”》第二乐章完整钢琴独奏，著名旋律后被填词为《念故乡》传遍亚洲与世界，庄严而饱含游子深情。",
+    "practiceTips": [
+      "慢板极重音色厚度与连贯性，用沉稳的臂重下键弹出管弦乐般的深沉共鸣。"
+    ],
+    "recommendedPreset": "parchment",
+    "coverArt": "./art/hero-atelier.jpg",
+    "tags": [
+      "捷克",
+      "德沃夏克",
+      "念故乡",
+      "世界名曲"
+    ],
+    "totalBeats": 508,
+    "noteCount": 1779,
+    "durationSec": 544
+  },
+  {
+    "id": "world-au-waltzing-matilda",
+    "title": "丛林流浪 · Waltzing Matilda",
+    "subtitle": "澳大利亚最负盛名的国民传统民歌（独奏精校版）",
+    "composer": "Christina Macpherson / Banjo Paterson · 澳大利亚",
+    "era": "Australia Traditional · 1895",
+    "category": "WorldPop",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 92,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "C",
+    "description": "被誉为澳大利亚“非官方国歌”的传奇民谣《丛林流浪（Waltzing Matilda）》纯净钢琴独奏版，明朗洒脱的节奏勾勒出广袤澳洲内陆的自由气息。",
+    "practiceTips": [
+      "C 大调轻快明朗，附点节奏富有澳洲乡村步伐的弹性与幽默感。"
+    ],
+    "recommendedPreset": "botanical",
+    "coverArt": "./art/theme-botanical.jpg",
+    "tags": [
+      "澳大利亚",
+      "大洋洲",
+      "丛林流浪",
+      "世界民谣"
+    ],
+    "totalBeats": 128,
+    "noteCount": 518,
+    "durationSec": 83
+  },
+  {
+    "id": "world-nz-wellerman",
+    "title": "威勒曼船歌 · Wellerman",
+    "subtitle": "新西兰百年捕鲸船员号子 · 席卷全球的魔性海洋民谣",
+    "composer": "新西兰传统海洋号子 · 19世纪",
+    "era": "New Zealand Sea Shanty",
+    "category": "WorldPop",
+    "difficulty": "Elementary",
+    "grade": "完整版 · Grade 3",
+    "bpm": 168,
+    "timeSignature": [
+      4,
+      4
+    ],
+    "keySignature": "Am",
+    "description": "源自 19 世纪新西兰、近年来在短视频与全球乐坛掀起热潮的经典海员号子《Wellerman》钢琴独奏版，铿锵有力的海洋号子节奏一秒上头！",
+    "practiceTips": [
+      "A 小调全白键友好，重点把握强拍重音与海员号子整齐划一的律动感！"
+    ],
+    "recommendedPreset": "bauhaus",
+    "coverArt": "./art/theme-anime.jpg",
+    "tags": [
+      "新西兰",
+      "大洋洲",
+      "Wellerman",
+      "流行热曲"
+    ],
+    "totalBeats": 196,
+    "noteCount": 612,
+    "durationSec": 70
   }
 ];
 

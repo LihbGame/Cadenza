@@ -482,13 +482,18 @@ export default function App() {
     volume: metronome.volume,
   };
 
-  // Subscribe to beat-locked AudioWorklet metronome visual step pulses
+  // Subscribe to beat-locked AudioWorklet metronome pulses & live sequenced sustain pedal lamp
   useEffect(() => {
     pianoEngine.setMetronomeStepListener(({ step }) => {
       setMetronomeStep(step);
     });
+    pianoEngine.setPedalStateListener((active) => {
+      liveVisualBus.setAutoSustain(active);
+    });
     return () => {
       pianoEngine.setMetronomeStepListener(null);
+      pianoEngine.setPedalStateListener(null);
+      liveVisualBus.setAutoSustain(false);
     };
   }, []);
 
@@ -820,6 +825,19 @@ export default function App() {
       }
 
       scanVisualActiveNotes(beatRef.current, nowPerf);
+      // Sync live sustain pedal lamp in Web Worker fallback mode
+      const pEvents = performancePlanRef.current.pedalEvents;
+      if (pEvents.length > 0) {
+        let pedDown = false;
+        const b = beatRef.current;
+        for (let i = 0; i < pEvents.length; i++) {
+          if (pEvents[i].beat <= b) pedDown = pEvents[i].down;
+          else break;
+        }
+        liveVisualBus.setAutoSustain(pedDown);
+      } else {
+        liveVisualBus.setAutoSustain(false);
+      }
       rafId = requestAnimationFrame(visualTick);
     };
 

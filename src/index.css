@@ -101,6 +101,44 @@ body,
   }
 }
 
+@keyframes pedalBreathA {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  34% {
+    transform: scale(0.84);
+    opacity: 0.48;
+  }
+  72% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pedalBreathB {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  34% {
+    transform: scale(0.84);
+    opacity: 0.48;
+  }
+  72% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
 .animate-key-ripple {
   animation: keyRipple 0.58s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -115,6 +153,14 @@ body,
 
 .animate-soft-in {
   animation: softFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-pedal-breath-a {
+  animation: pedalBreathA 0.48s cubic-bezier(0.37, 0, 0.63, 1) both;
+}
+
+.animate-pedal-breath-b {
+  animation: pedalBreathB 0.48s cubic-bezier(0.37, 0, 0.63, 1) both;
 }
 
 /* Ultra-lightweight pure-CSS fine paper texture synced to active preset */

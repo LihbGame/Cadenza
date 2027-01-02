@@ -7,6 +7,7 @@ export type ScoreCategory =
   | 'Anime'
   | 'Cinematic'
   | 'Chinese'
+  | 'WorldPop'
   | 'Jazz'
   | 'Baroque'
   | 'Classical'

@@ -432,6 +432,7 @@ class PianoAudioEngine {
   private pendingMetronomeOpts: WorkletMetronomeOptions | null = null;
   private workletCallbacks: WorkletCallbacks = {};
   private metronomeStepListener: ((info: { step: number; absStep: number; beat: number }) => void) | null = null;
+  private pedalStateListener: ((active: boolean) => void) | null = null;
 
   public ensureContext(): AudioContext {
     if (!this.ctx) {
@@ -536,6 +537,10 @@ class PianoAudioEngine {
     this.metronomeStepListener = listener;
   }
 
+  public setPedalStateListener(listener: ((active: boolean) => void) | null) {
+    this.pedalStateListener = listener;
+  }
+
   private initAudioWorklet(): Promise<boolean> {
     if (this.workletReady && this.workletNode) return Promise.resolve(true);
     if (this.workletInitPromise) return this.workletInitPromise;
@@ -595,6 +600,8 @@ class PianoAudioEngine {
             };
             this.workletCallbacks.onMetronomeStep?.(payload);
             this.metronomeStepListener?.(payload);
+          } else if (msg.type === 'pedalState') {
+            this.pedalStateListener?.(Boolean(msg.active));
           }
         };
 
@@ -830,6 +837,7 @@ class PianoAudioEngine {
 
   public stopWorkletSequence(stopVoices = true) {
     this.workletSeqPlaying = false;
+    this.pedalStateListener?.(false);
     this.workletNode?.port.postMessage({ type: 'stopSequence', stopVoices });
   }
 
@@ -1493,6 +1501,7 @@ class PianoAudioEngine {
   }
 
   public stopAll() {
+    this.pedalStateListener?.(false);
     if (this.workletReady && this.workletNode) {
       this.workletSeqPlaying = false;
       this.workletNode.port.postMessage({ type: 'stopSequence', stopVoices: true });

@@ -41,18 +41,20 @@ type GenreGroupId =
   | 'All'
   | 'Ghibli'
   | 'Anime'
-  | 'Cinematic'
   | 'Chinese'
+  | 'WorldPop'
+  | 'Cinematic'
   | 'Jazz'
   | 'ClassicalGroup'
   | 'Etude';
 
 const GENRE_FILTERS: Array<{ id: GenreGroupId; label: string; match: (cat: ScoreCategory) => boolean }> = [
   { id: 'All', label: '全部风格', match: () => true },
+  { id: 'Chinese', label: '华语·国风', match: (c) => c === 'Chinese' },
+  { id: 'WorldPop', label: '世界流行·各国名曲', match: (c) => c === 'WorldPop' },
   { id: 'Ghibli', label: '宫崎骏·久石让', match: (c) => c === 'Ghibli' },
   { id: 'Anime', label: '二次元·动漫', match: (c) => c === 'Anime' },
   { id: 'Cinematic', label: '电影·新古典', match: (c) => c === 'Cinematic' },
-  { id: 'Chinese', label: '国风', match: (c) => c === 'Chinese' },
   { id: 'Jazz', label: '爵士大师', match: (c) => c === 'Jazz' },
   {
     id: 'ClassicalGroup',
@@ -66,7 +68,8 @@ const CATEGORY_BADGE_MAP: Record<ScoreCategory, { label: string; color: string }
   Ghibli: { label: '宫崎骏', color: '#2F8A68' },
   Anime: { label: '二次元', color: '#C8537B' },
   Cinematic: { label: '影视流行', color: '#3978B5' },
-  Chinese: { label: '国风', color: '#B85C3A' },
+  Chinese: { label: '华语·国风', color: '#B85C3A' },
+  WorldPop: { label: '世界名曲', color: '#C97A2B' },
   Jazz: { label: '爵士', color: '#6E5BB2' },
   Baroque: { label: '巴洛克', color: '#9E7334' },
   Classical: { label: '古典', color: '#8A6738' },
@@ -253,7 +256,7 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                 乐谱收藏馆 · Score Atelier
               </h2>
               <p className="text-xs leading-snug mt-0.5 truncate" style={{ color: preset.textSecondary }}>
-                收录 {allScores.length} 首宫崎骏、二次元、国风、电影爵士与古典名曲 · 支持导入 MIDI / MusicXML / ABC
+                收录 {allScores.length} 首华语流行、世界各国名曲、宫崎骏、二次元、影视爵士与古典原典 · 支持导入 MIDI / MusicXML / ABC
               </p>
             </div>
           </div>
@@ -461,7 +464,7 @@ export const ScoreLibraryModal: React.FC<ScoreLibraryModalProps> = ({
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="搜索曲名、动画、作曲家或标签（如：千与千寻 / 你的名字 / 肖邦）..."
+                      placeholder="搜索曲名、国家、歌手或标签（如：平凡之路 / 大鱼 / 俄罗斯 / 法国 / 英国 / 肖邦）..."
                       className="w-full bg-transparent text-xs outline-none"
                       style={{ color: preset.textPrimary }}
                     />
